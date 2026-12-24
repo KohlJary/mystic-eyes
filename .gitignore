@@ -3,3 +3,4 @@ __pycache__/
 # game-derived dumps stay local (the game's data, not ours)
 data/gamedata/
 tools/ha6dump
+games/sfiii3/mystic-watch/

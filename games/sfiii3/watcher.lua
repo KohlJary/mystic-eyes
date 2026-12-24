@@ -11,7 +11,15 @@
 -- see the match only through a perception layer (screen-visible state, delayed by a reaction time).
 -- See PLAN.md, "What the AI player can see".
 
-local OUT_DIR = "mystic-watch/"
+-- Logs go to MYSTIC_WATCH_DIR if set, else a mystic-watch/ folder beside this script (gitignored).
+-- (The emulator's working directory isn't the exe's folder, so a bare relative path doesn't work.)
+local function script_dir()
+  local src = debug.getinfo(1, "S").source:gsub("^@", "")
+  return src:match("^(.*[/\\])") or ""
+end
+local OUT_DIR = os.getenv("MYSTIC_WATCH_DIR") or (script_dir() .. "mystic-watch\\")
+os.execute('mkdir "' .. OUT_DIR:gsub("[/\\]$", "") .. '" 2>nul')
+local warned = false
 local SCHEMA = 1
 
 local PLAYERS = {
@@ -83,7 +91,8 @@ local function open()
   local name = OUT_DIR .. os.date("%Y%m%d-%H%M%S") .. ".jsonl"
   out = io.open(name, "w")
   if not out then
-    print("mystic-eyes: can't write " .. name .. " (does mystic-watch/ exist next to fcadefbneo.exe?)")
+    if not warned then print("mystic-eyes: can't write " .. name) end
+    warned = true
     return
   end
   lines = 0
@@ -113,4 +122,4 @@ end
 
 emu.registerafter(on_frame)
 emu.registerexit(close)
-print("mystic-eyes watcher loaded (read-only); waiting for a match")
+print("mystic-eyes watcher loaded (read-only); logs -> " .. OUT_DIR .. "; waiting for a match")
