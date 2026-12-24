@@ -51,7 +51,7 @@ Same hands, same eyes. What changes is what the stack is *for*, and what the mou
 - **Brash rival.** The stack plays to win, with style. She adapts, gloats, goes for the flashy finish when she's up, gets mad when you adapt back. The mouth is fully on. Losing to her makes you want to run it back, and beating her should feel *earned*.
 - **"Oh I need to body this person for real for real."** The stack optimizes the win and nothing else. No telegraphs, no style points, every read cashed in. The mouth goes quiet. You'll know you're in trouble when she stops talking.
 
-The third mode is for people who sat down and asked for it. She doesn't enter tournaments as a human, and she isn't a crutch you sneak into a bracket.
+She plays online as herself: her own handle, labeled as what she is, against people who know who they're queuing into. Lobbies, exhibitions, anyone who wants smoke. What she never does is play *as you*: no piloting your account, no assist hands in your ranked match, no passing as a human in a bracket. The cheat isn't the AI. The cheat is the lie about who's holding the stick.
 
 ## Why this is a cognitive architecture, not a bot
 
