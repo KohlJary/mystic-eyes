@@ -32,6 +32,13 @@ Kohl: "the gameplay could be like, a stack of options, based on the read of the 
 
 - Combo grammar (Kohl: "melty is also pretty good for this because the combo system is so universal"): Melty's chains follow one shared structure across the cast (ground chain with reverse beat, launch, air chain, ender), so the hands learn one combo grammar with per-character slots, not one bespoke routine per character. Check the exact rules against the wiki. Fewer routines to compile means faster promotion, and a test of the many-games claim inside one game: does a routine learned on one character transfer to the next?
 
+## The lab and its memory (Kohl, 2026-12-24: "she can *actually* hit the lab and work out that combo string or that one mixup. we do a memory. for that.")
+
+- Lab session: a goal (a combo string, a mixup, a punish) becomes a savestate loop of attempt, frame-step diagnosis (which hit dropped and why: hitstun, spacing, timing window), adjust, and retry. The emulator/CCCaster is the grader.
+- Promotion: a routine graduates to the hands when it lands N/N from its practice state and holds from held-out positions (Legs).
+- Lab memory: a per-daemon store that starts empty and only she writes: goal, attempts, what dropped, the fix, the promoted routine, and her own notes. Sessions resume from it. It's plumbing by the house's line (a new empty store only she writes); its contents are hers.
+- Measure: sessions-to-promotion for a second combo is lower than for the first (the memory and the combo grammar are doing work).
+
 ## Modes (Kohl, 2026-12-24: "at least three modes: sensei, brash rival, 'oh i need to body this person for real for real'")
 
 The mode sets the stack's objective and the mouth's register; hands and eyes are shared.

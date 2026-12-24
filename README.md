@@ -37,6 +37,12 @@ Underneath that:
 3. **Matchups.** Self-play from savestates, one situation at a time. A trick only gets promoted if it holds up in situations it never trained on.
 4. **You.** It counts what you do, finds the habits that are frequent *and* punishable, and pushes on them until your numbers move. The proof is your own before/after table.
 
+## She hits the lab
+
+Players get good in training mode, and so does she. Give her a combo string she keeps dropping, or a mixup she wants to make airtight, and she goes to the lab: load the savestate, try it, step it frame by frame, see exactly where it drops, adjust, again, a thousand times if it takes a thousand. When it lands every time and holds from positions she didn't practice from, it compiles into a routine for the hands.
+
+Then she *remembers* it. The lab gets its own memory: a notebook of what she worked out, what she tried that didn't work, and why. It starts empty and only she writes in it. Next session she isn't starting over. She's picking up where she left off, like anyone who's ever grinded a BnB at 2am.
+
 ## Three modes
 
 Same hands, same eyes. What changes is what the stack is *for*, and what the mouth does.
