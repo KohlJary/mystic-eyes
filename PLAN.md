@@ -5,7 +5,7 @@ develops matchup knowledge, and can identify where your game is weak and push yo
 on it. ideally it can learn any game, but to start with that's like, super turbo
 maybe? ... mines a little more ambitious."
 
-Status: pitch, waiting on Kohl's go. It's Legs on its home turf: the essay's
+Status: go (Kohl, 2026-12-24: "do we fork this bitch? new project associated?"). It's Legs on its home turf: the essay's
 speculate/verify/roll-back loop *is* GGPO rollback, and a fighting game is where
 rollback was born.
 
