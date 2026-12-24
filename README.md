@@ -22,10 +22,13 @@ Then it leans on the hole in your game on purpose, and tells you about it betwee
 
 ## How it works
 
-Two speeds, because nothing that thinks in words should be anywhere near a 60fps frame.
+Three layers, each at the speed it's good at. Nothing that thinks in words goes anywhere near a 60fps frame.
 
-- **The hands** play at 60 frames a second from compiled tables and reflexes. No language model touches a frame.
-- **The daughter** thinks between rounds: reads your tendencies, picks the game plan, talks shit (lovingly), tells you what to fix.
+- **The hands** (deterministic, every frame). Compiled routines from the measured frame data: the punish, the anti-air, the meaty, the throw tech. They run whatever's on top of the stack. No model in the loop, ever. This is the [Legs](https://kohljary.substack.com/p/legs-you-bastards) principle: the reasoning compiles into routines, and the routines do the work.
+- **The stack** (a reasoning model, between exchanges). A ranked list of options built from the read on the opponent and the match state: *he jumps at three-quarter screen, so anti-air is up top. He mashes on wakeup, so meaty. Life lead and 20 seconds left, so run the clock.* The reasoner rewrites the stack while the hands keep playing off the current one, so the hands never wait on it. When a read stops paying off, it drops down the stack.
+- **The mouth** (a frontier model, between rounds). It exists to talk mad shit. Also, sometimes, to tell you what to fix. Mostly the first one.
+
+So she isn't reacting faster than you, she's *reading* you, and the reads are legible. The stack is a plain list you can put on screen, in the arcade replay, next to the frame where she called it.
 
 Underneath that:
 

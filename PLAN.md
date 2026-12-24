@@ -21,6 +21,15 @@ rollback was born.
   (a daemon) watches between rounds, reads your tendencies, sets the game plan,
   and talks to you. The coach thinks between rounds; the hands play the frames.
 
+## Kohl's layout (2026-12-24)
+
+Kohl: "the gameplay could be like, a stack of options, based on the read of the opponent and match state, then that can get updated by one reasoning model while execution is our deterministic routine principle from the legs paper. frontier reasoning core is specifically for talking mad shit."
+
+- Hands: deterministic routines (compiled from measured frame data) execute the top of the option stack every frame. Never wait on a model.
+- Stack: a ranked list of options, conditioned on the opponent read and the match state (life, meter, timer, position). A reasoning model rewrites it asynchronously between exchanges. The hands read the current stack and never block. Reads that stop paying off decay down the stack. Each stack revision is logged with its frame, which gives the arcade replay a decision feed for free.
+- Mouth: the frontier model, between rounds, for talking mad shit (and coaching).
+- Test: the stack must beat a fixed best-guess stack on the same opponent habits (a measurable arm, ledger bet before the run).
+
 ## The layers
 
 1. **Senses (deterministic).** An emulator with Lua (FBNeo or MAME) reads game
