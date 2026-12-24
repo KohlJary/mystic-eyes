@@ -150,3 +150,16 @@ Four stores, kept apart because each improves something different:
 
 Measures: sensei's lessons stick in fewer sessions over time; rival's win rate against Kohl holds while Kohl's habit numbers improve
 (if it falls as Kohl improves, it was only beating old habits).
+
+### What the AI player can see (Kohl, 2026-12-24: "can't read the human's inputs. ideally they can see what you're doing fast enough to react")
+
+Same rule as the Gyroscope agent: only what a human can see. Enforced by construction, not by promise.
+
+- **The watcher logs everything** (inputs, internal counters). That's the coach's data: sensei needs Kohl's inputs to say what Kohl did.
+- **The hands never read that log or raw memory.** They get a `seen` frame from a perception layer that keeps only what's on screen
+  (positions, each character's animation, life, meter, timer) and drops inputs and hidden state (frames until actionable, busy flags, input buffers).
+- **Reaction delay:** `seen` is N frames old, set per mode (human-like is about 15-20 frames; sensei can be slower).
+  The AI learns a move started only after the frames a person would need to see it.
+- **Readable routines:** the hands play compiled routines that look the same each time, so Kohl can learn to see them and answer them.
+  That's the conditioning game: sensei runs a routine until Kohl answers it, then varies it.
+- A test guards the boundary: the hands' module gets no handle to memory or inputs, and a check fails if `seen` carries a field outside the visible list.
