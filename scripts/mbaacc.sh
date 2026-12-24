@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Install the mystic-eyes CCCaster build into an MBAACC (Community Edition, Rev.1.4.0) folder and launch it.
-#   scripts/mbaacc.sh install             copy mystic.v3.0.exe + mystic/ + DXVK d3d9 in, create mystic/watch/
+# Install the mystic-eyes CCCaster build (3.1 line: KohlJary/CCCaster mystic-3.1) into an MBAACC (Community Edition, Rev.1.4.0) folder and launch it.
+#   scripts/mbaacc.sh install             copy mystic.v*.exe + mystic/ + DXVK d3d9 in, create mystic/watch/
 #   scripts/mbaacc.sh run [cccaster args] launch under Wine (default args: --offline --training)
 #   scripts/mbaacc.sh menu                open the console menu (Controllers to map a stick/pad, then Offline)
 #   scripts/mbaacc.sh overlay             the sensei overlay over the game window (live stream)
@@ -18,22 +18,29 @@ export WINEDLLOVERRIDES="${WINEDLLOVERRIDES:-d3d9=n,b}"
 case "${1:-}" in
   install)
     [ -f "$MBAACC_DIR/MBAA.exe" ] || { echo "no MBAA.exe in $MBAACC_DIR" >&2; exit 1; }
-    cp -f "$CCCASTER_DIR/mystic.v3.0.exe" "$MBAACC_DIR/"
+    EXE=$(ls -t "$CCCASTER_DIR"/mystic.v*.exe | head -1)
+    rm -f "$MBAACC_DIR"/mystic.v*.exe
+    cp -f "$EXE" "$MBAACC_DIR/"
     mkdir -p "$MBAACC_DIR/mystic/watch"
     cp -f "$CCCASTER_DIR"/mystic/{hook.dll,launcher.exe,updater.exe,unzip.exe} "$MBAACC_DIR/mystic/"
+    for f in relay_list.txt lobby_list.txt; do [ -f "$CCCASTER_DIR/$f" ] && cp -f "$CCCASTER_DIR/$f" "$MBAACC_DIR/"; done
+    [ -d "$CCCASTER_DIR/mystic/trials" ] && cp -rf "$CCCASTER_DIR/mystic/trials" "$MBAACC_DIR/mystic/"
     cp -f "$PROTON_DIR/files/lib/wine/dxvk/i386-windows/d3d9.dll" "$MBAACC_DIR/"
-    echo "installed into $MBAACC_DIR (watch logs -> mystic/watch/)"
+    # never let CCCaster's auto-updater swap our build for an official one
+    CFG="$MBAACC_DIR/mystic/config.ini"; touch "$CFG"
+    grep -q '^autoCheckUpdates=' "$CFG" && sed -i 's/^autoCheckUpdates=.*/autoCheckUpdates=0/' "$CFG" || printf 'autoCheckUpdates=0\n' >> "$CFG"
+    echo "installed $(basename "$EXE") into $MBAACC_DIR (watch logs -> mystic/watch/)"
     ;;
   run)
     shift
     cd "$MBAACC_DIR"
     if [ $# -eq 0 ]; then set -- --offline --training; fi
-    exec wine mystic.v3.0.exe "$@"
+    exec wine "$(ls mystic.v*.exe | head -1)" "$@"
     ;;
   menu)
     # CCCaster's console menu: Controllers (map a pad/stick; the F4 overlay can't draw under Wine), Offline, etc.
     cd "$MBAACC_DIR"
-    exec wine mystic.v3.0.exe
+    exec wine "$(ls mystic.v*.exe | head -1)"
     ;;
   overlay)
     # the sensei overlay: follows the game window, fed by the watcher's live UDP stream
