@@ -160,6 +160,7 @@ savestate.load(state)
 
 -- ---- write -----------------------------------------------------------------------------------------
 local out = io.open(DIR .. "mystic-watch\\lab-" .. chara .. "-" .. os.date("%Y%m%d-%H%M%S") .. ".json", "w")
+if not out then error("lab: can't write results to " .. DIR .. "mystic-watch") end
 out:write(string.format('{"game":"sfiii3","chara":%d,"gap":%d,"jump_latency":[%s,%s],"conventions":%q,"moves":[\n',
   chara, gap, tostring(J1), tostring(J2),
   "press frame = 1; first_active = first frame with an attack box; total = frames before P1 can start a jump; adv = P2 earliest jump - P1 earliest jump"))
