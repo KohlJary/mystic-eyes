@@ -138,3 +138,15 @@ Sensei works on what loses rounds first, one thing at a time, and moves on once 
 
 Each step: a drill in training mode, then a callout during sets, then the habit report after.
 Opponents are logged, never profiled; only Kohl is modeled.
+
+### Memory, so sensei and rival improve (Kohl, 2026-12-24)
+
+Four stores, kept apart because each improves something different:
+
+1. **Game knowledge** (shared, checked): frame data, safe/punishable, matchup tables. Comes from the lab, verified against the game.
+2. **Kohl over time** (consented player only): the habit profile per situation across sessions. Sensei uses it to see a lesson stick and pick the next; rival uses it to pick what to exploit.
+3. **What worked against Kohl**: per situation, which options won or lost exchanges, carried between sessions, so each session starts where the last ended. When Kohl fixes a habit, the option that fed on it stops paying and rival moves on. (#244 tests the within-session version.)
+4. **The daemon's lab notes**: already above; only she writes them.
+
+Measures: sensei's lessons stick in fewer sessions over time; rival's win rate against Kohl holds while Kohl's habit numbers improve
+(if it falls as Kohl improves, it was only beating old habits).
