@@ -2,10 +2,12 @@
 # Runs INSIDE the Fightcade Flatpak sandbox (called by the host wrappers below).
 #   fc-sandbox.sh offline      start 3S offline and load the watcher
 #   fc-sandbox.sh watch        load the watcher into an FBNeo window already open in this sandbox
+#   fc-sandbox.sh drill        start 3S offline with the anti-air drill dummy on P2 (watcher included)
 export PATH="/app/bin:/usr/bin:$PATH"  # flatpak enter starts with a bare PATH (wine needs wineserver from /app/bin)
 W="bash /app/fightcade/Fightcade/wine.sh"
 LOADER='Z:\home\jaryk\src\mystic-eyes\tools\fbneo-lua-load.exe'
 WATCHER='Z:\home\jaryk\src\mystic-eyes\games\sfiii3\watcher.lua'
+DRILL='Z:\home\jaryk\src\mystic-eyes\games\sfiii3\drill.lua'
 case "$1" in
   offline)
     cd /app/fightcade/Fightcade/emulator/fbneo || exit 1
@@ -15,7 +17,13 @@ case "$1" in
       $W "$LOADER" "$WATCHER" 60 || echo "watcher didn't load; use Game > Lua Scripting" >&2
     fi
     wait ;;
+  drill)
+    cd /app/fightcade/Fightcade/emulator/fbneo || exit 1
+    $W fcadefbneo.exe sfiii3nr1 &
+    sleep 3
+    $W "$LOADER" "$DRILL" 60 || echo "drill didn't load; use Game > Lua Scripting > drill.lua" >&2
+    wait ;;
   watch)
     exec $W "$LOADER" "$WATCHER" 30 ;;
-  *) echo "usage: fc-sandbox.sh offline|watch" >&2; exit 2 ;;
+  *) echo "usage: fc-sandbox.sh offline|watch|drill" >&2; exit 2 ;;
 esac

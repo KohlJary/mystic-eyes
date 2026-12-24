@@ -1,0 +1,77 @@
+-- mystic-eyes perception: what the AI player is allowed to know, and when.
+--
+-- The hands (routines and brains) never touch game memory or the controller. They get a `seen` frame built
+-- here from screen-visible facts only, delayed by a reaction time, and they return intents that the runner
+-- turns into inputs. See PLAN.md, "What the AI player can see".
+
+local M = {}
+
+-- The only fields a `seen` player may carry. Everything here is on screen: where they are, which way they
+-- face, what animation they're in, whether they're in the air, down or crouching, and the life bar.
+-- Not here on purpose: inputs, frames until actionable, busy/recovery counters, hitboxes, input buffers.
+M.VISIBLE = { x = true, y = true, facing = true, anim = true, airborne = true, down = true,
+              crouching = true, life = true, chara = true }
+M.VISIBLE_TOP = { me = true, them = true, distance = true, frame = true }
+
+-- Read one player's visible facts from memory (`read` = { rb, rbs, rw, rws }) at struct `base`.
+function M.read_player(read, base)
+  local y = read.rws(base + 0x68)
+  local posture = read.rb(base + 0x20E)
+  return {
+    x = read.rws(base + 0x64),
+    y = y,
+    facing = (read.rbs(base + 0x0A) == 1) and 1 or -1,  -- 1 faces right
+    anim = read.rw(base + 0x202),
+    airborne = y > 0,
+    down = posture == 0x26,
+    crouching = posture == 0x20,
+    life = read.rb(base + 0x9F),
+    chara = read.rw(base + 0x3C0),
+  }
+end
+
+-- A delay line: push the true visible frame each frame, get back the one from `delay` frames ago.
+function M.new(delay)
+  local buf, n = {}, 0
+  local self = { delay = delay }
+  function self.push(frame, me, them)
+    n = n + 1
+    buf[n] = { frame = frame, me = me, them = them, distance = math.abs(me.x - them.x) }
+    buf[n - delay - 2] = nil
+  end
+  function self.get()
+    return buf[n - delay] -- nil until `delay` frames have passed
+  end
+  return self
+end
+
+-- For tests: true if `seen` carries only allowed fields.
+function M.check(seen)
+  for k, v in pairs(seen) do
+    if not M.VISIBLE_TOP[k] then return false, "top-level field " .. k end
+    if type(v) == "table" then
+      for f in pairs(v) do
+        if not M.VISIBLE[f] then return false, k .. "." .. f end
+      end
+    end
+  end
+  return true
+end
+
+-- Load a hands module in an environment with no memory, joypad, emu, gui, io or os: it can only think.
+function M.load_hands(path)
+  local env = { math = math, string = string, table = table, pairs = pairs, ipairs = ipairs,
+                type = type, tostring = tostring, tonumber = tonumber, print = print, select = select,
+                unpack = unpack or table.unpack, error = error, assert = assert, pcall = pcall }
+  local chunk, err
+  if setfenv then                       -- Lua 5.1 (FBNeo)
+    chunk, err = loadfile(path)
+    if chunk then setfenv(chunk, env) end
+  else                                  -- Lua 5.2+ (tests)
+    chunk, err = loadfile(path, "t", env)
+  end
+  if not chunk then error(err) end
+  return chunk()
+end
+
+return M

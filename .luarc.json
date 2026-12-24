@@ -1,0 +1,3 @@
+{
+  "diagnostics.globals": ["memory", "joypad", "emu", "gui", "unpack", "setfenv"]
+}

@@ -1,0 +1,41 @@
+-- Run: lua tests/lua/test_perception.lua  (from the repo root)
+package.path = "games/sfiii3/hands/?.lua;" .. package.path
+local P = dofile("games/sfiii3/hands/perception.lua")
+local fails = 0
+local function ok(c, msg) if not c then fails = fails + 1; print("FAIL " .. msg) end end
+
+-- fake memory: every read returns a fixed value
+local read = { rb = function() return 0 end, rbs = function() return 1 end,
+               rw = function() return 7 end, rws = function(a) return 40 end }
+local me, them = P.read_player(read, 0x100), P.read_player(read, 0x200)
+
+-- 1. seen carries only the visible list
+local eyes = P.new(3)
+for f = 1, 5 do eyes.push(f, me, them) end
+local seen = eyes.get()
+ok(seen ~= nil, "seen exists after delay")
+ok(P.check(seen), "seen has only visible fields")
+-- 2. the delay holds: after 5 pushes with delay 3, seen is frame 2
+ok(seen.frame == 2, "seen is `delay` frames old (got " .. tostring(seen and seen.frame) .. ")")
+-- 3. a smuggled field is caught
+local bad = { me = { x = 1, inputs = 5 }, them = {}, distance = 0, frame = 1 }
+ok(not P.check(bad), "check rejects a non-visible field")
+-- 4. the hands can't reach memory, the controller, files or the clock
+local probe = os.tmpname()
+local f = io.open(probe, "w")
+f:write("return { memory = memory, joypad = joypad, emu = emu, gui = gui, io = io, os = os, dofile = dofile, " ..
+        "loadfile = loadfile, require = require, debug = debug }\n")
+f:close()
+local env = P.load_hands(probe)
+os.remove(probe)
+for k, v in pairs({ "memory", "joypad", "emu", "gui", "io", "os", "dofile", "loadfile", "require", "debug" }) do
+  ok(env[v] == nil, "hands can't see " .. v)
+end
+-- 5. the real drill dummy loads in that box and answers a seen frame
+local dummy = P.load_hands("games/sfiii3/hands/drill_antiair.lua")
+local intent = dummy.step({ me = { x = 0, airborne = false, down = false, facing = 1 }, them = { x = 120 },
+                           distance = 120, frame = 1 })
+ok(type(intent) == "table", "dummy returns an intent table")
+
+print(fails == 0 and "perception: all checks pass" or (fails .. " failures"))
+os.exit(fails == 0 and 0 or 1)
