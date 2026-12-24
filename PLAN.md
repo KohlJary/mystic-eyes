@@ -110,3 +110,31 @@ GGPO and rollback (Tony Cannon), training mode and frame data culture, Sirlin's
   opponent's inputs at the source if ever wanted.
 - Before online logs count: log confirmed frames only (rollback can log predicted inputs; the header flags it),
   and rebase onto CCCaster 3.1, which is what the online community runs.
+
+## Third Strike is the main game now (Kohl, 2026-12-24)
+
+Kohl: "more people. also it's the big dog", and "it's also a *much* more constrained problem space for what the characters can do".
+Melty stays as a working second game (CCCaster 3.1 watcher, habit report); nothing there is thrown away.
+
+- **Where it runs:** Fightcade's FBNeo. The emulator has Lua (memory reads, savestates, frame advance, per-frame callbacks),
+  so the watcher, the lab and the hands are Lua scripts: no DLL, no injection, and determinism comes with the emulator.
+  Fightcade's bundled fbneo-training-mode has a 3S memory map and CPS3 hitboxes to start from.
+- **Same formats above the game:** the 3S watcher writes the same jsonl, so the habit report, the overlay and the frame-data method carry over.
+  The game-specific part stays in one adapter (memory map, savestates, input).
+- **Kohl plays Ken.** Bet #246: Ken's normals by savestate experiment within 1 frame of the Super Combo Wiki on 90%.
+  #243 (SSF2T) stays open; the same lab can take ST later as a second-game test.
+
+### Sensei: scrub to not immediately bodied online
+
+Kohl's goal, and measurable: rounds and games taken against Fightcade's lower ranks, set over set.
+Sensei works on what loses rounds first, one thing at a time, and moves on once the data says it stuck:
+
+1. **Blocking**: low/high, and not pressing buttons while the opponent is still plus.
+2. **Anti-airs**: a drill where the dummy jumps at random and the script scores the answer, then the live count in real sets.
+3. **Wakeup and throws**: what Kohl does on wakeup, throw techs, how often a mash gets blown up.
+4. **One hit-confirm**: the drill counts dropped confirms; the set log shows whether it holds under pressure.
+5. **Punishes**: frame data (#246) tells sensei which blocked moves were punishable and whether Kohl punished.
+6. **Parry**: last, easy uses first; it's the shiny thing that gets scrubs bodied.
+
+Each step: a drill in training mode, then a callout during sets, then the habit report after.
+Opponents are logged, never profiled; only Kohl is modeled.
