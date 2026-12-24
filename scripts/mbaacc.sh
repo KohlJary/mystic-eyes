@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Install the mystic-eyes CCCaster build (3.1 line: KohlJary/CCCaster mystic-3.1) into an MBAACC (Community Edition, Rev.1.4.0) folder and launch it.
+# melty: install the mystic-eyes CCCaster build (3.1 line: KohlJary/CCCaster mystic-3.1) into an MBAACC (Community Edition, Rev.1.4.0) folder and launch it.
 #   scripts/mbaacc.sh install             copy mystic.v*.exe + mystic/ + DXVK d3d9 in, create mystic/watch/
-#   scripts/mbaacc.sh run [cccaster args] launch under Wine (default args: --offline --training)
+#   melty (or scripts/mbaacc.sh) menu     open the console menu; also what bare `melty` does (Netplay, Offline, Controllers)
 #   scripts/mbaacc.sh menu                open the console menu (Controllers to map a stick/pad, then Offline)
 #   scripts/mbaacc.sh overlay             the sensei overlay over the game window (live stream)
 #   scripts/mbaacc.sh logs                list watcher logs
@@ -37,19 +37,19 @@ case "${1:-}" in
     if [ $# -eq 0 ]; then set -- --offline --training; fi
     exec wine "$(ls mystic.v*.exe | head -1)" "$@"
     ;;
-  menu)
+  menu|"")
     # CCCaster's console menu: Controllers (map a pad/stick; the F4 overlay can't draw under Wine), Offline, etc.
     cd "$MBAACC_DIR"
     exec wine "$(ls mystic.v*.exe | head -1)"
     ;;
   overlay)
     # the sensei overlay: follows the game window, fed by the watcher's live UDP stream
-    cd "$(dirname "$0")/.."
+    cd "$(dirname "$(readlink -f "$0")")/.."
     exec python3 -m sensei.overlay
     ;;
   logs)
     ls -la "$MBAACC_DIR/mystic/watch/"
     ;;
   *)
-    sed -n 2,7p "$0"; exit 2 ;;
+    sed -n 2,7p "$(readlink -f "$0")"; exit 2 ;;
 esac
