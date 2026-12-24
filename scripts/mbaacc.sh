@@ -2,6 +2,7 @@
 # Install the mystic-eyes CCCaster build into an MBAACC (Community Edition, Rev.1.4.0) folder and launch it.
 #   scripts/mbaacc.sh install             copy mystic.v3.0.exe + mystic/ + DXVK d3d9 in, create mystic/watch/
 #   scripts/mbaacc.sh run [cccaster args] launch under Wine (default args: --offline --training)
+#   scripts/mbaacc.sh menu                open the console menu (Controllers to map a stick/pad, then Offline)
 #   scripts/mbaacc.sh logs                list watcher logs
 # Leaves the CE's own cccaster/ folder alone. Env: MBAACC_DIR, CCCASTER_DIR, WINEPREFIX, PROTON_DIR.
 set -euo pipefail
@@ -27,6 +28,11 @@ case "${1:-}" in
     cd "$MBAACC_DIR"
     if [ $# -eq 0 ]; then set -- --offline --training; fi
     exec wine mystic.v3.0.exe "$@"
+    ;;
+  menu)
+    # CCCaster's console menu: Controllers (map a pad/stick; the F4 overlay can't draw under Wine), Offline, etc.
+    cd "$MBAACC_DIR"
+    exec wine mystic.v3.0.exe
     ;;
   logs)
     ls -la "$MBAACC_DIR/mystic/watch/"
