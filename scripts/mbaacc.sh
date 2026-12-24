@@ -3,6 +3,7 @@
 #   scripts/mbaacc.sh install             copy mystic.v3.0.exe + mystic/ + DXVK d3d9 in, create mystic/watch/
 #   scripts/mbaacc.sh run [cccaster args] launch under Wine (default args: --offline --training)
 #   scripts/mbaacc.sh menu                open the console menu (Controllers to map a stick/pad, then Offline)
+#   scripts/mbaacc.sh overlay             the sensei overlay over the game window (live stream)
 #   scripts/mbaacc.sh logs                list watcher logs
 # Leaves the CE's own cccaster/ folder alone. Env: MBAACC_DIR, CCCASTER_DIR, WINEPREFIX, PROTON_DIR.
 set -euo pipefail
@@ -33,6 +34,11 @@ case "${1:-}" in
     # CCCaster's console menu: Controllers (map a pad/stick; the F4 overlay can't draw under Wine), Offline, etc.
     cd "$MBAACC_DIR"
     exec wine mystic.v3.0.exe
+    ;;
+  overlay)
+    # the sensei overlay: follows the game window, fed by the watcher's live UDP stream
+    cd "$(dirname "$0")/.."
+    exec python3 -m sensei.overlay
     ;;
   logs)
     ls -la "$MBAACC_DIR/mystic/watch/"
