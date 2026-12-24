@@ -31,6 +31,29 @@ PUNISH_WINDOW = 40
 CONSENTED = {"kohl"}
 
 
+# CCCaster chara ids (netplay/CharacterSelect.cpp) and moons
+CHARA = {0: "Sion", 1: "Arc", 2: "Ciel", 3: "Akiha", 4: "Maids", 5: "Hisui", 6: "Kohaku", 7: "Tohno",
+         8: "Miyako", 9: "Wara", 10: "Nero", 11: "V.Sion", 12: "Warc", 13: "V.Akiha", 14: "M.Hisui",
+         15: "Nanaya", 17: "Satsuki", 18: "Len", 19: "P.Ciel", 20: "Neko", 22: "Aoko", 23: "W.Len",
+         25: "NAC", 28: "Kouma", 29: "S.Akiha", 30: "Ries", 31: "Roa", 33: "Ryougi", 34: "NekoMech",
+         35: "KohaMech", 51: "Hime"}
+MOON = {0: "C", 1: "F", 2: "H"}
+
+
+def character(path: str, me: str) -> str:
+    """'F-Tohno' style key for the character `me` played in this log, from its header."""
+    with open(path, "rb") as f:
+        for line in f:
+            try:
+                r = json.loads(line)
+            except json.JSONDecodeError:
+                continue
+            if "t" not in r and isinstance(r.get(me), dict) and "chara" in r[me]:
+                c = r[me]
+                return f"{MOON.get(c.get('moon'), '?')}-{CHARA.get(c['chara'], str(c['chara']))}"
+    return "unknown"
+
+
 def load_frames(path: str) -> list[dict]:
     rows = []
     with open(path, "rb") as f:
@@ -100,7 +123,7 @@ def situations(frames: list[dict], me: str):
             yield "after_hit", i
 
 
-def report(paths: list[str], me: str = "p1") -> dict:
+def report_one(paths: list[str], me: str = "p1") -> dict:
     table: dict[str, Counter] = defaultdict(Counter)
     hit_after: dict[str, Counter] = defaultdict(Counter)
     for path in paths:
@@ -117,6 +140,14 @@ def report(paths: list[str], me: str = "p1") -> dict:
                                               "hit_within_40f": hit_after[sit][k]}
                                           for k, v in c.most_common()}}
     return out
+
+
+def report(paths: list[str], me: str = "p1") -> dict:
+    """Habits kept separate per character played: {'F-Tohno': {...}, 'C-P.Ciel': {...}}."""
+    by_char: dict[str, list[str]] = defaultdict(list)
+    for path in paths:
+        by_char[character(path, me)].append(path)
+    return {ch: {"logs": len(ps), **report_one(ps, me)} for ch, ps in sorted(by_char.items())}
 
 
 def main(argv: list[str]) -> int:

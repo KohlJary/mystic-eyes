@@ -36,3 +36,18 @@ def test_chip_damage_on_block_is_not_a_hit():
     assert not got_hit_after(frames, 0, "p1")
     frames = [fr(11), fr(901, hp=11000)]
     assert got_hit_after(frames, 0, "p1")
+
+
+def test_report_keeps_characters_separate(tmp_path):
+    import json
+    from sensei.habits import report, character
+    for name, chara, moon in [("a", 7, 1), ("b", 19, 0)]:
+        frame = {"t": 1, "intro": 0, "p1": {"seq": 0, "hp": 11400, "in": 0, "face": 0},
+                 "p2": {"seq": 0, "hp": 11400, "in": 0, "face": 1}}
+        (tmp_path / f"{name}.jsonl").write_text(
+            json.dumps({"schema": 1, "p1": {"chara": chara, "moon": moon}, "p2": {"chara": 11, "moon": 0}}) + "\n"
+            + json.dumps(frame) + "\n")
+    assert character(str(tmp_path / "a.jsonl"), "p1") == "F-Tohno"
+    r = report([str(tmp_path / "a.jsonl"), str(tmp_path / "b.jsonl")])
+    assert set(r) == {"F-Tohno", "C-P.Ciel"}
+    assert r["F-Tohno"]["logs"] == 1
