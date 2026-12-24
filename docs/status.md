@@ -4,6 +4,8 @@
 Receipts: receipts/mystic-eyes/2026-12-24-m1-build and 2026-12-24-m2-watcher.
 
 **How it runs:** MBAACC *Community Edition* (Rev.1.4.0) at ~/Downloads/MBAACC, under plain Wine with Proton 10.0's DXVK d3d9.dll.
+CCCaster is now the **3.1 line** (KohlJary/CCCaster branch `mystic-3.1`: Rhekar's 3.1.008 release plus our watcher), so it can netplay with 3.1.008 users.
+The official 3.1.008 launcher crashes under this Wine (std::length_error); ours runs. 3.1 crashed under DXVK on missing trial textures; fixed in the fork.
 `scripts/mbaacc.sh install | run | menu | logs`. Our build is mystic.v3.0.exe + mystic/ next to CE's own cccaster/.
 Watch logs go to ~/Downloads/MBAACC/mystic/watch/. Kohl's RAP.4 is mapped (mystic/Generic X-Box pad.mappings).
 
