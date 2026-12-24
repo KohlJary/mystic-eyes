@@ -102,11 +102,11 @@ Gyroscope Software (Adam Fletcher), "How We Built an AI to Play Street Fighter I
 GGPO and rollback (Tony Cannon), training mode and frame data culture, Sirlin's
 *Playing to Win* (scrubs, and the spirit of exploiting habits), and the Legs essay.
 
-## Online and consent (Kohl, 2026-12-24: "yeah that all makes sense to me")
+## Online and consent (Kohl, 2026-12-24)
 
-- Kohl's own side online is fair game for the habit table.
-- A netplay opponent's inputs are dropped from logs and the live stream unless `MYSTIC_OPPONENT_CONSENT=1`, for
-  someone who said yes. Their on-screen state stays, because Kohl's habits only read against what happened.
-  No habit profile of anyone who didn't say yes. (Watcher commit 01197c2 in the CCCaster fork.)
+- Logs keep everything, opponent inputs included. Kohl: "this is me running sets for data."
+- The consent rule lives in the analysis: habit profiles only for Kohl and for people on a consent list
+  (empty for now). No habit table on anyone who didn't say yes. `MYSTIC_DROP_OPPONENT_INPUTS=1` drops a netplay
+  opponent's inputs at the source if ever wanted.
 - Before online logs count: log confirmed frames only (rollback can log predicted inputs; the header flags it),
   and rebase onto CCCaster 3.1, which is what the online community runs.
