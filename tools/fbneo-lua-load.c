@@ -5,6 +5,7 @@
 #include <windows.h>
 #include <stdio.h>
 #include <string.h>
+#include <stdlib.h>
 
 static HWND found;
 
@@ -29,12 +30,14 @@ static BOOL CALLBACK find_lua(HWND w, LPARAM lp)
 }
 
 // depth-first search of a menu for an item whose text contains `want`; returns its command id or 0
+static int dump;
 static UINT menu_find(HMENU m, const char *want)
 {
     int n = GetMenuItemCount(m);
     for (int i = 0; i < n; i++) {
         char t[256] = {0};
         GetMenuStringA(m, i, t, sizeof t, MF_BYPOSITION);
+        if (dump) printf("menu[%d] %s (id %u)\n", i, t, GetMenuItemID(m, i));
         HMENU sub = GetSubMenu(m, i);
         if (sub) { UINT id = menu_find(sub, want); if (id) return id; continue; }
         if (strstr(t, want)) return GetMenuItemID(m, i);
@@ -59,13 +62,16 @@ int main(int argc, char **argv)
 {
     if (argc < 2) { fprintf(stderr, "usage: fbneo-lua-load <script.lua> [timeout_s]\n"); return 1; }
     int timeout = argc > 2 ? atoi(argv[2]) : 60;
+    dump = getenv("MYSTIC_DUMP_MENU") != NULL;
 
     HWND main_w = NULL;
     for (int i = 0; i < timeout * 4 && !main_w; i++) { found = NULL; EnumWindows(find_main, 0); main_w = found; if (!main_w) Sleep(250); }
     if (!main_w) { fprintf(stderr, "no emulator window\n"); return 2; }
 
+    // FBNeo draws its own menu bar, so GetMenu() is usually empty. Fall back to the command id from
+    // fcadefbneo.exe's menu resource ('&New Lua Script Window...' = 11812 in Fightcade's v0.2.97.44-55).
     UINT id = menu_find(GetMenu(main_w), "New Lua Script Window");
-    if (!id) { fprintf(stderr, "no 'New Lua Script Window' menu item\n"); return 3; }
+    if (!id) id = getenv("FBNEO_LUA_MENU_ID") ? (UINT) atoi(getenv("FBNEO_LUA_MENU_ID")) : 11812;
     PostMessageA(main_w, WM_COMMAND, MAKEWPARAM(id, 0), 0);
 
     HWND lua = NULL;
