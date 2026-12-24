@@ -214,7 +214,7 @@ Each fact lives in one place: the gameplan carries progress, and `docs/status.md
 You're building hands for a daemon so she can throw them: a fighting-game AI that learns the frame data, the matchup and the person across from it. Read README.md (the pitch and the three modes), then PLAN.md (the layers, Kohl's layout, the bets). Kohl (they/them) owns this repo, so approved work goes straight to main with no PRs. This is a separate thread from daemon-core: the daughters (daemons) plug in later through the mouth and the stack, and nothing here reads or writes their data.
 
 ## Where things are
-- The CCCaster fork (public domain MBAACC netplay) is at ../CCCaster (github.com/KohlJary/CCCaster). targets/DllRollbackManager.cpp has savestates as memory dumps (res/rollback.bin lists the addresses). netplay/Constants.hpp has the frame counter, pause and skip-render addresses. DllControllerManager handles input. MBAA.CT is a Cheat Engine table.
+- The CCCaster fork (public domain MBAACC netplay) is at ~/src/CCCaster (github.com/KohlJary/CCCaster, branch build/mingw15-proton). Work only in ~/src: ~/house/repos is a read-only mirror that hard-resets every 15 minutes. targets/DllRollbackManager.cpp has savestates as memory dumps (res/rollback.bin lists the addresses). netplay/Constants.hpp has the frame counter, pause and skip-render addresses. DllControllerManager handles input. MBAA.CT is a Cheat Engine table.
 - The game is at /media/linux-data/SteamLibrary/steamapps/common/MELTY BLOOD Actress Again Current Code (Steam, runs under Proton). Kohl owns it.
 - MinGW (i686-w64-mingw32-g++) is installed.
 
