@@ -4,3 +4,4 @@ __pycache__/
 data/gamedata/
 tools/ha6dump
 games/sfiii3/mystic-watch/
+tools/*.exe
