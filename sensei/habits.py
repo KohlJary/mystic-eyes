@@ -38,6 +38,29 @@ CHARA = {0: "Sion", 1: "Arc", 2: "Ciel", 3: "Akiha", 4: "Maids", 5: "Hisui", 6: 
          25: "NAC", 28: "Kouma", 29: "S.Akiha", 30: "Ries", 31: "Roa", 33: "Ryougi", 34: "NekoMech",
          35: "KohaMech", 51: "Hime"}
 MOON = {0: "C", 1: "F", 2: "H"}
+# Third Strike chara ids (FGC order, as in Grouflon's 3rd_training_lua)
+SF3 = ["Gill", "Alex", "Ryu", "Yun", "Dudley", "Necro", "Hugo", "Ibuki", "Elena", "Oro", "Yang", "Ken", "Sean",
+       "Urien", "Akuma", "Gill", "Chun-Li", "Makoto", "Q", "Twelve", "Remy"]
+
+
+def game_of(path: str) -> str:
+    with open(path, "rb") as f:
+        for line in f:
+            try:
+                r = json.loads(line)
+            except json.JSONDecodeError:
+                continue
+            if "t" not in r:
+                return r.get("game", "mbaacc")
+    return "mbaacc"
+
+
+def rules(game: str):
+    """The game's classifier: situations, first_response, got_hit_after, WINDOW."""
+    if game == "sfiii3":
+        from sensei import sfiii3
+        return sfiii3.situations, sfiii3.first_response, sfiii3.got_hit_after, sfiii3.WINDOW
+    return situations, first_response, got_hit_after, WINDOW
 
 
 def character(path: str, me: str) -> str:
@@ -50,6 +73,9 @@ def character(path: str, me: str) -> str:
                 continue
             if "t" not in r and isinstance(r.get(me), dict) and "chara" in r[me]:
                 c = r[me]
+                if r.get("game") == "sfiii3":
+                    n = c["chara"]
+                    return "3S-" + (SF3[n] if 0 <= n < len(SF3) else str(n))
                 return f"{MOON.get(c.get('moon'), '?')}-{CHARA.get(c['chara'], str(c['chara']))}"
     return "unknown"
 
@@ -62,7 +88,7 @@ def load_frames(path: str) -> list[dict]:
                 r = json.loads(line)
             except json.JSONDecodeError:
                 continue
-            if "t" in r and r.get("intro") == 0:
+            if "t" in r and r.get("intro", 0) == 0:
                 rows.append(r)
     return rows
 
@@ -128,10 +154,11 @@ def report_one(paths: list[str], me: str = "p1") -> dict:
     hit_after: dict[str, Counter] = defaultdict(Counter)
     for path in paths:
         frames = load_frames(path)
-        for sit, i in situations(frames, me):
-            kind, j = first_response(frames, i, me, WINDOW[sit])
+        sits, first, was_hit_after, window = rules(game_of(path))
+        for sit, i in sits(frames, me):
+            kind, j = first(frames, i, me, window[sit])
             table[sit][kind] += 1
-            if got_hit_after(frames, j, me):
+            if was_hit_after(frames, j, me):
                 hit_after[sit][kind] += 1
     out = {}
     for sit, c in table.items():
