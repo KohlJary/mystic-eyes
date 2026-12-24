@@ -79,7 +79,23 @@ end
 
 local out, lines, last_frame = nil, 0, nil
 
+-- Confirmed frames only: online, GGPO rolls back and re-runs frames. Lines wait in a buffer until they're
+-- older than any rollback can reach; when the frame counter goes back, buffered lines from there on are
+-- dropped and the re-run frames replace them.
+local CONFIRM_DEPTH = 20
+local pending = {}  -- { {t, line}, ... } oldest first
+
+local function write_confirmed(keep)
+  while out and #pending > keep do
+    out:write(table.remove(pending, 1)[2])
+    lines = lines + 1
+    if lines % 60 == 0 then out:flush() end
+  end
+end
+
 local function close()
+  write_confirmed(0)
+  pending = {}
   if out then
     out:close()
     print(string.format("mystic-eyes: closed match log (%d frames)", lines))
@@ -98,7 +114,7 @@ local function open()
   lines = 0
   out:write(string.format(
     '{"schema":%d,"game":"sfiii3","rom":"%s","p1":{"chara":%d},"p2":{"chara":%d},'
-    .. '"buttons":"LP=1 MP=2 HP=4 LK=8 MK=16 HK=32","dir":"numpad, absolute"}\n',
+    .. '"buttons":"LP=1 MP=2 HP=4 LK=8 MK=16 HK=32","dir":"numpad, absolute","confirmed_frames":true}\n',
     SCHEMA, emu.romname(), rw(PLAYERS[1].base + 0x3C0), rw(PLAYERS[2].base + 0x3C0)))
   print("mystic-eyes: logging " .. name)
 end
@@ -109,15 +125,19 @@ local function on_frame()
     return
   end
   local frame = rd(0x02007F00)
-  if frame == last_frame then return end -- paused
+  local rewound = false
+  while #pending > 0 and pending[#pending][1] >= frame do  -- rollback: drop what's being re-run
+    table.remove(pending)
+    rewound = true
+  end
+  if frame == last_frame and not rewound then return end -- paused
   last_frame = frame
   if not out then open() end
   if not out then return end
   local inp = joypad.get()
-  out:write(string.format('{"t":%d,"timer":%d,"p1":%s,"p2":%s}\n',
-    frame, rb(0x02011377), player_json(PLAYERS[1], inp), player_json(PLAYERS[2], inp)))
-  lines = lines + 1
-  if lines % 60 == 0 then out:flush() end
+  pending[#pending + 1] = { frame, string.format('{"t":%d,"timer":%d,"p1":%s,"p2":%s}\n',
+    frame, rb(0x02011377), player_json(PLAYERS[1], inp), player_json(PLAYERS[2], inp)) }
+  write_confirmed(CONFIRM_DEPTH)
 end
 
 emu.registerafter(on_frame)
