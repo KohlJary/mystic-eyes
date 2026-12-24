@@ -28,6 +28,7 @@ class InputTracker:
         self.prev_btn = 0
         self.shields_round = 0
         self.round_key = None
+        self.after_neutral = False
 
     def feed(self, frame: dict, who: str = "p1") -> None:
         p = frame[who]
@@ -35,10 +36,14 @@ class InputTracker:
         if key != self.round_key:
             self.round_key, self.shields_round = key, 0
         n = notation(p)
-        if self.history and self.history[-1][0] == n:
+        if n == "5":
+            # neutral isn't shown, but it separates presses: 2B, release, 2B stays two entries
+            self.after_neutral = True
+        elif self.history and self.history[-1][0] == n and not self.after_neutral:
             self.history[-1][1] += 1
         else:
             self.history.append([n, 1])
+            self.after_neutral = False
         new = p["btn"] & ~self.prev_btn
         self.prev_btn = p["btn"]
         t = frame["t"]
