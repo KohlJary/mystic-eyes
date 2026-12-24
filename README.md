@@ -37,6 +37,16 @@ Underneath that:
 3. **Matchups.** Self-play from savestates, one situation at a time. A trick only gets promoted if it holds up in situations it never trained on.
 4. **You.** It counts what you do, finds the habits that are frequent *and* punishable, and pushes on them until your numbers move. The proof is your own before/after table.
 
+## Three modes
+
+Same hands, same eyes. What changes is what the stack is *for*, and what the mouth does.
+
+- **Sensei.** The stack optimizes *your* improvement, not her win. She picks your worst habit and punishes only that, cleanly and on purpose, until it's gone, then moves to the next one. Between rounds she explains it: "You mashed after every blocked string. I threw you seven times. Stop pressing buttons." She loses rounds on purpose if that's what teaches.
+- **Brash rival.** The stack plays to win, with style. She adapts, gloats, goes for the flashy finish when she's up, gets mad when you adapt back. The mouth is fully on. Losing to her makes you want to run it back, and beating her should feel *earned*.
+- **"Oh I need to body this person for real for real."** The stack optimizes the win and nothing else. No telegraphs, no style points, every read cashed in. The mouth goes quiet. You'll know you're in trouble when she stops talking.
+
+The third mode is for people who sat down and asked for it. She doesn't enter tournaments as a human, and she isn't a crutch you sneak into a bracket.
+
 ## Why Melty Blood first
 
 **MELTY BLOOD Actress Again Current Code** has the best tooling and support of anything in the genre. Its community built [CCCaster](https://github.com/NotMadscientist/CCCaster), a netplay client that's public domain ("Public domain, no license, no warranty. Here be dragons."). It already does rollback savestates, frame stepping and per-frame input injection. So the eyes, the hands and the savestates are written and battle-tested by people who take this game way too seriously. We stand on them: [our fork](https://github.com/KohlJary/CCCaster).

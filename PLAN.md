@@ -32,6 +32,14 @@ Kohl: "the gameplay could be like, a stack of options, based on the read of the 
 
 - Combo grammar (Kohl: "melty is also pretty good for this because the combo system is so universal"): Melty's chains follow one shared structure across the cast (ground chain with reverse beat, launch, air chain, ender), so the hands learn one combo grammar with per-character slots, not one bespoke routine per character. Check the exact rules against the wiki. Fewer routines to compile means faster promotion, and a test of the many-games claim inside one game: does a routine learned on one character transfer to the next?
 
+## Modes (Kohl, 2026-12-24: "at least three modes: sensei, brash rival, 'oh i need to body this person for real for real'")
+
+The mode sets the stack's objective and the mouth's register; hands and eyes are shared.
+- Sensei: objective = the targeted habit's frequency drops (measured in the habit table); one habit at a time; may throw rounds to teach; mouth explains.
+- Brash rival: objective = win, weighted toward style and adaptation; mouth on full.
+- For real for real: objective = win only; no telegraphs; mouth silent.
+Each mode is its own experiment arm: sensei is graded on your habit table, the other two on win rate.
+
 ## The layers
 
 1. **Senses (deterministic).** An emulator with Lua (FBNeo or MAME) reads game
