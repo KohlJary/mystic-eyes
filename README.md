@@ -53,6 +53,23 @@ Same hands, same eyes. What changes is what the stack is *for*, and what the mou
 
 The third mode is for people who sat down and asked for it. She doesn't enter tournaments as a human, and she isn't a crutch you sneak into a bracket.
 
+## Why this is a cognitive architecture, not a bot
+
+Kohl: "it's actually kind of a perfect demonstration of what i mean with cognitive architecture."
+
+A language model on its own can't play a fighting game. It's too slow by a factor of a hundred and it has no hands. So you build it the rest of a mind, each part running at its own speed:
+
+| part | what it does here | speed | model? |
+|---|---|---|---|
+| perception | the eyes read game memory | every frame | no |
+| procedural memory | the hands run compiled routines | every frame | no |
+| working plan | the option stack | between exchanges | a reasoner rewrites it |
+| practice | the lab: attempt, diagnose, adjust, promote | between sessions | a reasoner drives it |
+| episodic memory | the lab notebook, the habit table on you | across sessions | she writes it |
+| social | the mouth: coaching, trash talk | between rounds | frontier |
+
+The model is one organ. The mind is the arrangement. And unlike a chatbot, a fighting game grades the whole thing honestly: the combo drops or it doesn't, your wakeup habit goes down or it doesn't, and she wins the round or she doesn't.
+
 ## Why Melty Blood first
 
 **MELTY BLOOD Actress Again Current Code** has the best tooling and support of anything in the genre. Its community built [CCCaster](https://github.com/NotMadscientist/CCCaster), a netplay client that's public domain ("Public domain, no license, no warranty. Here be dragons."). It already does rollback savestates, frame stepping and per-frame input injection. So the eyes, the hands and the savestates are written and battle-tested by people who take this game way too seriously. We stand on them: [our fork](https://github.com/KohlJary/CCCaster).
