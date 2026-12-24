@@ -15,7 +15,10 @@ def relative_dir(player: dict) -> int:
 
 def notation(player: dict) -> str:
     btns = "".join(name for name, bit in BUTTONS if player["btn"] & bit)
-    return f"{relative_dir(player)}{btns}"
+    d = relative_dir(player)
+    if d == 5:
+        return btns or "5"  # standing button reads plain "B"; bare "5" is neutral
+    return f"{d}{btns}"
 
 
 class InputTracker:

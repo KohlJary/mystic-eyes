@@ -14,7 +14,8 @@ def test_relative_dir_mirrors_when_facing_left():
 
 def test_notation():
     assert notation({"dir": 2, "btn": 0x20, "face": 0}) == "2B"
-    assert notation({"dir": 0, "btn": 0x10 | 0x04, "face": 0}) == "5AD"
+    assert notation({"dir": 0, "btn": 0x10 | 0x04, "face": 0}) == "AD"
+    assert notation({"dir": 0, "btn": 0, "face": 0}) == "5"
 
 
 def test_tracker_history_rate_and_shields():
@@ -23,7 +24,7 @@ def test_tracker_history_rate_and_shields():
     tr.feed(_f(1, btn=0x20))
     tr.feed(_f(2, btn=0x20))   # held, not a new press
     tr.feed(_f(3, btn=0x04))   # shield
-    assert [h for h in tr.history] == [["5B", 2], ["5D", 1]]  # neutral not shown
+    assert [h for h in tr.history] == [["B", 2], ["D", 1]]  # neutral not shown
     assert tr.shields_round == 1
     assert tr.presses_per_sec() == 2.0  # 2 presses in a 1 s window
     tr.feed(_f(4, rnd=2))
