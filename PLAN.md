@@ -30,6 +30,8 @@ Kohl: "the gameplay could be like, a stack of options, based on the read of the 
 - Mouth: the frontier model, between rounds, for talking mad shit (and coaching).
 - Test: the stack must beat a fixed best-guess stack on the same opponent habits (a measurable arm, ledger bet before the run).
 
+- Combo grammar (Kohl: "melty is also pretty good for this because the combo system is so universal"): Melty's chains follow one shared structure across the cast (ground chain with reverse beat, launch, air chain, ender), so the hands learn one combo grammar with per-character slots, not one bespoke routine per character. Check the exact rules against the wiki. Fewer routines to compile means faster promotion, and a test of the many-games claim inside one game: does a routine learned on one character transfer to the next?
+
 ## The layers
 
 1. **Senses (deterministic).** An emulator with Lua (FBNeo or MAME) reads game
