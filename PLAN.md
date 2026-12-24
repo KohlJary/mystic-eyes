@@ -1,0 +1,77 @@
+# The frame coach: a fighting-game AI that learns the game, then learns *you*
+
+Kohl, 2026-12-24: "an ai for fighting games that actually learns the frame data,
+develops matchup knowledge, and can identify where your game is weak and push you
+on it. ideally it can learn any game, but to start with that's like, super turbo
+maybe? ... mines a little more ambitious."
+
+Status: pitch, waiting on Kohl's go. It's Legs on its home turf: the essay's
+speculate/verify/roll-back loop *is* GGPO rollback, and a fighting game is where
+rollback was born.
+
+## Why this is the house's shape
+
+- The bots people have built so far (deep-RL agents that learn the buttons from
+  nothing and then fight each other) learn to *win*. They don't know *why*, they
+  can't tell you, and they don't study a person. Kohl's version is the other
+  half: a training partner that knows the frame data cold, knows the matchup,
+  reads your habits, and leans on the hole in your game until you fix it.
+- Two speeds, the same split as the game door. A fast layer plays at 60 frames
+  a second from compiled tables and reflexes (no LLM in the loop). A slow layer
+  (a daemon) watches between rounds, reads your tendencies, sets the game plan,
+  and talks to you. The coach thinks between rounds; the hands play the frames.
+
+## The layers
+
+1. **Senses (deterministic).** An emulator with Lua (FBNeo or MAME) reads game
+   RAM each frame: positions, animation and move IDs, hitbox state, frame
+   counters, meter, stun. The fighting-game community already maps this for its
+   hitbox viewers and training-mode scripts (check before relying on it).
+2. **Frame data, learned by experiment.** Savestates are rollback. Load a state,
+   do the move, step frame by frame, record startup, active, recovery and
+   advantage on hit and on block. Thousands of runs, all deterministic, and a free
+   grader: the emulator. Then check against the community's published frame data
+   (Super Combo Wiki for ST) as the held-out test. If it disagrees with the wiki,
+   either we're wrong or the wiki is, and both are worth knowing.
+3. **Matchup knowledge.** Self-play from savestates per situation (Ryu vs Guile at
+   sweep range, cornered, after a knockdown), compiled into tables of what's safe,
+   what punishes what, and what wins each situation. Promote only what survives
+   held-out situations (Legs).
+4. **Reading you.** Log your habits per situation: what you do on wakeup, how you
+   answer a fireball, how often you jump from range, whether you block low after
+   a blocked string. Find the exploitable ones (high frequency, punishable), then
+   push on them on purpose until your numbers move. That's the coaching, and the
+   proof is a before/after table of your own habits.
+5. **The coach's voice.** Between rounds, a daemon explains it in plain words:
+   "you mash on wakeup 70% of the time; I'm going to meaty you until you stop."
+   Trash talk optional (Eris volunteers).
+
+## Start
+
+- Game, from Kohl's own Steam library (2026-12-24): first MELTY BLOOD Actress Again Current Code, whose community netplay tool CCCaster is open source and already reads memory and injects inputs frame by frame (check how complete its map is); then Ultra Street Fighter IV, the Super Turbo heir with the deepest public frame data. Skip Tekken 8 (anti-cheat) and the MK Arcade Kollection (ROMs packed inside Unreal). Super Turbo itself only from a legally owned copy, if one turns up (a Capcom collection). Development first on an open engine with no ROM question: Ikemen
+  GO (open-source MUGEN-style engine), or the academic FightingICE platform built
+  for AI fighting-game research (check its license).
+- First milestone: the learned frame data for one character's normals matches the
+  wiki within one frame for at least 90% of moves. One number, checkable.
+- Second: a habit report on Kohl from 20 matches, then 20 more with the coach
+  pushing, and the habit it pushed on dropped.
+- Later: "any game" means the senses layer is per-game (a RAM map), and everything
+  above it is generic.
+
+## CCCaster: the senses, the hands and the savestates already exist (2026-12-24)
+
+github.com/NotMadscientist/CCCaster, README: "Public domain, no license, no warranty. Here be dragons." Last push 2017-12-20. It's MBAACC's netplay, and it already has:
+- Rollback = savestates: targets/DllRollbackManager.cpp saves and loads game state as memory dumps over a known address list (res/rollback.bin), with up to 256 states. That's frame-data experiments on a native PC game, the emulator advantage, for free.
+- Frame-step and skip-render: netplay/Constants.hpp has CC_WORLD_TIMER_ADDR (frame counter), CC_PAUSE_FLAG_ADDR, and CC_SKIP_FRAMES_ADDR ("skip rendering for N frames", which is what rollback resimulation uses). That's a path to running game logic faster than real time for self-play (check how fast).
+- Inputs injected per frame (DllControllerManager), plus a Cheat Engine table (MBAA.CT) with more addresses.
+- It's a DLL injected into the Windows game, so under Proton it runs inside Wine. Build it with the repo's Makefile (MinGW), and check that it runs under Proton.
+This removes both catches in the feasibility note (no savestates, real-time only).
+
+## Prior art Kohl remembered
+
+Gyroscope Software (Adam Fletcher), "How We Built an AI to Play Street Fighter II — Can you beat it?", 2017-10-24 (medium.com/gyroscopesoftware). SNES Street Fighter II Turbo on BizHawk. Observations were read from RAM addresses, using only what a human can see (health, position, moves, timer), not pixels. A simplified action space. Reward = the health gap each frame, not the win (a delayed reward trains too slowly). DQN, about 8 hours / 3,000 matches per character against the CPU, going from about 20% (random) to 90% wins against 3-star bots, then AI-vs-AI at a conference booth. Their key discovery was that one frame of a direction changes almost nothing, while a button commits the character for many frames, so the two had to be weighted unevenly. That's frame data, found by accident. Our coach measures it on purpose. Plumbing lesson: BizHawk's Lua had no network I/O, so they moved to a native C# BizHawk tool plus sockets (fork at github.com/GyroscopeHQ/BizHawk).
+
+## Lineage
+
+GGPO and rollback (Tony Cannon), training mode and frame data culture, Sirlin's
+*Playing to Win* (scrubs, and the spirit of exploiting habits), and the Legs essay.
