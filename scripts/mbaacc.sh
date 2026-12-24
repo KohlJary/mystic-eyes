@@ -6,7 +6,7 @@
 # Leaves the CE's own cccaster/ folder alone. Env: MBAACC_DIR, CCCASTER_DIR, WINEPREFIX, PROTON_DIR.
 set -euo pipefail
 MBAACC_DIR="${MBAACC_DIR:-$HOME/Downloads/MBAACC}"
-CCCASTER_DIR="${CCCASTER_DIR:-$HOME/house/repos/CCCaster}"
+CCCASTER_DIR="${CCCASTER_DIR:-$HOME/src/CCCaster}"
 export WINEPREFIX="${WINEPREFIX:-$HOME/.wine-mbaacc}"
 export WINEDEBUG="${WINEDEBUG:--all}"
 # DXVK (d3d9 over Vulkan) taken from Proton; plain wined3d runs MBAACC at a crawl
