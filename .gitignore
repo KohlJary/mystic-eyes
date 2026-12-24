@@ -1,0 +1,5 @@
+__pycache__/
+.pytest_cache/
+# game-derived dumps stay local (the game's data, not ours)
+data/gamedata/
+tools/ha6dump
