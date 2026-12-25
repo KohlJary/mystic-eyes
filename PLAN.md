@@ -13,6 +13,10 @@ rollback was born.
 ## North star (Kohl, 2026-12-25: "ours is like ggpo. your rival from street fighter can play the new tekken with you, eventually")
 
 One rival who knows you, carried from game to game, the way GGPO is one netcode in every game.
+Kohl's framing: **"it's like MIDI for fight mans AI."** MIDI separates the performance from the instrument: the rival
+carries the performance (who you are, what beats you), each game is the instrument that plays it in its own moves.
+MIDI's lessons for the spec: stay tiny and open (a weekend to implement), and get the fixed vocabulary right. Ours is
+the situation list (after a blocked string, on wakeup, cornered, jumping): it must mean the same thing in every game.
 - **Travels with the rival:** the person (habits stored as situations, not moves: "mashes after a blocked string",
   "presses on wakeup"), what worked against them (as situations: "bait the wakeup button, then punish"), the
   perception rules and the read, and the mode's personality.
