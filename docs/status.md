@@ -1,21 +1,25 @@
-# Status (2026-12-24)
+# Status (2026-12-24, night)
 
-**Done:** step 1 (CCCaster builds with MinGW 15 and injects) and step 2 (the read-only watcher logs both players per frame).
-Receipts: receipts/mystic-eyes/2026-12-24-m1-build and 2026-12-24-m2-watcher.
+**Main game is now Third Strike** (sfiii3nr1) in Fightcade's Flathub build (com.fightcade.Fightcade; the old
+tarball install stutters under system Wine). MBAACC/CCCaster work is parked (fork branch `mystic-3.1`).
 
-**How it runs:** MBAACC *Community Edition* (Rev.1.4.0) at ~/Downloads/MBAACC, under plain Wine with Proton 10.0's DXVK d3d9.dll.
-CCCaster is now the **3.1 line** (KohlJary/CCCaster branch `mystic-3.1`: Rhekar's 3.1.008 release plus our watcher), so it can netplay with 3.1.008 users.
-The official 3.1.008 launcher crashes under this Wine (std::length_error); ours runs. 3.1 crashed under DXVK on missing trial textures; fixed in the fork.
-`scripts/mbaacc.sh install | run | menu | logs`. Our build is mystic.v3.0.exe + mystic/ next to CE's own cccaster/.
-Watch logs go to ~/Downloads/MBAACC/mystic/watch/. Kohl's RAP.4 is mapped (mystic/Generic X-Box pad.mappings).
+**For Kohl, Christmas morning:** `3s-spar` starts 3S offline with a Ken sparring partner on P2. Coin/start as P1
+and pick your character; the partner joins as Ken on its own. Endless round: timer held, life refilled after each
+exchange. Your play is logged by the watcher. Knobs: `MYSTIC_LEVEL=0.3 3s-spar` (easier) up to 1.0,
+`MYSTIC_REACTION=20` (slower eyes), `MYSTIC_SPAR_ROUNDS=1` (real rounds). Tested only against a scripted P1 so far:
+first contact with a human is the real test, so tell Daedalus what it does badly.
 
-**Gotchas:**
-- Work in ~/src only. ~/house/repos is a mirror that hard-resets every 15 min (house-repos.timer).
-- Steam's MBAA.exe is a different build (VC2013, 2017); none of CCCaster's addresses match. Mapping it is follow-on (Kohl: MVP first).
-- CCCaster's F4 overlay can't draw under Wine; map controllers in the console menu (`mbaacc.sh menu` -> 5).
-- The first DXVK launch presented at 0.6 fps while logic ran at 60, and it didn't recur. The frame probe in dll.log shows CCCaster at ~3.8 ms/frame.
+**Done today:** watcher, habit report and anti-air drill for 3S; the frame-data lab. Bet #246 hit: Ken's 12 normals
+exact vs the Super Combo Wiki (plus 3/3 command normals). Game knowledge lives in `knowledge/sfiii3/`.
+Receipts: receipts/mystic-eyes/2026-12-24-*.
 
-**Waiting on Kohl:** a real set (Versus vs CPU or a person) for the habit report (step 3).
-
-**Next, ours:** a determinism byte-compare (save, replay 600 frames, compare), RNG state in the per-round header,
-input-frame alignment, then the habit report.
+**Open:**
+- Block advantage reads +2 vs the wiki on most moves (hit advantage exact; f.MK matches). Two lab tests agree with
+  each other. A third source (fbneo-training-mode's frame-advantage display) would settle it.
+- Specials measured but ungraded: needs the wiki's specials section pasted (the site blocks automated fetches).
+- `3s-drill` and online `3s-watch` are still untested in the emulator; the habit report's block counts need a
+  labeled session.
+- CLAUDE.md's "Where things are" still describes the MBAACC setup.
+- Reminders: the CPU governor is still `performance` (`sudo cpupower frequency-set -g powersave` to revert);
+  i3 config line 96 passes picom a flag current picom rejects; the old Fightcade install's fcade.sh was edited
+  (original saved as fcade.sh.orig).

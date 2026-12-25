@@ -158,6 +158,7 @@ Same rule as the Gyroscope agent: only what a human can see. Enforced by constru
 - **The watcher logs everything** (inputs, internal counters). That's the coach's data: sensei needs Kohl's inputs to say what Kohl did.
 - **The hands never read that log or raw memory.** They get a `seen` frame from a perception layer that keeps only what's on screen
   (positions, each character's animation, life, meter, timer) and drops inputs and hidden state (frames until actionable, busy flags, input buffers).
+  It also says whether a character is visibly mid-attack (`attacking`, from the windup's first frame: a person sees the windup).
 - **Reaction delay:** `seen` is N frames old, set per mode (human-like is about 15-20 frames; sensei can be slower).
   The AI learns a move started only after the frames a person would need to see it.
 - **Readable routines:** the hands play compiled routines that look the same each time, so Kohl can learn to see them and answer them.
