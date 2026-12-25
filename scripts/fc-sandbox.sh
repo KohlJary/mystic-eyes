@@ -28,6 +28,8 @@ case "$1" in
     wait ;;
   lab)
     exec $W "$LOADER" "$LAB" 30 ;;
+  load)   # load any script from mystic-eyes/games/sfiii3 by file name: fc-sandbox.sh load lab_probe.lua
+    exec $W "$LOADER" "Z:\\home\\jaryk\\src\\mystic-eyes\\games\\sfiii3\\$2" 30 ;;
   watch)
     exec $W "$LOADER" "$WATCHER" 30 ;;
   *) echo "usage: fc-sandbox.sh offline|watch|drill|lab" >&2; exit 2 ;;

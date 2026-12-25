@@ -3,12 +3,12 @@
  "rom": "sfiii3nr1",
  "character": "Ken",
  "chara_id": 11,
- "conventions": "Super Combo Wiki's: startup = frames before the first active frame; total = startup + active + recovery; advantage = frames the attacker is free before the defender (positive = attacker first). Standing punches are the FAR versions (measured on whiff); close versions only via close_contact_frame (close startup = close_contact_frame - 2).",
+ "conventions": "Super Combo Wiki's: startup = frames before the first active frame; total = startup + active + recovery; advantage = frames the attacker is free before the defender (positive = attacker first). Standing punches are the FAR versions (measured on whiff); close versions only via close_contact_frame (close startup = close_contact_frame - 2). Advantage is measured at the close gap, so st.MP and st.HP advantage is for the CLOSE versions.",
  "provenance": {
   "method": "games/sfiii3/lab.lua: savestate experiment (whiff for startup/active/total; close gap 50 for advantage)",
-  "run": "receipts/mystic-eyes/2026-12-24-lab-ken-normals/run4-crouch-jump.json",
-  "checked": "startup/active/recovery: 12/12 exact vs Super Combo Wiki (bet #246, hit). adv_hit: exact on every comparable move.",
-  "unverified": "adv_block: 2 frames more generous than the wiki on every move; cause under investigation (P2 jab probe). Don't rely on adv_block yet. st.LP whiffed at the close gap: its advantage numbers are meaningless."
+  "run": "receipts/mystic-eyes/2026-12-24-lab-ken-normals/run5-jab-probe.json (frames from run 4, identical)",
+  "checked": "startup/active/recovery: 12/12 exact vs Super Combo Wiki (bet #246, hit). adv_hit: exact vs the wiki on all 11 measured moves (close versions for st.MP/st.HP).",
+  "unverified": "adv_block: two independent lab tests (defender's earliest jump; defender's earliest jab) agree with each other on every move, and both read exactly 2 frames more generous than the wiki on every move, lows included. Cause unknown (the wiki's convention, or something shared by both tests). Until a third source settles it, treat a move as punishable on block only if it is by both the wiki's and the lab's numbers. st.LP whiffs at the close gap: its advantage numbers are meaningless."
  },
  "moves": {
   "st.LP": {

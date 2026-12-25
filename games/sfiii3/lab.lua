@@ -107,7 +107,7 @@ local function run(btn, stance, p2mode, jump_at, frames, st)
       if jump_at.who == "p1" then c1 = { up = true } else c2 = { up = true } end
     end
     press(c1, c2)
-    rec[f] = { box = box(P1), box2 = box(P2), y1 = y(P1), y2 = y(P2), h2 = rw(P2 + 0x33E),
+    rec[f] = { box = box(P1), box2 = box(P2), atk2 = rb(P2 + 0x428), y1 = y(P1), y2 = y(P2), h2 = rw(P2 + 0x33E),
                frz = rb(P1 + 0x45), blk = rb(P2 + 0x3D3) }
   end
   return rec
@@ -162,12 +162,12 @@ local function earliest_jump(btn, stance, p2mode, who, lo, hi, st)
   return lo
 end
 
--- earliest k at which P2's jab, pressed on frame k, has its box out on schedule (k + L2 - 1)
+-- earliest k at which P2's jab, pressed on frame k, starts on frame k (attack flag up). Not timed by the box:
+-- blockstun pushes P2 out of close-jab range, and far jab's box comes a frame later (probe, 2026-12-24)
 local function earliest_jab(btn, stance, p2mode, lo, hi)
   local function ok(k)
-    local rec = run(btn, stance, p2mode, { who = "p2", k = k, jab = true }, k + L2 + 1)
-    local r = rec[k + L2 - 1]
-    return r and r.box2
+    local rec = run(btn, stance, p2mode, { who = "p2", k = k, jab = true }, k)
+    return rec[k].atk2 ~= 0 and (k == 1 or rec[k - 1].atk2 == 0)
   end
   if not ok(hi) then return nil end
   while lo < hi do
