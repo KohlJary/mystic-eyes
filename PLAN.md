@@ -190,3 +190,10 @@ the rival baits and presses at random, so no single answer is safe -> the grade,
 player's choices in that situation rises, and the rival's read stops paying there (its read-on win rate in those
 exchanges drops). The coach's loss function is how badly its own sparring partner predicts you. Every coaching
 claim becomes a bet with a falsifier, like #249.
+
+## A player piano that can learn (Kohl, 2026-12-25)
+"It really is like MIDI, or a player piano. One that can learn." The routines are the piano roll (punched, played
+the same each time: readable); the lab tunes the piano (measures every key: startup, ring, reach); the adapter is the
+MIDI port (performance separate from instrument); the read is the learning (it listens to the person playing the
+duet and re-punches the roll between phrases); the 15-frame delay means it hears the room, never your sheet music.
+Sensei is the piano that slows down and plays your part back until you can play it yourself.
