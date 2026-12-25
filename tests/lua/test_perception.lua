@@ -37,5 +37,21 @@ local intent = dummy.step({ me = { x = 0, airborne = false, down = false, facing
                            distance = 120, frame = 1 })
 ok(type(intent) == "table", "dummy returns an intent table")
 
+-- the sparring brain: with a profile it still only sees `seen`, and it swaps in the profile's routines
+do
+  local b = P.load_hands("games/sfiii3/hands/spar_ken.lua")
+  b.set_profile({ poke = { btn = "MP", down = true, total = 22 }, aa = { btn = "MP", down = false, total = 19 },
+                  sweep = { btn = "HK", down = true, total = 42 }, scale = 1.31 })
+  local pressed = {}
+  for f = 1, 4000 do
+    local i = b.step({ frame = f, distance = 140, me = { x = 400, y = 0, facing = -1, anim = 0, airborne = false,
+      down = false, crouching = false, life = 160, chara = 1, attacking = false }, them = { x = 260, y = 0, facing = 1,
+      anim = 0, airborne = false, down = false, crouching = false, life = 160, chara = 1, attacking = false } }) or {}
+    for k in pairs(i) do pressed[k] = true end
+  end
+  ok(pressed.mp, "profile poke (cr.MP) never pressed")
+  print("spar brain with a profile: ok")
+end
+
 print(fails == 0 and "perception: all checks pass" or (fails .. " failures"))
 os.exit(fails == 0 and 0 or 1)
