@@ -181,3 +181,12 @@ Same rule as the Gyroscope agent: only what a human can see. Enforced by constru
 - **Readable routines:** the hands play compiled routines that look the same each time, so Kohl can learn to see them and answer them.
   That's the conditioning game: sensei runs a routine until Kohl answers it, then varies it.
 - A test guards the boundary: the hands' module gets no handle to memory or inputs, and a check fails if `seen` carries a field outside the visible list.
+
+## Sensei's grade is the rival's read (Kohl, 2026-12-25)
+"The computer empirically knows that you always DP on wakeup in the corner; sensei can teach you to mix it up."
+The loop: the rival's situation tallies find the habit (add position to the situation key: corner/midscreen,
+whose corner) -> sensei names it in plain words with clips from the watcher log -> a drill from a savestate where
+the rival baits and presses at random, so no single answer is safe -> the grade, from logs: the entropy of the
+player's choices in that situation rises, and the rival's read stops paying there (its read-on win rate in those
+exchanges drops). The coach's loss function is how badly its own sparring partner predicts you. Every coaching
+claim becomes a bet with a falsifier, like #249.
