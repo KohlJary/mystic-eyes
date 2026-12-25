@@ -48,6 +48,40 @@ local R = {
   neutral_jmk = seq({ 1, { up = true } }, { 8, {} }, { 1, { mk = true } }, { 34, {} }),
 }
 
+-- ---- character profile (optional): built from the lab's knowledge for whoever this brain plays ---------
+-- { poke = {btn=, down=, total=}, sweep = {...}, aa = {...}, fireball = "qcf+LP"|"charge b,f+LP"|nil,
+--   dp = "dp+LP"|nil, scale = poke reach / Ken's cr.MK reach }. Without one, it plays Ken as before.
+local function normal_routine(m)
+  local hold = m.down and { down = true } or {}
+  local press = { down = m.down, [string.lower(m.btn)] = true }
+  return seq({ 1, press }, { math.max(8, (m.total or 20) - 1), hold })
+end
+local function motion_routine(input, btn)
+  local b = string.lower(btn)
+  if input:find("^charge b,f") then
+    return seq({ 50, { back = true } }, { 1, { fwd = true, [b] = true } }, { 40, {} })
+  elseif input:find("^qcf") then
+    return seq({ 1, { down = true } }, { 1, { down = true, fwd = true } }, { 1, { fwd = true, [b] = true } }, { 40, {} })
+  elseif input:find("^dp") then
+    return seq({ 1, { fwd = true } }, { 1, { down = true } }, { 1, { down = true, fwd = true, [b] = true } }, { 45, {} })
+  end
+  return nil
+end
+function H.set_profile(p)
+  H.profile = p
+  if not p then return end
+  if p.poke then R.crmk = normal_routine(p.poke) end
+  if p.sweep then R.sweep = normal_routine(p.sweep) end
+  if p.aa then R.crhp = normal_routine(p.aa) end
+  local fb = p.fireball and motion_routine(p.fireball, p.fireball:match("%+(%u%u)$") or "LP")
+  R.hadoken = fb or R.walk_in
+  R.crmk_fb = fb and R.crmk_fb or R.crmk          -- the cancel stays qcf-shaped; no fireball, no cancel
+  if p.fireball and not p.fireball:find("^qcf") then R.crmk_fb = R.crmk end
+  local dpr = p.dp and motion_routine(p.dp, p.dp:match("%+(%u%u)$") or "LP")
+  R.shoryu = dpr or R.crhp
+  R.bait_dp = seq({ 10, { back = true, down = true } }, table.unpack and table.unpack(R.shoryu) or unpack(R.shoryu))
+end
+
 local cur, step, left = nil, 0, 0
 local function start(name)
   cur, step, left = R[name], 1, R[name][1][1]
@@ -136,6 +170,7 @@ local their_jump_seen = false
 function H.step(seen)
   local me, them, d = seen.me, seen.them, seen.distance
   local L = H.level
+  local S = H.profile and H.profile.scale or 1     -- range bands scale with this character's poke reach
   local guarding = cur == R.guard or cur == R.block_low or cur == R.block_high or guarded > 0
 
   -- the read: open a watch when a situation starts, close it with their answer
@@ -218,17 +253,17 @@ function H.step(seen)
   if them.down and d > 80 then start("walk_in"); return advance() end
 
   -- whiff punish: they're mid-attack and out of reach of their own button, I'm in sweep range
-  if them.attacking and d > 110 and d < 175 and chance(0.15 + 0.35 * L) then
+  if them.attacking and d > 110 * S and d < 175 * S and chance(0.15 + 0.35 * L) then
     start(chance(0.5) and "crmk" or "sweep")
     return advance()
   end
 
-  if d > 230 then
+  if d > 230 * S then
     start(pick({ { "walk_in", 6 }, { "dash_in", 2 }, { "hadoken", 3 } }))
-  elseif d > 165 then
+  elseif d > 165 * S then
     start(pick({ { "walk_in", 6 }, { "dash_in", 1 }, { "hadoken", 2 }, { "guard", 3 + (jumpy and 6 or 0) },
                  { "jump_in", jumpy and 0 or 0.5 + 0.5 * L } }))
-  elseif d > 105 then                                  -- footsie range: cr.MK / st.MK distance
+  elseif d > 105 * S then                              -- footsie range: the poke's distance
     start(pick({ { "crmk", 1.5 + 1.5 * L }, { "crmk_fb", 1.5 * L }, { "stmk", 1 }, { "crmp", 1 },
                  { "walk_in", 2.5 }, { "walk_out", 2 }, { "guard", 5 + (jumpy and 5 or 0) },
                  { "jump_in", jumpy and 0 or 0.4 + 0.6 * L },

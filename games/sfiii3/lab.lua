@@ -34,6 +34,23 @@ local function box(base)
   end
   return false
 end
+-- attack-box geometry: farthest horizontal edge from the character (reach) and highest top edge
+local function box_geo(base)
+  local ptr = rd(base + 0x2C8)
+  if ptr == 0 then return nil end
+  local reach, top = nil, nil
+  for i = 0, 3 do
+    local p = ptr + i * 8
+    local l, w, b, h = rws(p), rws(p + 2), rws(p + 4), rws(p + 6)
+    if w ~= 0 and h ~= 0 then
+      local r = math.max(math.abs(l), math.abs(l + w))
+      reach = math.max(reach or r, r)
+      local t = math.max(b, b + h)
+      top = math.max(top or t, t)
+    end
+  end
+  return reach, top
+end
 local function facing_right(base) return rbs(base + 0x0A) == 1 end
 local function x(base) return rws(base + 0x64) end
 local function y(base) return rws(base + 0x68) end
@@ -118,7 +135,8 @@ local function run(btn, stance, p2mode, jump_at, frames, st)
       if jump_at.who == "p1" then c1 = { up = true } else c2 = { up = true } end
     end
     press(c1, c2)
-    rec[f] = { box = box(P1), box2 = box(P2), atk2 = rb(P2 + 0x428), y1 = y(P1), y2 = y(P2), h2 = rw(P2 + 0x33E),
+    local rch, top = box_geo(P1)
+    rec[f] = { box = box(P1), box2 = box(P2), reach = rch, top = top, anim = rw(P1 + 0x202), atk2 = rb(P2 + 0x428), y1 = y(P1), y2 = y(P2), h2 = rw(P2 + 0x33E),
                frz = rb(P1 + 0x45), blk = rb(P2 + 0x3D3) }
   end
   return rec
@@ -222,9 +240,20 @@ local EXTRA = {
   { "tatsu.LK", qcb("LK") }, { "tatsu.MK", qcb("MK") }, { "tatsu.HK", qcb("HK") },
 }
 if os.getenv("MYSTIC_LAB_SPECIALS_ONLY") then ITEMS = {} end
-if chara == 11 then   -- the specials and command normals above are Ken's inputs; other characters get normals only
-  for _, e in ipairs(EXTRA) do ITEMS[#ITEMS + 1] = { name = e[1], btn = e[2] } end
+local function charge(dir1, dir2, b)   -- hold dir1 for 50 frames, then dir2 + button
+  local pre = {}
+  for i = 1, 50 do pre[i] = { [dir1] = true } end
+  return { pre = pre, press = { [dir2] = true, btn = b } }
 end
+-- other characters: generic motion inputs, named by input. Whether one produced a special shows in its anim id
+-- (different from the plain button's) and its frame data; an input a character doesn't have reads as a normal.
+local GENERIC = {
+  { "qcf+LP", qcf("LP") }, { "qcf+HP", qcf("HP") }, { "qcf+LK", qcf("LK") }, { "qcf+HK", qcf("HK") },
+  { "qcb+LP", qcb("LP") }, { "qcb+LK", qcb("LK") }, { "qcb+HK", qcb("HK") },
+  { "dp+LP", dp("LP") }, { "dp+LK", dp("LK") },
+  { "charge b,f+LP", charge("back", "fwd", "LP") }, { "charge d,u+LK", charge("down", "up", "LK") },
+}
+for _, e in ipairs(chara == 11 and EXTRA or GENERIC) do ITEMS[#ITEMS + 1] = { name = e[1], btn = e[2] } end
 for _, item in ipairs(ITEMS) do
   do
     local name, btn, stance = item.name, item.btn, item.stance
@@ -248,7 +277,11 @@ for _, item in ipairs(ITEMS) do
     for f = 1, 40 do
       if not contact and (close[f].blk ~= 0 or close[f].h2 > close[1].h2) then contact = f end
     end
-    local r = { move = name, first_active = first, active = active, box_frames = frames, contact = contact }
+    local r = { move = name, first_active = first, active = active, box_frames = frames, contact = contact,
+                anim = rec[2] and rec[2].anim }
+    for f = 1, RUN do
+      if rec[f].reach then r.reach = math.max(r.reach or 0, rec[f].reach); r.top = math.max(r.top or -999, rec[f].top) end
+    end
     do  -- no box (a fireball): still measure total and advantage, searching from frame 1
       local lo = first or 1
       local p1_whiff = earliest_jump(btn, stance, "block", "p1", lo, RUN - 30, far)
@@ -283,10 +316,11 @@ out:write(string.format('{"game":"sfiii3","chara":%d,"gap":%d,"far_gap":%d,"jump
   "press frame = 1; first_active, active, box_frames, total measured on whiff (far state); first_active = first frame with an attack box; total = frames before P1 can start a jump; contact = frame P2 first blocks at the close gap; adv = P2 earliest jump - P1 earliest jump at the close gap"))
 for i, r in ipairs(results) do
   local bf = table.concat(r.box_frames, ",")
-  out:write(string.format('  {"move":"%s","first_active":%s,"active":%d,"box_frames":[%s],"contact":%s,"hitstop":%s,"total":%s,"adv_block":%s,"adv_hit":%s,"adv_block_jab":%s,"adv_hit_jab":%s}%s\n',
+  out:write(string.format('  {"move":"%s","first_active":%s,"active":%d,"box_frames":[%s],"contact":%s,"hitstop":%s,"total":%s,"adv_block":%s,"adv_hit":%s,"adv_block_jab":%s,"adv_hit_jab":%s,"reach":%s,"top":%s,"anim":%s}%s\n',
     r.move, tostring(r.first_active or "null"), r.active, bf, tostring(r.contact or "null"), tostring(r.hitstop or "null"), tostring(r.total or "null"),
     tostring(r.adv_block or "null"), tostring(r.adv_hit or "null"),
-    tostring(r.adv_block_jab or "null"), tostring(r.adv_hit_jab or "null"), i < #results and "," or ""))
+    tostring(r.adv_block_jab or "null"), tostring(r.adv_hit_jab or "null"),
+    tostring(r.reach or "null"), tostring(r.top or "null"), tostring(r.anim or "null"), i < #results and "," or ""))
 end
 out:write("]}\n")
 out:close()

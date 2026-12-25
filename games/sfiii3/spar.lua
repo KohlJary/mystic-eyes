@@ -47,7 +47,15 @@ if PARTS == "jumps" then brain.read_situations = false elseif PARTS == "situatio
 local DUMMY_NAME = SELFTEST and env("MYSTIC_SPAR_DUMMY")
 local dummy = DUMMY_NAME and dofile(DIR .. "dummies.lua").new(DUMMY_NAME) or nil
 if SELFTEST and os.getenv("MYSTIC_TURBO") == "1" then emu.speedmode("turbo") end
-local KEN = 11
+local KEN = tonumber(os.getenv("MYSTIC_SPAR_P2") or "") or 11   -- P2's character (the name stuck from Ken-only days)
+-- character profiles generated from the lab's knowledge (tools/profiles.py); Ken plays his hand-tuned brain
+do
+  local ok, profiles = pcall(dofile, DIR .. "..\\..\\knowledge\\sfiii3\\profiles.lua")
+  if KEN ~= 11 then
+    if ok and profiles and profiles[KEN] then brain.set_profile(profiles[KEN])
+    else print("spar: no profile for chara " .. KEN .. "; the brain will press Ken's inputs") end
+  end
+end
 
 local P1, P2 = 0x02068C6C, 0x02069104
 local rb, rw, rws = memory.readbyte, memory.readword, memory.readwordsigned
