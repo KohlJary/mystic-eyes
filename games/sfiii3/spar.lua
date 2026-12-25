@@ -130,7 +130,7 @@ end
 -- ---- each frame -------------------------------------------------------------------------------------------
 local clock = 0
 local function before()
-  local inp = joypad.get()
+  local inp = {}   -- only P2's keys (and P1's in a self-test): Kohl's own inputs pass through untouched
   for _, k in ipairs(KEYS) do
     inp["P2 " .. k] = false
     if SELFTEST then inp["P1 " .. k] = false end
