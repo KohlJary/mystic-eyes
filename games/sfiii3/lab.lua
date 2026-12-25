@@ -222,7 +222,9 @@ local EXTRA = {
   { "tatsu.LK", qcb("LK") }, { "tatsu.MK", qcb("MK") }, { "tatsu.HK", qcb("HK") },
 }
 if os.getenv("MYSTIC_LAB_SPECIALS_ONLY") then ITEMS = {} end
-for _, e in ipairs(EXTRA) do ITEMS[#ITEMS + 1] = { name = e[1], btn = e[2] } end
+if chara == 11 then   -- the specials and command normals above are Ken's inputs; other characters get normals only
+  for _, e in ipairs(EXTRA) do ITEMS[#ITEMS + 1] = { name = e[1], btn = e[2] } end
+end
 for _, item in ipairs(ITEMS) do
   do
     local name, btn, stance = item.name, item.btn, item.stance

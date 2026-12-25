@@ -1,4 +1,4 @@
-# Status (2026-12-24, night)
+# Status (2026-12-25)
 
 **Main game is now Third Strike** (sfiii3nr1) in Fightcade's Flathub build (com.fightcade.Fightcade; the old
 tarball install stutters under system Wine). MBAACC/CCCaster work is parked (fork branch `mystic-3.1`).
@@ -13,7 +13,14 @@ first contact with a human is the real test, so tell Daedalus what it does badly
 exact vs the Super Combo Wiki (plus 3/3 command normals). Game knowledge lives in `knowledge/sfiii3/`.
 Receipts: receipts/mystic-eyes/2026-12-24-*.
 
+**Since Christmas morning:** Kohl's first live session (Kohl 81 hits, bot 33: it only blocked what it saw start);
+pressure guarding; a within-match read and habit dummies. Bet #249 hit: read on 58% vs off 28.5% of rounds pooled
+over three scripted dummies, held-out turtle 63% vs 24% (receipts 2026-12-25-*). The writeup Kohl shared publicly
+is the artifact "Mystic Eyes: first contact". docs/adapter-spec.md drafts the drop-in contract; PLAN.md has the north
+star (one rival carried from game to game, "MIDI for fight mans AI"). Roster lab (normals for every character) running.
+
 **Open:**
+- The read's after-block situation still files blockstun pushback as "backed off". The read hasn't met a person yet.
 - Block advantage reads +2 vs the wiki on most moves (hit advantage exact; f.MK matches). Two lab tests agree with
   each other. A third source (fbneo-training-mode's frame-advantage display) would settle it.
 - Specials measured but ungraded: needs the wiki's specials section pasted (the site blocks automated fetches).
