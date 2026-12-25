@@ -75,6 +75,8 @@ end
 
 -- ---- memory of the last few seen frames (what a human remembers from a moment ago) -------------------
 local prev = nil          -- previous seen
+local last_attack = -999  -- frame (as seen) when they last were visibly attacking
+local guarded = 0         -- frames spent guarding under the current pressure
 local was_down = false
 local their_jump_seen = false
 
@@ -102,7 +104,25 @@ function H.step(seen)
   end
 
   prev = seen
+  if them.attacking then last_attack = seen.frame end
+  local pressured = seen.frame - last_attack < 40 and d < 130 and not them.airborne
+
+  -- under pressure: a person doesn't react-block a 4-frame jab, they hold down-back because they're being
+  -- pressed. Walking and waiting give way to guarding at once; after a few blocks, sometimes take a turn.
+  if pressured and (cur == nil or cur == R.walk_in or cur == R.wait or cur == R.dash_in) and not me.airborne then
+    cur = nil
+  end
   if busy() then return advance() end
+  if pressured and not me.airborne and not me.down then
+    guarded = guarded + 1
+    if guarded > 20 and chance(0.04 + 0.06 * L) then
+      guarded = 0
+      start(pick({ { "shoryu", 1 + L }, { "throw", 2 }, { "chain_low", 1.5 }, { "walk_out", 1 } }))
+      return advance()
+    end
+    return { back = true, down = true }
+  end
+  guarded = 0
   if me.airborne then return {} end
 
   -- waking up: mostly block, sometimes the reversal

@@ -19,7 +19,20 @@ local DIR = script_dir()
 local SELFTEST = os.getenv("MYSTIC_SPAR_SELFTEST") == "1"
 if not SELFTEST then dofile(DIR .. "watcher.lua") end   -- Kohl's play is logged; a self-test's isn't
 local perception = dofile(DIR .. "hands\\perception.lua")
-local brain = perception.load_hands(DIR .. "hands\\spar_ken.lua")
+local function env(k) local v = os.getenv(k); if v == "" then return nil end; return v end
+local brain = perception.load_hands(env("MYSTIC_SPAR_BRAIN") or (DIR .. "hands\\spar_ken.lua"))
+
+-- self-test option: replay P1's directions and buttons from a watcher log (blind to what P2 does)
+local REPLAY = nil
+if SELFTEST and env("MYSTIC_SPAR_REPLAY") then
+  REPLAY = {}
+  for line in io.lines(env("MYSTIC_SPAR_REPLAY")) do
+    local dir, btn = line:match('"p1":{.-"dir":(%d+),"btn":(%d+)')
+    if dir then REPLAY[#REPLAY + 1] = { tonumber(dir), tonumber(btn) } end
+  end
+  print("spar: replaying " .. #REPLAY .. " frames of P1 input")
+end
+local replay_i = 0
 
 local REACTION = tonumber(os.getenv("MYSTIC_REACTION") or "") or 15
 brain.level = tonumber(os.getenv("MYSTIC_LEVEL") or "") or 0.6
@@ -182,7 +195,16 @@ local function before()
     if intent.down then inp["P2 Down"] = true end
     for b, name in pairs(BUTTON) do if intent[b] then inp["P2 " .. name] = true end end
   end
-  if SELFTEST then scrub(inp) end
+  if REPLAY then
+    replay_i = replay_i % #REPLAY + 1
+    local dir, btn = REPLAY[replay_i][1], REPLAY[replay_i][2]
+    if dir == 1 or dir == 4 or dir == 7 then inp["P1 Left"] = true end
+    if dir == 3 or dir == 6 or dir == 9 then inp["P1 Right"] = true end
+    if dir >= 7 then inp["P1 Up"] = true end
+    if dir <= 3 then inp["P1 Down"] = true end
+    local names = { "Weak Punch", "Medium Punch", "Strong Punch", "Weak Kick", "Medium Kick", "Strong Kick" }
+    for i, n in ipairs(names) do if math.floor(btn / 2 ^ (i - 1)) % 2 == 1 then inp["P1 " .. n] = true end end
+  elseif SELFTEST then scrub(inp) end
   joypad.set(inp)
 end
 
