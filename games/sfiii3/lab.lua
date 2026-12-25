@@ -19,7 +19,7 @@ local P1, P2 = 0x02068C6C, 0x02069104
 local rb, rbs, rw, rws, rd = memory.readbyte, memory.readbytesigned, memory.readword, memory.readwordsigned, memory.readdword
 
 local CLOSE = tonumber(os.getenv("MYSTIC_LAB_DISTANCE") or "") or 50   -- target gap for the saved state
-local RUN = 90                                                          -- frames recorded per run
+local RUN = 120                                                         -- frames recorded per run
 local FAR = tonumber(os.getenv("MYSTIC_LAB_FAR") or "") or 260          -- whiff gap
 local BUTTONS = { LP = "Weak Punch", MP = "Medium Punch", HP = "Strong Punch",
                   LK = "Weak Kick", MK = "Medium Kick", HK = "Strong Kick" }
@@ -91,16 +91,27 @@ emu.speedmode("turbo")
 -- ---- one run ---------------------------------------------------------------------------------------
 -- stance "stand"/"crouch"; p2mode "block"/"hit"; jump_at = { who = "p1"/"p2", k = frame } or nil
 -- Frame 1 is the press. Crouch moves hold down for 4 frames first (the press still counts as frame 1).
+-- A move: a normal ("MP" + stance) or a spec { pre = inputs before the press, press = the press frame's input,
+-- hold = input held after it }. Specials and command normals are specs; frame 1 is the button press.
+local function spec(btn, stance)
+  if type(btn) == "table" then return btn end
+  local d = stance == "crouch"
+  local pre = {}
+  if d then for i = 1, 4 do pre[i] = { down = true } end end
+  return { pre = pre, press = { down = d, btn = btn }, hold = { down = d } }
+end
+
 local function run(btn, stance, p2mode, jump_at, frames, st)
   savestate.load(st or state)
-  local down = stance == "crouch"
+  local mv = spec(btn, stance)
+  local hold = mv.hold or {}
   local p2hold = (p2mode == "block") and { back = true, down = true } or {}
-  if down then for _ = 1, 4 do press({ down = true }, p2hold) end end
+  for _, c in ipairs(mv.pre or {}) do press(c, p2hold) end
   local rec = {}
   for f = 1, frames do
-    local c1 = { down = down }
+    local c1 = { down = hold.down, fwd = hold.fwd, back = hold.back }
     local c2 = { back = p2hold.back, down = p2hold.down }
-    if f == 1 then c1.btn = btn end
+    if f == 1 then c1 = mv.press end
     if jump_at and jump_at.jab and f == jump_at.k then
       c2 = { btn = "LP" }
     elseif jump_at and not jump_at.jab and f >= jump_at.k then
@@ -142,17 +153,26 @@ local J1c, J2c = jump_latency("p1", true), jump_latency("p2", true)
 print(string.format("lab: jump latency standing p1 %s p2 %s, from crouch p1 %s p2 %s",
   tostring(J1), tostring(J2), tostring(J1c), tostring(J2c)))
 
--- earliest k such that pressing up from frame k makes `who` airborne by frame k + J - 1
+-- earliest k such that holding up from frame k makes `who` jump by frame k + J - 1: its height then differs
+-- from the same run with no up held (so a move that is itself airborne, like a shoryuken, doesn't count)
+local controls = {}
 local function earliest_jump(btn, stance, p2mode, who, lo, hi, st)
+  local mv = spec(btn, stance)
+  local key = tostring(mv) .. p2mode .. tostring(st)
+  controls[key] = controls[key] or run(btn, stance, p2mode, nil, RUN, st)
+  local ctl = controls[key]
   -- the jump starts from whatever posture the character holds: P2 crouch-blocks in "block" mode,
   -- P1 holds down through crouching moves
   local J
-  if who == "p1" then J = (stance == "crouch") and J1c or J1
+  if who == "p1" then J = (mv.hold and mv.hold.down) and J1c or J1
   else J = (p2mode == "block") and J2c or J2 end
   local function ok(k)
     local rec = run(btn, stance, p2mode, { who = who, k = k }, k + J + 1, st)
-    local yy = rec[k + J - 1]
-    return yy and ((who == "p1" and yy.y1 or yy.y2) > 0)
+    local i = k + J - 1
+    local yy, cc = rec[i], ctl[i]
+    if not (yy and cc) then return false end
+    if who == "p1" then return yy.y1 > 0 and yy.y1 ~= cc.y1 end
+    return yy.y2 > 0 and yy.y2 ~= cc.y2
   end
   if not ok(hi) then return nil end
   while lo < hi do
@@ -179,9 +199,34 @@ end
 
 -- ---- measure ---------------------------------------------------------------------------------------
 local results = {}
+local LOG = io.open(DIR .. "mystic-watch\\lab-progress.txt", "w")
+local function log(m) if LOG then LOG:write(m, "\n"); LOG:flush() end end
+do  -- (no xpcall: frameadvance yields, and Lua 5.1 cannot yield across it)
+local ITEMS = {}
 for _, stance in ipairs({ "stand", "crouch" }) do
-  for _, btn in ipairs(ORDER) do
-    local name = (stance == "crouch" and "cr." or "st.") .. btn
+  for _, b in ipairs(ORDER) do
+    ITEMS[#ITEMS + 1] = { name = (stance == "crouch" and "cr." or "st.") .. b, btn = b, stance = stance }
+  end
+end
+-- command normals (tapped: holding MK/HK gives the long/feint versions) and specials. A projectile's box belongs
+-- to a separate object, so a fireball's first_active/active here are the player's only (none): total and
+-- advantage still hold.
+local function cmd(dir, b) return { pre = { { [dir] = true } }, press = { [dir] = true, btn = b } } end
+local function qcf(b) return { pre = { { down = true }, { down = true, fwd = true } }, press = { fwd = true, btn = b } } end
+local function qcb(b) return { pre = { { down = true }, { down = true, back = true } }, press = { back = true, btn = b } } end
+local function dp(b) return { pre = { { fwd = true }, { down = true }, { down = true, fwd = true } }, press = { down = true, fwd = true, btn = b } } end
+local EXTRA = {
+  { "b.MK", cmd("back", "MK") }, { "f.MK", cmd("fwd", "MK") }, { "f.HK", cmd("fwd", "HK") },
+  { "hadoken.LP", qcf("LP") }, { "hadoken.HP", qcf("HP") },
+  { "shoryu.LP", dp("LP") }, { "shoryu.MP", dp("MP") }, { "shoryu.HP", dp("HP") },
+  { "tatsu.LK", qcb("LK") }, { "tatsu.MK", qcb("MK") }, { "tatsu.HK", qcb("HK") },
+}
+if os.getenv("MYSTIC_LAB_SPECIALS_ONLY") then ITEMS = {} end
+for _, e in ipairs(EXTRA) do ITEMS[#ITEMS + 1] = { name = e[1], btn = e[2] } end
+for _, item in ipairs(ITEMS) do
+  do
+    local name, btn, stance = item.name, item.btn, item.stance
+    log("start " .. name)
     local rec = run(btn, stance, "block", nil, RUN, far)   -- whiff
     -- Hitstop: on contact both characters freeze (P1+0x45 counts it down) and the box stays out.
     -- Frame data doesn't count frozen frames, so they're left out of first_active, active and total.
@@ -202,12 +247,13 @@ for _, stance in ipairs({ "stand", "crouch" }) do
       if not contact and (close[f].blk ~= 0 or close[f].h2 > close[1].h2) then contact = f end
     end
     local r = { move = name, first_active = first, active = active, box_frames = frames, contact = contact }
-    if first then
-      local p1_whiff = earliest_jump(btn, stance, "block", "p1", first, RUN - 30, far)
-      local p1_free = earliest_jump(btn, stance, "block", "p1", first, RUN - 30)
+    do  -- no box (a fireball): still measure total and advantage, searching from frame 1
+      local lo = first or 1
+      local p1_whiff = earliest_jump(btn, stance, "block", "p1", lo, RUN - 30, far)
+      local p1_free = earliest_jump(btn, stance, "block", "p1", lo, RUN - 30)
       local p2_free_b = earliest_jump(btn, stance, "block", "p2", 1, RUN - 30)
       local p2_free_h = earliest_jump(btn, stance, "hit", "p2", 1, RUN - 30)
-      local p1_free_h = earliest_jump(btn, stance, "hit", "p1", first, RUN - 30)
+      local p1_free_h = earliest_jump(btn, stance, "hit", "p1", lo, RUN - 30)
       r.total = p1_whiff and (p1_whiff - 1) or nil   -- on whiff: no hitstop to subtract
       r.adv_block = (p1_free and p2_free_b) and (p2_free_b - p1_free) or nil
       local p2_jab_b = earliest_jab(btn, stance, "block", 1, RUN - 30)
@@ -217,10 +263,13 @@ for _, stance in ipairs({ "stand", "crouch" }) do
       r.adv_hit = (p1_free_h and p2_free_h) and (p2_free_h - p1_free_h) or nil
     end
     results[#results + 1] = r
+    log(name .. " total " .. tostring(r.total))
     print(string.format("lab: %-7s first_active %s active %d total %s adv block %s hit %s", name,
       tostring(r.first_active), r.active, tostring(r.total), tostring(r.adv_block), tostring(r.adv_hit)))
   end
 end
+end
+log("done")
 emu.speedmode("normal")
 savestate.load(state)
 

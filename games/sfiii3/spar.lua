@@ -152,6 +152,10 @@ local function before()
     if rb(SEL_STATE[2]) >= 3 and rb(SEL_STATE[2]) <= 5 and rb(SEL_ID[2]) ~= KEN then
       memory.writebyte(SEL_ID[2], KEN)
     end
+    local p1c = SELFTEST and tonumber(os.getenv("MYSTIC_P1_CHARA") or "")   -- self-test only: e.g. 11 for a Ken mirror
+    if p1c and rb(SEL_STATE[1]) >= 3 and rb(SEL_STATE[1]) <= 5 and rb(SEL_ID[1]) ~= p1c then
+      memory.writebyte(SEL_ID[1], p1c)
+    end
     joypad.set(inp)
     return
   end
