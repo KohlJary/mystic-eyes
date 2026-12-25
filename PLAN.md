@@ -9,6 +9,19 @@ Status: go (Kohl, 2026-12-24: "do we fork this bitch? new project associated?").
 speculate/verify/roll-back loop *is* GGPO rollback, and a fighting game is where
 rollback was born.
 
+
+## North star (Kohl, 2026-12-25: "ours is like ggpo. your rival from street fighter can play the new tekken with you, eventually")
+
+One rival who knows you, carried from game to game, the way GGPO is one netcode in every game.
+- **Travels with the rival:** the person (habits stored as situations, not moves: "mashes after a blocked string",
+  "presses on wakeup"), what worked against them (as situations: "bait the wakeup button, then punish"), the
+  perception rules and the read, and the mode's personality.
+- **Each game supplies:** an adapter (docs/adapter-spec.md), the lab's measured frame data, routines labbed until
+  they stick, and the translation of each situation's counter into that game's moves.
+- So in a new game the rival already knows the person; it only has to learn *how* to answer their habits there.
+- Tests on the way: #247 (habits carry across games), #249 (a read of situations wins rounds), then the same read
+  and memory running on a second adapter (Melty) unchanged.
+
 ## Why this is the house's shape
 
 - The bots people have built so far (deep-RL agents that learn the buttons from
