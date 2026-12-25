@@ -7,10 +7,11 @@
 local M = {}
 
 -- The only fields a `seen` player may carry. Everything here is on screen: where they are, which way they
--- face, what animation they're in, whether they're in the air, down or crouching, and the life bar.
+-- face, what animation they're in, whether they're in the air, down or crouching, the life bar, and whether
+-- they're visibly mid-attack (the attack animation, windup included: a human sees the windup).
 -- Not here on purpose: inputs, frames until actionable, busy/recovery counters, hitboxes, input buffers.
 M.VISIBLE = { x = true, y = true, facing = true, anim = true, airborne = true, down = true,
-              crouching = true, life = true, chara = true }
+              crouching = true, life = true, chara = true, attacking = true }
 M.VISIBLE_TOP = { me = true, them = true, distance = true, frame = true }
 
 -- Read one player's visible facts from memory (`read` = { rb, rbs, rw, rws }) at struct `base`.
@@ -27,6 +28,7 @@ function M.read_player(read, base)
     crouching = posture == 0x20,
     life = read.rb(base + 0x9F),
     chara = read.rw(base + 0x3C0),
+    attacking = read.rb(base + 0x428) ~= 0,
   }
 end
 

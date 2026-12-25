@@ -1,0 +1,195 @@
+-- mystic-eyes sparring partner for Third Strike: Kohl is P1, Ken (hands/spar_ken.lua) is P2.
+-- Offline only. Load it from the title screen (3s-spar does) or mid-match.
+--
+--   * The brain sees only perception's delayed, screen-only frame and returns intents; this runner turns them
+--     into P2 inputs.
+--   * Coach side (full memory, like a training mode): gets P2 into the match as Ken, holds the timer, refills
+--     life after each exchange so the round never ends, logs every frame with the watcher, and keeps score.
+--
+-- Env: MYSTIC_REACTION frames of lag (default 15), MYSTIC_LEVEL 0..1 (default 0.6),
+--      MYSTIC_SPAR_ROUNDS=1 to play real rounds (no refill, timer runs),
+--      MYSTIC_SPAR_SELFTEST=1 to drive P1 with a scripted scrub (for testing with nobody at the controls).
+
+local function script_dir()
+  local src = debug.getinfo(1, "S").source:gsub("^@", "")
+  return src:match("^(.*[/\\])") or ""
+end
+local DIR = script_dir()
+
+local SELFTEST = os.getenv("MYSTIC_SPAR_SELFTEST") == "1"
+if not SELFTEST then dofile(DIR .. "watcher.lua") end   -- Kohl's play is logged; a self-test's isn't
+local perception = dofile(DIR .. "hands\\perception.lua")
+local brain = perception.load_hands(DIR .. "hands\\spar_ken.lua")
+
+local REACTION = tonumber(os.getenv("MYSTIC_REACTION") or "") or 15
+brain.level = tonumber(os.getenv("MYSTIC_LEVEL") or "") or 0.6
+local ROUNDS = os.getenv("MYSTIC_SPAR_ROUNDS") == "1"
+local KEN = 11
+
+local P1, P2 = 0x02068C6C, 0x02069104
+local rb, rw, rws = memory.readbyte, memory.readword, memory.readwordsigned
+local read = { rb = rb, rbs = memory.readbytesigned, rw = rw, rws = rws }
+local eyes = perception.new(REACTION)
+
+local function in_match()
+  return (rb(0x020154C6) == 0xFF or rb(0x020154C8) == 0xFF) and rb(0x020154A7) == 0x02
+end
+
+-- character select (addresses from the community training scripts): per-player select state
+-- (2 = choosing a character, 4 = choosing a super art) and the id the game will load for that player
+local SEL_STATE = { 0x0201553D, 0x02015545 }
+local SEL_ID = { 0x02011387, 0x02011388 }
+
+local BUTTON = { lp = "Weak Punch", mp = "Medium Punch", hp = "Strong Punch",
+                 lk = "Weak Kick", mk = "Medium Kick", hk = "Strong Kick" }
+local KEYS = { "Up", "Down", "Left", "Right", "Coin", "Start", "Weak Punch", "Medium Punch", "Strong Punch",
+               "Weak Kick", "Medium Kick", "Strong Kick" }
+
+-- ---- score (coach side) ---------------------------------------------------------------------------------
+local score = { you_hit = 0, it_hit = 0, anti_airs = 0, your_jumps = 0, matches = 0, ken = nil }
+local last_h1, last_h2, last_y1 = nil, nil, 0
+local jump_open = false
+local jump = nil            -- { start, bot } for P1's jump in progress
+local last_blk = 0
+local log = io.open(DIR .. "mystic-watch\\spar-" .. os.date("%Y%m%d-%H%M%S") .. ".jsonl", "w")
+local function event(frame, what)
+  if log then log:write(string.format('{"t":%d,"event":"%s","reaction":%d,"level":%.2f,"selftest":%s}\n',
+    frame, what, REACTION, brain.level, tostring(SELFTEST))); log:flush() end
+end
+local last_event = ""
+
+local function keep_score(frame)
+  local h1, h2, y1 = rw(P1 + 0x33E), rw(P2 + 0x33E), rws(P1 + 0x68)
+  if last_h1 then
+    if h2 > last_h2 then score.you_hit = score.you_hit + 1; last_event = "you hit it"; event(frame, "p1_hit") end
+    if h1 > last_h1 then
+      score.it_hit = score.it_hit + 1
+      last_event = "it hit you" .. (jump_open and " (anti-air)" or "")
+      if jump_open then score.anti_airs = score.anti_airs + 1; jump_open = false; event(frame, "p2_antiair")
+      else event(frame, "p2_hit") end
+    end
+  end
+  if h1 > (last_h1 or h1) then score.p1_hit_at = frame end
+  if y1 > 0 and last_y1 <= 0 and frame - (score.p1_hit_at or -999) > 30 then   -- a jump, not a launch
+    score.your_jumps = score.your_jumps + 1; jump_open = true
+    jump = { start = frame, h1 = h1, h2 = h2, d = math.abs(rws(P1 + 0x64) - rws(P2 + 0x64)) }
+  end
+  if jump and not jump.bot and frame - jump.start >= REACTION then jump.bot = brain.current or "idle" end
+  if jump and (h1 > jump.h1 or h2 > jump.h2 or y1 <= 0) then
+    local out = h1 > jump.h1 and "anti_aired" or (h2 > jump.h2 and "jumper_hit" or "landed")
+    event(frame, string.format('jump_%s_d%d_bot_%s_air%d', out, jump.d, jump.bot or "?", frame - jump.start))
+    jump = nil
+  end
+  if y1 <= 0 then jump_open = false end
+  if y1 > 0 and not jump then jump_open = false end
+  local blk = rb(P2 + 0x3D3)
+  if blk ~= 0 and last_blk == 0 then event(frame, "p2_block") end
+  last_blk = blk
+  last_h1, last_h2, last_y1 = h1, h2, y1
+end
+
+-- life refill: once both have been out of hitstun/attacks for a moment, top both bars back up
+local quiet = 0
+local function refill()
+  local calm = rb(P1 + 0x428) == 0 and rb(P2 + 0x428) == 0 and rb(P1 + 0x45) == 0 and rb(P2 + 0x45) == 0
+               and rb(P1 + 0x20E) ~= 0x26 and rb(P2 + 0x20E) ~= 0x26
+  quiet = calm and quiet + 1 or 0
+  if quiet == 45 then
+    memory.writebyte(P1 + 0x9F, 160)
+    memory.writebyte(P2 + 0x9F, 160)
+  end
+  memory.writebyte(0x02011377, 100)   -- round timer held
+end
+
+-- ---- self-test P1: a scripted scrub (walks, jumps in, pokes, sometimes blocks) --------------------------
+local s_rng, s_left, s_cur = 99, 0, {}
+local function s_rand(n) s_rng = (s_rng * 1103515245 + 12345) % 2147483648; return s_rng % n end
+local function scrub(inp)
+  if s_left <= 0 then
+    local r = s_rand(100)
+    if r < 25 then s_cur, s_left = { fwd = true }, 20
+    elseif r < 35 then s_cur, s_left = { back = true }, 15
+    elseif r < 50 then s_cur, s_left = { up = true, fwd = true, late = "Strong Kick" }, 45
+    elseif r < 65 then s_cur, s_left = { down = true, btn = "Medium Kick" }, 25
+    elseif r < 75 then s_cur, s_left = { btn = "Medium Punch" }, 20
+    elseif r < 90 then s_cur, s_left = { back = true, down = true }, 25
+    else s_cur, s_left = {}, 15 end
+    s_cur.age = 0
+  end
+  s_left = s_left - 1
+  s_cur.age = s_cur.age + 1
+  local right = memory.readbytesigned(P1 + 0x0A) == 1
+  if s_cur.fwd and s_cur.age < 3 or (s_cur.fwd and not s_cur.up) then inp[right and "P1 Right" or "P1 Left"] = true end
+  if s_cur.back then inp[right and "P1 Left" or "P1 Right"] = true end
+  if s_cur.up and s_cur.age < 3 then inp["P1 Up"] = true end
+  if s_cur.down then inp["P1 Down"] = true end
+  if s_cur.btn and s_cur.age == 1 then inp["P1 " .. s_cur.btn] = true end
+  if s_cur.late and s_cur.age == 18 then inp["P1 " .. s_cur.late] = true end
+end
+
+-- ---- each frame -------------------------------------------------------------------------------------------
+local clock = 0
+local function before()
+  local inp = joypad.get()
+  for _, k in ipairs(KEYS) do
+    inp["P2 " .. k] = false
+    if SELFTEST then inp["P1 " .. k] = false end
+  end
+  clock = clock + 1
+
+  if not in_match() then
+    -- get to a versus round: coin, start, pick (P2 always Ken, by id), pick a super art
+    local t = clock % 90
+    for i, pfx in ipairs({ "P1", "P2" }) do
+      if pfx == "P2" or SELFTEST then
+        local st = rb(SEL_STATE[i])
+        if st == 2 or st == 4 then
+          if t == 30 + i * 10 then inp[pfx .. " Weak Punch"] = true end
+        elseif t == 5 + i * 5 then inp[pfx .. " Coin"] = true
+        elseif t == 50 + i * 5 then inp[pfx .. " Start"] = true end
+      end
+    end
+    if rb(SEL_STATE[2]) >= 3 and rb(SEL_STATE[2]) <= 5 and rb(SEL_ID[2]) ~= KEN then
+      memory.writebyte(SEL_ID[2], KEN)
+    end
+    joypad.set(inp)
+    return
+  end
+
+  local frame = memory.readdword(0x02007F00)
+  if score.ken == nil then
+    score.ken = rw(P2 + 0x3C0)
+    score.matches = score.matches + 1
+    event(frame, "match_start_p2_chara_" .. score.ken .. "_p1_chara_" .. rw(P1 + 0x3C0))
+  end
+  if not ROUNDS then refill() end
+  keep_score(frame)
+
+  eyes.push(frame, perception.read_player(read, P2), perception.read_player(read, P1))
+  local seen = eyes.get()
+  if seen then
+    local ok, intent = pcall(brain.step, seen)
+    if not ok then print("spar brain error: " .. tostring(intent)); event(frame, "brain_error"); intent = {} end
+    intent = intent or {}
+    local right = seen.me.facing == 1
+    if intent.fwd then inp[right and "P2 Right" or "P2 Left"] = true end
+    if intent.back then inp[right and "P2 Left" or "P2 Right"] = true end
+    if intent.up then inp["P2 Up"] = true end
+    if intent.down then inp["P2 Down"] = true end
+    for b, name in pairs(BUTTON) do if intent[b] then inp["P2 " .. name] = true end end
+  end
+  if SELFTEST then scrub(inp) end
+  joypad.set(inp)
+end
+
+local function draw()
+  gui.text(8, 30, string.format("SPAR  you hit it %d   it hit you %d (%d anti-airs on %d jumps)   reaction %df  level %.1f",
+    score.you_hit, score.it_hit, score.anti_airs, score.your_jumps, REACTION, brain.level))
+  if last_event ~= "" then gui.text(8, 40, last_event) end
+  if score.ken and score.ken ~= KEN then gui.text(8, 50, "P2 isn't Ken (chara " .. score.ken .. "): the brain plays Ken's moves") end
+end
+
+emu.registerbefore(before)
+gui.register(draw)
+print(string.format("mystic-eyes spar loaded: Ken on P2, reaction %d, level %.1f%s", REACTION, brain.level,
+  SELFTEST and ", SELF-TEST (P1 scripted)" or ""))
