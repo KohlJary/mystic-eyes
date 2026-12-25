@@ -4,6 +4,7 @@
 #   fc-sandbox.sh watch        load the watcher into an FBNeo window already open in this sandbox
 #   fc-sandbox.sh lab          load the frame-data lab into a running 3S window (Ken round in progress)
 #   fc-sandbox.sh drill        start 3S offline with the anti-air drill dummy on P2 (watcher included)
+export XDG_CACHE_HOME="/home/jaryk/.var/app/com.fightcade.Fightcade/cache"  # quiets fontconfig under flatpak enter
 export PATH="/app/bin:/usr/bin:$PATH"  # flatpak enter starts with a bare PATH (wine needs wineserver from /app/bin)
 W="bash /app/fightcade/Fightcade/wine.sh"
 LOADER='Z:\home\jaryk\src\mystic-eyes\tools\fbneo-lua-load.exe'

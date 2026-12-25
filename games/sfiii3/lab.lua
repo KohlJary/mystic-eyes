@@ -20,6 +20,7 @@ local rb, rbs, rw, rws, rd = memory.readbyte, memory.readbytesigned, memory.read
 
 local CLOSE = tonumber(os.getenv("MYSTIC_LAB_DISTANCE") or "") or 50   -- target gap for the saved state
 local RUN = 90                                                          -- frames recorded per run
+local FAR = tonumber(os.getenv("MYSTIC_LAB_FAR") or "") or 260          -- whiff gap
 local BUTTONS = { LP = "Weak Punch", MP = "Medium Punch", HP = "Strong Punch",
                   LK = "Weak Kick", MK = "Medium Kick", HK = "Strong Kick" }
 local ORDER = { "LP", "MP", "HP", "LK", "MK", "HK" }
@@ -73,14 +74,25 @@ local chara = rw(P1 + 0x3C0)
 local state = savestate.create(DIR .. "mystic-watch\\lab-close.fs")
 savestate.save(state)
 local gap = math.abs(x(P1) - x(P2))
-print(string.format("lab: saved state, chara %d, gap %d", chara, gap))
+-- a second state out of reach: startup, active and total are measured on whiff (a box vanishes on contact,
+-- and contact adds hitstop), the close state is for advantage on block and hit
+for _ = 1, 400 do
+  if math.abs(x(P1) - x(P2)) >= FAR then break end
+  press({ back = true }, { back = true })
+end
+wait(40)
+local far_gap = math.abs(x(P1) - x(P2))
+local far = savestate.create(DIR .. "mystic-watch\\lab-far.fs")
+savestate.save(far)
+savestate.load(state)
+print(string.format("lab: saved states, chara %d, gap %d / far %d", chara, gap, far_gap))
 emu.speedmode("turbo")
 
 -- ---- one run ---------------------------------------------------------------------------------------
 -- stance "stand"/"crouch"; p2mode "block"/"hit"; jump_at = { who = "p1"/"p2", k = frame } or nil
 -- Frame 1 is the press. Crouch moves hold down for 4 frames first (the press still counts as frame 1).
-local function run(btn, stance, p2mode, jump_at, frames)
-  savestate.load(state)
+local function run(btn, stance, p2mode, jump_at, frames, st)
+  savestate.load(st or state)
   local down = stance == "crouch"
   local p2hold = (p2mode == "block") and { back = true, down = true } or {}
   if down then for _ = 1, 4 do press({ down = true }, p2hold) end end
@@ -93,7 +105,8 @@ local function run(btn, stance, p2mode, jump_at, frames)
       if jump_at.who == "p1" then c1 = { up = true } else c2 = { up = true } end
     end
     press(c1, c2)
-    rec[f] = { box = box(P1), y1 = y(P1), y2 = y(P2), h2 = rw(P2 + 0x33E) }
+    rec[f] = { box = box(P1), y1 = y(P1), y2 = y(P2), h2 = rw(P2 + 0x33E),
+               frz = rb(P1 + 0x45), blk = rb(P2 + 0x3D3) }
   end
   return rec
 end
@@ -111,10 +124,10 @@ local J1, J2 = jump_latency("p1"), jump_latency("p2")
 print(string.format("lab: jump latency p1 %s p2 %s", tostring(J1), tostring(J2)))
 
 -- earliest k such that pressing up from frame k makes `who` airborne by frame k + J - 1
-local function earliest_jump(btn, stance, p2mode, who, lo, hi)
+local function earliest_jump(btn, stance, p2mode, who, lo, hi, st)
   local J = who == "p1" and J1 or J2
   local function ok(k)
-    local rec = run(btn, stance, p2mode, { who = who, k = k }, k + J + 1)
+    local rec = run(btn, stance, p2mode, { who = who, k = k }, k + J + 1, st)
     local yy = rec[k + J - 1]
     return yy and ((who == "p1" and yy.y1 or yy.y2) > 0)
   end
@@ -131,22 +144,33 @@ local results = {}
 for _, stance in ipairs({ "stand", "crouch" }) do
   for _, btn in ipairs(ORDER) do
     local name = (stance == "crouch" and "cr." or "st.") .. btn
-    local rec = run(btn, stance, "block", nil, RUN)
-    local first, active, frames = nil, 0, {}
+    local rec = run(btn, stance, "block", nil, RUN, far)   -- whiff
+    -- Hitstop: on contact both characters freeze (P1+0x45 counts it down) and the box stays out.
+    -- Frame data doesn't count frozen frames, so they're left out of first_active, active and total.
+    local first, active, frames, net, contact = nil, 0, {}, 0, nil
     for f = 1, RUN do
-      if rec[f].box then
-        first = first or f
+      local frozen = rec[f].frz > 0
+      if not frozen then net = net + 1 end
+      if not contact and (rec[f].blk ~= 0 or rec[f].h2 > rec[1].h2) then contact = f end
+      if rec[f].box and not frozen then
+        first = first or net
         active = active + 1
-        frames[#frames + 1] = f
+        frames[#frames + 1] = net
       end
     end
-    local r = { move = name, first_active = first, active = active, box_frames = frames }
+    local close = run(btn, stance, "block", nil, 40)
+    contact = nil
+    for f = 1, 40 do
+      if not contact and (close[f].blk ~= 0 or close[f].h2 > close[1].h2) then contact = f end
+    end
+    local r = { move = name, first_active = first, active = active, box_frames = frames, contact = contact }
     if first then
+      local p1_whiff = earliest_jump(btn, stance, "block", "p1", first, RUN - 30, far)
       local p1_free = earliest_jump(btn, stance, "block", "p1", first, RUN - 30)
       local p2_free_b = earliest_jump(btn, stance, "block", "p2", 1, RUN - 30)
       local p2_free_h = earliest_jump(btn, stance, "hit", "p2", 1, RUN - 30)
       local p1_free_h = earliest_jump(btn, stance, "hit", "p1", first, RUN - 30)
-      r.total = p1_free and (p1_free - 1) or nil
+      r.total = p1_whiff and (p1_whiff - 1) or nil   -- on whiff: no hitstop to subtract
       r.adv_block = (p1_free and p2_free_b) and (p2_free_b - p1_free) or nil
       r.adv_hit = (p1_free_h and p2_free_h) and (p2_free_h - p1_free_h) or nil
     end
@@ -161,13 +185,13 @@ savestate.load(state)
 -- ---- write -----------------------------------------------------------------------------------------
 local out = io.open(DIR .. "mystic-watch\\lab-" .. chara .. "-" .. os.date("%Y%m%d-%H%M%S") .. ".json", "w")
 if not out then error("lab: can't write results to " .. DIR .. "mystic-watch") end
-out:write(string.format('{"game":"sfiii3","chara":%d,"gap":%d,"jump_latency":[%s,%s],"conventions":%q,"moves":[\n',
-  chara, gap, tostring(J1), tostring(J2),
-  "press frame = 1; first_active = first frame with an attack box; total = frames before P1 can start a jump; adv = P2 earliest jump - P1 earliest jump"))
+out:write(string.format('{"game":"sfiii3","chara":%d,"gap":%d,"far_gap":%d,"jump_latency":[%s,%s],"conventions":%q,"moves":[\n',
+  chara, gap, far_gap, tostring(J1), tostring(J2),
+  "press frame = 1; first_active, active, box_frames, total measured on whiff (far state); first_active = first frame with an attack box; total = frames before P1 can start a jump; contact = frame P2 first blocks at the close gap; adv = P2 earliest jump - P1 earliest jump at the close gap"))
 for i, r in ipairs(results) do
   local bf = table.concat(r.box_frames, ",")
-  out:write(string.format('  {"move":"%s","first_active":%s,"active":%d,"box_frames":[%s],"total":%s,"adv_block":%s,"adv_hit":%s}%s\n',
-    r.move, tostring(r.first_active or "null"), r.active, bf, tostring(r.total or "null"),
+  out:write(string.format('  {"move":"%s","first_active":%s,"active":%d,"box_frames":[%s],"contact":%s,"hitstop":%s,"total":%s,"adv_block":%s,"adv_hit":%s}%s\n',
+    r.move, tostring(r.first_active or "null"), r.active, bf, tostring(r.contact or "null"), tostring(r.hitstop or "null"), tostring(r.total or "null"),
     tostring(r.adv_block or "null"), tostring(r.adv_hit or "null"), i < #results and "," or ""))
 end
 out:write("]}\n")

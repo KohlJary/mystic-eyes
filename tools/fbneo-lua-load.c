@@ -45,7 +45,7 @@ static UINT menu_find(HMENU m, const char *want)
     return 0;
 }
 
-static HWND edit, run;
+static HWND edit, run, stop;
 
 static BOOL CALLBACK find_controls(HWND w, LPARAM lp)
 {
@@ -54,7 +54,9 @@ static BOOL CALLBACK find_controls(HWND w, LPARAM lp)
     GetClassNameA(w, cls, sizeof cls);
     GetWindowTextA(w, t, sizeof t);
     if (!edit && !_stricmp(cls, "Edit") && !(GetWindowLongA(w, GWL_STYLE) & ES_MULTILINE)) edit = w;
-    if (!run && !_stricmp(cls, "Button") && !strcmp(t, "Run")) run = w;
+    // a running script's window labels the button "Restart"
+    if (!run && !_stricmp(cls, "Button") && (!strcmp(t, "Run") || !strcmp(t, "Restart"))) run = w;
+    if (!stop && !_stricmp(cls, "Button") && !strcmp(t, "Stop")) stop = w;
     return TRUE;
 }
 
@@ -80,6 +82,7 @@ int main(int argc, char **argv)
 
     EnumChildWindows(lua, find_controls, 0);
     if (!edit || !run) { fprintf(stderr, "no path box or Run button in the Lua window\n"); return 5; }
+    if (stop && IsWindowEnabled(stop)) { SendMessageA(stop, BM_CLICK, 0, 0); Sleep(200); }  // replace a running script
     SendMessageA(edit, WM_SETTEXT, 0, (LPARAM) argv[1]);
     Sleep(100);
     SendMessageA(run, BM_CLICK, 0, 0);
