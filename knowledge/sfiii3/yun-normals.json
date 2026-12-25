@@ -1,0 +1,386 @@
+{
+ "game": "sfiii3",
+ "character": "Yun",
+ "chara_id": 3,
+ "conventions": "as ken-normals.json: startup = frames before the first active frame; total = startup + active + recovery; standing normals measured on whiff are the FAR versions; advantage at the close gap. reach (if present) = farthest attack-box edge from the character's x on whiff, game units.",
+ "provenance": {
+  "method": "games/sfiii3/lab.lua, savestate experiment, mirror match in a self-test instance",
+  "run": "lab-3-20261225-173317.json",
+  "checked": "not graded: no reference data in hand (the method matched Ken's 12 normals exactly, bet #246)",
+  "unverified": "everything here. adv_block_lab read +2 vs the wiki on most of Ken's moves; treat it as unverified. Characters whose normals behave unusually (multi-part, cancels, stances) may read oddly."
+ },
+ "moves": {
+  "st.LP": {
+   "startup": 4,
+   "active": 2,
+   "recovery": 9,
+   "total": 15,
+   "box_frames": [
+    5,
+    6
+   ],
+   "adv_hit": 4,
+   "adv_block_lab": 4,
+   "close_contact_frame": 5,
+   "reach": 80
+  },
+  "st.MP": {
+   "startup": 5,
+   "active": 4,
+   "recovery": 12,
+   "total": 21,
+   "box_frames": [
+    6,
+    7,
+    8,
+    9
+   ],
+   "adv_hit": 7,
+   "adv_block_lab": 6,
+   "close_contact_frame": 6,
+   "reach": 63
+  },
+  "st.HP": {
+   "startup": 9,
+   "active": 2,
+   "recovery": 23,
+   "total": 34,
+   "box_frames": [
+    10,
+    11
+   ],
+   "adv_hit": -1,
+   "adv_block_lab": -2,
+   "close_contact_frame": 8,
+   "reach": 83
+  },
+  "st.LK": {
+   "startup": 3,
+   "active": 3,
+   "recovery": 6,
+   "total": 12,
+   "box_frames": [
+    4,
+    5,
+    6
+   ],
+   "adv_hit": 2,
+   "adv_block_lab": 2,
+   "close_contact_frame": 5,
+   "reach": 68
+  },
+  "st.MK": {
+   "startup": 9,
+   "active": 3,
+   "recovery": 15,
+   "total": 27,
+   "box_frames": [
+    10,
+    11,
+    12
+   ],
+   "adv_hit": null,
+   "adv_block_lab": -2,
+   "close_contact_frame": 9,
+   "reach": 102
+  },
+  "st.HK": {
+   "startup": 14,
+   "active": 4,
+   "recovery": 22,
+   "total": 40,
+   "box_frames": [
+    15,
+    16,
+    17,
+    18
+   ],
+   "adv_hit": null,
+   "adv_block_lab": -5,
+   "close_contact_frame": 16,
+   "reach": 99
+  },
+  "cr.LP": {
+   "startup": 4,
+   "active": 2,
+   "recovery": 6,
+   "total": 12,
+   "box_frames": [
+    5,
+    6
+   ],
+   "adv_hit": 4,
+   "adv_block_lab": 4,
+   "close_contact_frame": 6,
+   "reach": 72
+  },
+  "cr.MP": {
+   "startup": 4,
+   "active": 5,
+   "recovery": 6,
+   "total": 15,
+   "box_frames": [
+    5,
+    6,
+    7,
+    8,
+    9
+   ],
+   "adv_hit": 6,
+   "adv_block_lab": 5,
+   "close_contact_frame": 6,
+   "reach": 76
+  },
+  "cr.HP": {
+   "startup": 5,
+   "active": 4,
+   "recovery": 21,
+   "total": 30,
+   "box_frames": [
+    6,
+    13,
+    14,
+    15
+   ],
+   "adv_hit": 3,
+   "adv_block_lab": 1,
+   "close_contact_frame": 7,
+   "reach": 80
+  },
+  "cr.LK": {
+   "startup": 4,
+   "active": 1,
+   "recovery": 8,
+   "total": 13,
+   "box_frames": [
+    5
+   ],
+   "adv_hit": 2,
+   "adv_block_lab": 2,
+   "close_contact_frame": 6,
+   "reach": 73
+  },
+  "cr.MK": {
+   "startup": 6,
+   "active": 3,
+   "recovery": 12,
+   "total": 21,
+   "box_frames": [
+    7,
+    8,
+    9
+   ],
+   "adv_hit": 0,
+   "adv_block_lab": -1,
+   "close_contact_frame": 8,
+   "reach": 97
+  },
+  "cr.HK": {
+   "startup": 13,
+   "active": 2,
+   "recovery": 19,
+   "total": 34,
+   "box_frames": [
+    14,
+    15
+   ],
+   "adv_hit": 38,
+   "adv_block_lab": -5,
+   "close_contact_frame": 15,
+   "reach": 100
+  },
+  "qcf+LP": {
+   "startup": 7,
+   "active": 5,
+   "recovery": 22,
+   "total": 34,
+   "box_frames": [
+    8,
+    9,
+    10,
+    11,
+    12
+   ],
+   "adv_hit": null,
+   "adv_block_lab": -11,
+   "close_contact_frame": 9,
+   "reach": 68
+  },
+  "qcf+HP": {
+   "startup": 13,
+   "active": 15,
+   "recovery": 18,
+   "total": 46,
+   "box_frames": [
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28
+   ],
+   "adv_hit": null,
+   "adv_block_lab": -11,
+   "close_contact_frame": 15,
+   "reach": 68
+  },
+  "qcf+LK": {
+   "startup": 3,
+   "active": 3,
+   "recovery": 6,
+   "total": 12,
+   "box_frames": [
+    4,
+    5,
+    6
+   ],
+   "adv_hit": 2,
+   "adv_block_lab": 2,
+   "close_contact_frame": 5,
+   "reach": 68
+  },
+  "qcf+HK": {
+   "startup": 14,
+   "active": 4,
+   "recovery": 22,
+   "total": 40,
+   "box_frames": [
+    15,
+    16,
+    17,
+    18
+   ],
+   "adv_hit": null,
+   "adv_block_lab": -5,
+   "close_contact_frame": 16,
+   "reach": 99
+  },
+  "qcb+LP": {
+   "startup": 24,
+   "active": 10,
+   "recovery": 4,
+   "total": 38,
+   "box_frames": [
+    25,
+    26,
+    27,
+    28,
+    29,
+    30,
+    31,
+    32,
+    33,
+    34
+   ],
+   "adv_hit": null,
+   "adv_block_lab": 0,
+   "close_contact_frame": 26,
+   "reach": 71
+  },
+  "qcb+LK": {
+   "startup": 3,
+   "active": 3,
+   "recovery": 6,
+   "total": 12,
+   "box_frames": [
+    4,
+    5,
+    6
+   ],
+   "adv_hit": 2,
+   "adv_block_lab": 2,
+   "close_contact_frame": 5,
+   "reach": 68
+  },
+  "qcb+HK": {
+   "startup": 14,
+   "active": 4,
+   "recovery": 22,
+   "total": 40,
+   "box_frames": [
+    15,
+    16,
+    17,
+    18
+   ],
+   "adv_hit": null,
+   "adv_block_lab": -5,
+   "close_contact_frame": 16,
+   "reach": 99
+  },
+  "dp+LP": {
+   "startup": 14,
+   "active": 6,
+   "recovery": 13,
+   "total": 33,
+   "box_frames": [
+    15,
+    16,
+    17,
+    18,
+    19,
+    20
+   ],
+   "adv_hit": 1,
+   "adv_block_lab": -1,
+   "close_contact_frame": 16,
+   "reach": 50
+  },
+  "dp+LK": {
+   "startup": 4,
+   "active": 6,
+   "recovery": 32,
+   "total": 42,
+   "box_frames": [
+    5,
+    6,
+    14,
+    15,
+    16,
+    17
+   ],
+   "adv_hit": null,
+   "adv_block_lab": -3,
+   "close_contact_frame": null,
+   "reach": 58
+  },
+  "charge b,f+LP": {
+   "startup": 4,
+   "active": 2,
+   "recovery": 9,
+   "total": 15,
+   "box_frames": [
+    5,
+    6
+   ],
+   "adv_hit": -15,
+   "adv_block_lab": -15,
+   "close_contact_frame": null,
+   "reach": 80
+  },
+  "charge d,u+LK": {
+   "startup": 3,
+   "active": 3,
+   "recovery": 6,
+   "total": 12,
+   "box_frames": [
+    4,
+    5,
+    6
+   ],
+   "adv_hit": 2,
+   "adv_block_lab": 2,
+   "close_contact_frame": 5,
+   "reach": 68
+  }
+ }
+}

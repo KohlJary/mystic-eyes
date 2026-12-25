@@ -39,7 +39,7 @@ def build(run):
         return m and m.get("anim") is not None and m["anim"] not in normal_anims and m.get("total")
 
     fireball = next((k for k in ("qcf+LP", "qcf+HP", "charge b,f+LP", "hadoken.LP")
-                     if special(k) and moves[k].get("first_active") is None), None)
+                     if special(k) and moves[k].get("first_active") is None and moves[k].get("contact") is not None), None)
     dp = next((k for k in ("dp+LP", "shoryu.LP") if special(k) and moves[k].get("first_active") is not None
                and moves[k]["first_active"] - 1 <= 5 and (moves[k].get("top") or 0) >= 110), None)
     if dp == "shoryu.LP":
@@ -50,7 +50,7 @@ def build(run):
             "scale": round((poke["reach"] if poke else KEN_POKE_REACH) / KEN_POKE_REACH, 3)}
 
 
-def lua(v, ind=""):
+def lua(v):
     if v is None:
         return "nil"
     if isinstance(v, bool):

@@ -79,7 +79,8 @@ function H.set_profile(p)
   if p.fireball and not p.fireball:find("^qcf") then R.crmk_fb = R.crmk end
   local dpr = p.dp and motion_routine(p.dp, p.dp:match("%+(%u%u)$") or "LP")
   R.shoryu = dpr or R.crhp
-  R.bait_dp = seq({ 10, { back = true, down = true } }, table.unpack and table.unpack(R.shoryu) or unpack(R.shoryu))
+  local unpack_ = table.unpack or unpack   -- not inside and/or: that truncates to one value
+  R.bait_dp = seq({ 10, { back = true, down = true } }, unpack_(R.shoryu))
 end
 
 local cur, step, left = nil, 0, 0

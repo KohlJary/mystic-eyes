@@ -16,7 +16,7 @@ KEN = {"chara": 11, "moves": [
     mv("st.LK", 5, 15, 72, 24, 4), mv("st.MK", 9, 31, 80, 92, 5), mv("st.HK", 12, 36, 88, 62, 6),
     mv("cr.LP", 5, 12, 70, 52, 7), mv("cr.MP", 6, 16, 76, 52, 8), mv("cr.HP", 8, 29, 60, 112, 9),
     mv("cr.LK", 6, 15, 80, 8, 10), mv("cr.MK", 7, 28, 84, 14, 11), mv("cr.HK", 7, 37, 84, 12, 12),
-    mv("hadoken.LP", None, 49, None, None, 100), mv("shoryu.LP", 3, 36, 64, 134, 101)]}
+    dict(mv("hadoken.LP", None, 49, None, None, 100), contact=13), mv("shoryu.LP", 3, 36, 64, 134, 101)]}
 
 
 def test_ken_rules_match_hand_picks():
@@ -38,3 +38,9 @@ def test_inputs_that_read_as_normals_are_not_specials():
 
 def test_lua_output_is_a_table():
     assert profiles.lua({"a": 1, "b": None, "c": "x"}) == '{ a = 1, c = "x" }'
+
+
+def test_a_special_that_never_touches_p2_is_not_a_fireball():
+    run = {"chara": 7, "moves": [m for m in KEN["moves"] if m["move"][:3] in ("st.", "cr.")]
+           + [dict(mv("qcf+LP", None, 20, None, None, 200), contact=None)]}   # a run or feint: no box, no contact
+    assert profiles.build(run)["fireball"] is None
