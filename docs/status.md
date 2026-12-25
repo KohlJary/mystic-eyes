@@ -17,9 +17,15 @@ Receipts: receipts/mystic-eyes/2026-12-24-*.
 pressure guarding; a within-match read and habit dummies. Bet #249 hit: read on 58% vs off 28.5% of rounds pooled
 over three scripted dummies, held-out turtle 63% vs 24% (receipts 2026-12-25-*). The writeup Kohl shared publicly
 is the artifact "Mystic Eyes: first contact". docs/adapter-spec.md drafts the drop-in contract; PLAN.md has the north
-star (one rival carried from game to game, "MIDI for fight mans AI"). Roster lab (normals for every character) running.
+star (one rival carried from game to game, "MIDI for fight mans AI"). Roster lab done: all 19 characters (normals, reach, generic special inputs) in knowledge/sfiii3/, and a sparring
+profile per character (knowledge/sfiii3/profiles.lua, MYSTIC_SPAR_P2=<chara> to spar as them). Bet #250 hit, unevenly:
+profiles took Alex from 24% to 47% of rounds, Hugo flat (15% to 17%). tools/audit_delay.lua proves on Kohl's session
+that the brain's outputs never depend on the last 15 frames (and catches simulated cheats); receipt 2026-12-25-delay-audit.
+The public page has the roster, the audit and the comparison section (sourced).
 
 **Open:**
+- Next: corner/midscreen in the read's situation key (sensei's first drill; PLAN.md "Sensei's grade is the rival's read").
+- Hugo needs more than a profile; Remy's charge fireball and Chun-Li's half-circle weren't caught by the generic inputs.
 - The read's after-block situation still files blockstun pushback as "backed off". The read hasn't met a person yet.
 - Block advantage reads +2 vs the wiki on most moves (hit advantage exact; f.MK matches). Two lab tests agree with
   each other. A third source (fbneo-training-mode's frame-advantage display) would settle it.
