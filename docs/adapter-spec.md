@@ -1,0 +1,106 @@
+# The mystic-eyes adapter contract (draft v0)
+
+**Goal:** a fighting game hands mystic-eyes a handful of callbacks, the way it hands GGPO save, load and advance,
+and gets back a frame-data lab, a sparring partner that plays like a person, and habit reports.
+**If your game has rollback netcode, you already have the hard part.**
+
+Status: a spec of what the code uses today (3S through FBNeo Lua, Melty through CCCaster). Nothing here is a C
+library yet. Next step: make the 3S and Melty adapters two implementations of this contract, then port the core.
+
+## Three levels, adopt one at a time
+
+| Level | You get | You provide |
+|---|---|---|
+| 1. Watch | per-frame logs, habit reports, sensei's post-set notes | `frame`, `in_match`, `get_visible`, `get_internal`, `get_input` |
+| 2. Lab | frame data measured by experiment (and a regression test for it) | level 1 + `save_state`, `load_state`, `advance_frame`, `set_input`, `attack_box_active`, move list |
+| 3. Hands | a sparring partner on any player slot | level 2 (it reuses `set_input`; offline only) |
+
+## Callbacks (C sketch)
+
+```c
+typedef struct me_visible {        /* what a person can see on screen. The ONLY thing the hands get. */
+  int32_t  x, y;                   /* world units; y > 0 is airborne */
+  int8_t   facing;                 /* +1 faces right, -1 faces left */
+  uint32_t anim;                   /* current animation id (any stable id per animation) */
+  uint8_t  airborne, knocked_down, crouching;
+  uint8_t  attacking;              /* visibly in an attack animation, windup included */
+  int32_t  life, life_max;
+  uint32_t character;
+} me_visible;
+
+typedef struct me_internal {       /* coach and lab only; the hands never see this */
+  uint8_t  attack_box_active;      /* an attack hitbox exists this frame */
+  uint8_t  blocking;               /* in blockstun or block animation */
+  uint32_t hits_taken;             /* monotonic counter: rises when this player is hit */
+  uint8_t  hitstop;                /* frames of hit freeze remaining */
+  uint8_t  actionable;             /* could start any move this frame */
+  uint8_t  being_thrown, parried;  /* optional: parry is 3S-specific, others leave it 0 */
+} me_internal;
+
+typedef struct me_input {          /* absolute directions, so the log matches what the player held */
+  uint8_t  up, down, left, right;
+  uint16_t buttons;                /* bitmask, game-defined order, named in the move list */
+} me_input;
+
+typedef struct me_game_callbacks {
+  /* level 1 */
+  uint32_t (*frame)(void *ctx);                                   /* monotonic frame counter */
+  int      (*in_match)(void *ctx);                                /* a round is live */
+  void     (*get_visible)(void *ctx, int player, me_visible *out);
+  void     (*get_internal)(void *ctx, int player, me_internal *out);
+  void     (*get_input)(void *ctx, int player, me_input *out);    /* what the player held this frame */
+  /* level 2, the same shape as GGPO's save/load/advance */
+  int      (*save_state)(void *ctx, void **buf, size_t *len);
+  int      (*load_state)(void *ctx, const void *buf, size_t len);
+  void     (*free_state)(void *ctx, void *buf);
+  void     (*set_input)(void *ctx, int player, const me_input *in);  /* applies to the next advance */
+  void     (*advance_frame)(void *ctx);                           /* deterministic; no render needed */
+} me_game_callbacks;
+```
+
+## What the library gives back
+
+```c
+me_session *me_start(const me_game_callbacks *cb, void *ctx, const me_config *cfg);
+void me_watch_tick(me_session *s);                     /* once per frame: logs (level 1) */
+void me_confirm(me_session *s, uint32_t frame);        /* netplay: frames up to here are final (rollback-safe logs) */
+int  me_lab_measure(me_session *s, const char *move_list_json, char **frame_data_json);  /* level 2 */
+void me_hands_tick(me_session *s, int player);         /* level 3: before advance, sets that player's input */
+void me_end(me_session *s);
+```
+
+- **Move list** (JSON): each move's name and input (`{"name":"cr.MK","dir":"2","button":"MK"}`, motions as
+  direction sequences, `{"name":"shoryu.LP","motion":["6","2","3"],"button":"LP"}`). A studio can also pass its
+  own frame data here, and the lab checks it against measurement instead of measuring blind.
+- **Frame data out** (JSON): startup, active, recovery, total, advantage on hit and block, in the community
+  convention (startup = frames before the first active frame), plus how each number was measured.
+
+## Rules that ship with it (enforced, not documented)
+
+1. **The hands see only `me_visible`, delayed** by a reaction time (default 15 frames). Their module gets no
+   handle to the game, `me_internal` or inputs. A conformance test fails a build that leaks.
+2. **Hands play offline only.** No hook exists to drive a player in netplay. It never passes as a human in a bracket.
+3. **Profiles only for players who opt in.** Logs may keep everything; habit models are built only for players
+   on the consent list. Netplay opponents are logged, never profiled.
+4. **Logs are rollback-safe:** in netplay, only frames passed to `me_confirm` are written.
+
+## Conformance tests (what "it works" means for an adapter)
+
+- **Determinism:** save, advance 600 frames with recorded inputs, load, replay, and every `me_visible` and
+  `me_internal` field matches frame for frame. The lab depends on this; rollback games pass it already.
+- **Perception boundary:** the hands sandbox receives only `me_visible` fields.
+- **Known move:** the lab measures one move whose frame data the developer states (e.g. a jab), exactly.
+
+## How the two existing adapters map
+
+| Callback | 3S (FBNeo Lua) | Melty (CCCaster DLL) |
+|---|---|---|
+| `frame` | 0x02007F00 | netplay/Constants.hpp frame counter |
+| `save/load_state` | `savestate.create/save/load` | DllRollbackManager memory dumps (res/rollback.bin) |
+| `advance_frame` | `emu.frameadvance` | CCCaster's frame step |
+| `set_input` / `get_input` | `joypad.set` / `joypad.get` | DllControllerManager |
+| `get_visible` | player struct: x +0x64, y +0x68, facing +0x0A, anim +0x202, posture +0x20E, life +0x9F, character +0x3C0, attacking +0x428 | MBAA.CT player struct |
+| `attack_box_active` | box pointer +0x2C8 | hitbox table (CT) |
+| `hits_taken`, `blocking`, `hitstop` | +0x33E, +0x3D3, +0x45 | CT equivalents |
+
+A studio's adapter is simpler than either: it reads its own structs instead of an emulator's memory.
