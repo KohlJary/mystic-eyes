@@ -8,7 +8,10 @@
 --
 -- Env: MYSTIC_REACTION frames of lag (default 15), MYSTIC_LEVEL 0..1 (default 0.6),
 --      MYSTIC_SPAR_ROUNDS=1 to play real rounds (no refill, timer runs),
---      MYSTIC_SPAR_SELFTEST=1 to drive P1 with a scripted scrub (for testing with nobody at the controls).
+--      MYSTIC_SPAR_SELFTEST=1 to drive P1 with a scripted scrub (for testing with nobody at the controls),
+--      MYSTIC_SPAR_DUMMY=masher|jumper|wakeup|turtle (self-test: a habit dummy from dummies.lua instead),
+--      MYSTIC_SPAR_EXPERIMENT=1: real rounds, the read on in odd rounds and off in even ones (bet #249),
+--      MYSTIC_SPAR_READ=1: the read on (default off; the experiment overrides it), MYSTIC_TURBO=1 (self-test only).
 
 local function script_dir()
   local src = debug.getinfo(1, "S").source:gsub("^@", "")
@@ -36,7 +39,14 @@ local replay_i = 0
 
 local REACTION = tonumber(os.getenv("MYSTIC_REACTION") or "") or 15
 brain.level = tonumber(os.getenv("MYSTIC_LEVEL") or "") or 0.6
-local ROUNDS = os.getenv("MYSTIC_SPAR_ROUNDS") == "1"
+local EXPERIMENT = os.getenv("MYSTIC_SPAR_EXPERIMENT") == "1"
+local ROUNDS = os.getenv("MYSTIC_SPAR_ROUNDS") == "1" or EXPERIMENT
+brain.adaptive = os.getenv("MYSTIC_SPAR_READ") == "1"
+local PARTS = env("MYSTIC_SPAR_READ_PARTS")          -- "jumps" or "situations": use only that part of the read
+if PARTS == "jumps" then brain.read_situations = false elseif PARTS == "situations" then brain.read_jumps = false end
+local DUMMY_NAME = SELFTEST and env("MYSTIC_SPAR_DUMMY")
+local dummy = DUMMY_NAME and dofile(DIR .. "dummies.lua").new(DUMMY_NAME) or nil
+if SELFTEST and os.getenv("MYSTIC_TURBO") == "1" then emu.speedmode("turbo") end
 local KEN = 11
 
 local P1, P2 = 0x02068C6C, 0x02069104
@@ -142,6 +152,24 @@ end
 
 -- ---- each frame -------------------------------------------------------------------------------------------
 local clock = 0
+-- rounds (coach side): the round ends when the match state drops; the winner has more life left
+local was_in, round_no, l1, l2 = false, 0, 0, 0
+local tally = { on = { won = 0, lost = 0, draw = 0 }, off = { won = 0, lost = 0, draw = 0 } }
+local function arm() return brain.adaptive and "on" or "off" end
+local function round_start(frame)
+  round_no = round_no + 1
+  if EXPERIMENT then brain.adaptive = (round_no % 2 == 1) end
+  event(frame, string.format("round_start_%d_read_%s", round_no, arm()))
+end
+local function round_end(frame)
+  local res = (l2 > l1) and "won" or ((l1 > l2) and "lost" or "draw")   -- from the bot's side (P2)
+  tally[arm()][res] = tally[arm()][res] + 1
+  local r = brain.reads
+  local ab, wk = r.after_block, r.wakeup
+  event(frame, string.format("round_end_%d_read_%s_bot_%s_life_%d_%d_dummy_%s_ab_a%.1f_j%.1f_n%.1f_b%.1f_wk_a%.1f_j%.1f_n%.1f_jr%.2f",
+    round_no, arm(), res, l1, l2, tostring(DUMMY_NAME), ab.attack, ab.jump, ab.nothing, ab.back,
+    wk.attack, wk.jump, wk.nothing, r.jumps / (r.neutral / 600 + 1)))
+end
 local function before()
   local inp = {}   -- only P2's keys (and P1's in a self-test): Kohl's own inputs pass through untouched
   for _, k in ipairs(KEYS) do
@@ -150,7 +178,13 @@ local function before()
   end
   clock = clock + 1
 
-  if not in_match() then
+  local inm = in_match()
+  if inm and not was_in then round_start(memory.readdword(0x02007F00)) end
+  if was_in and not inm then round_end(memory.readdword(0x02007F00)) end
+  was_in = inm
+  if inm then l1, l2 = memory.readbytesigned(P1 + 0x9F), memory.readbytesigned(P2 + 0x9F) end
+
+  if not inm then
     -- get to a versus round: coin, start, pick (P2 always Ken, by id), pick a super art
     local t = clock % 90
     for i, pfx in ipairs({ "P1", "P2" }) do
@@ -185,7 +219,9 @@ local function before()
   eyes.push(frame, perception.read_player(read, P2), perception.read_player(read, P1))
   local seen = eyes.get()
   if seen then
+    brain.last_choice = nil
     local ok, intent = pcall(brain.step, seen)
+    if brain.last_choice then event(frame, "choice_" .. brain.last_choice .. "_read_" .. arm()) end
     if not ok then print("spar brain error: " .. tostring(intent)); event(frame, "brain_error"); intent = {} end
     intent = intent or {}
     local right = seen.me.facing == 1
@@ -204,6 +240,7 @@ local function before()
     if dir <= 3 then inp["P1 Down"] = true end
     local names = { "Weak Punch", "Medium Punch", "Strong Punch", "Weak Kick", "Medium Kick", "Strong Kick" }
     for i, n in ipairs(names) do if math.floor(btn / 2 ^ (i - 1)) % 2 == 1 then inp["P1 " .. n] = true end end
+  elseif dummy then dummy(inp)
   elseif SELFTEST then scrub(inp) end
   joypad.set(inp)
 end

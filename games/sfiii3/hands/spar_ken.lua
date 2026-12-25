@@ -7,7 +7,8 @@
 -- Habits are deliberate and readable, like a human's: the point is to give Kohl something to learn against.
 -- H.level (0..1, set by the runner) scales how often it reacts and how hard it presses.
 
-local H = { level = 0.6, current = nil }
+local H = { level = 0.6, current = nil, adaptive = false, last_choice = nil,
+            read_jumps = true, read_situations = true }   -- which parts of the read are used (for ablations)
 
 local rng = 2463534242
 local function rand(n)                       -- xorshift-ish LCG, no os/math.random needed
@@ -41,6 +42,8 @@ local R = {
   shoryu      = seq({ 1, { fwd = true } }, { 1, { down = true } }, { 1, { down = true, fwd = true, lp = true } },
                     { 45, {} }),
   crhp        = seq({ 1, { down = true, hp = true } }, { 28, { down = true } }),
+  bait_dp     = seq({ 10, { back = true, down = true } }, { 1, { fwd = true } }, { 1, { down = true } },
+                    { 1, { down = true, fwd = true, lp = true } }, { 45, {} }),
   jump_in     = seq({ 1, { up = true, fwd = true } }, { 16, {} }, { 1, { hk = true } }, { 30, {} }),
   neutral_jmk = seq({ 1, { up = true } }, { 8, {} }, { 1, { mk = true } }, { 34, {} }),
 }
@@ -73,6 +76,55 @@ local function pick(list)
   return list[#list][1]
 end
 
+-- ---- the read: what they do in situations I can see, tallied as the match goes ------------------------
+-- after_block: their string ends while I'm guarding; what's their next move?
+-- wakeup:      they get up; what's their first move?
+-- jumps:       how often they jump at me from mid range.
+-- The tally always runs; H.adaptive decides whether choices use it (the read-off arm uses the defaults only).
+local reads = { after_block = { attack = 0, jump = 0, nothing = 0, back = 0 },
+                wakeup = { attack = 0, jump = 0, nothing = 0 }, jumps = 0, neutral = 0 }
+H.reads = reads
+local DECAY = 0.85                       -- recent habits count most: ~6-7 observations of memory
+local function observe(kind, resp)
+  local t = reads[kind]
+  for k in pairs(t) do t[k] = t[k] * DECAY end
+  t[resp] = t[resp] + 1
+end
+local function jump_rate()               -- jumps per 10 s of mid-range time
+  return reads.jumps / (reads.neutral / 600 + 1)
+end
+-- Choose from defaults, or (read on) defaults shifted toward the counter of what they tend to do.
+local COUNTERS = {
+  after_block = { attack = { shoryu = 1 }, jump = { guard = 1 }, nothing = { throw = 0.6, chain_low = 0.4 },
+                  back = { crmk = 1 } },
+  wakeup = { attack = { bait_dp = 1 }, jump = { guard = 1 }, nothing = { throw = 1 } },
+}
+local DEFAULTS = {
+  after_block = { guard = 4, throw = 2, chain_low = 2, shoryu = 1, walk_out = 1 },
+  wakeup = { chain_low = 3, throw = 3, guard = 2, walk_out = 1 },
+}
+local function choose(kind)
+  local w = {}
+  for k, v in pairs(DEFAULTS[kind]) do w[k] = v end
+  if H.adaptive and H.read_situations then
+    local t, total = reads[kind], 0
+    for _, v in pairs(t) do total = total + v end
+    if total >= 2 then                   -- no read on less than two observations
+      for k in pairs(w) do w[k] = w[k] * 0.3 end
+      for resp, n in pairs(t) do
+        for k, v in pairs(COUNTERS[kind][resp]) do w[k] = (w[k] or 0) + 10 * (n / total) * v end
+      end
+    end
+  end
+  local list = {}
+  for k, v in pairs(w) do list[#list + 1] = { k, v } end
+  table.sort(list, function(a, b) return a[1] < b[1] end)   -- pairs order isn't stable; picks must be
+  local c = pick(list)
+  H.last_choice = kind .. ":" .. c
+  return c
+end
+local watch = nil                         -- { kind, t0, d0 } while I wait to see their answer
+
 -- ---- memory of the last few seen frames (what a human remembers from a moment ago) -------------------
 local prev = nil          -- previous seen
 local last_attack = -999  -- frame (as seen) when they last were visibly attacking
@@ -84,6 +136,25 @@ local their_jump_seen = false
 function H.step(seen)
   local me, them, d = seen.me, seen.them, seen.distance
   local L = H.level
+  local guarding = cur == R.guard or cur == R.block_low or cur == R.block_high or guarded > 0
+
+  -- the read: open a watch when a situation starts, close it with their answer
+  if watch then
+    local t = seen.frame - watch.t0
+    local resp
+    if t > 0 and them.attacking then resp = "attack"
+    elseif them.airborne then resp = "jump"
+    elseif watch.kind == "after_block" and d > watch.d0 + 60 then resp = "back"   -- pushback alone is ~30
+    elseif t > (watch.kind == "wakeup" and 25 or 30) then resp = "nothing" end
+    if resp then observe(watch.kind, resp); watch = nil end
+  end
+  local string_ended = prev and prev.them.attacking and not them.attacking and d < 140 and guarding
+  local woke = prev and prev.them.down and not them.down
+  if string_ended and not watch then watch = { kind = "after_block", t0 = seen.frame, d0 = d } end
+  if woke then watch = { kind = "wakeup", t0 = seen.frame, d0 = d } end
+  if them.airborne and not their_jump_seen and d < 230 then reads.jumps = reads.jumps + 1 end
+  if d > 100 and d < 230 and not them.airborne and not me.airborne then reads.neutral = reads.neutral + 1 end
+  local jumpy = H.adaptive and H.read_jumps and jump_rate() > 1.0
 
   -- an interrupt: a jump coming at me is answered even mid-walk (not mid-attack)
   local approaching = prev and math.abs(them.x - me.x) < math.abs(prev.them.x - prev.me.x)
@@ -91,7 +162,7 @@ function H.step(seen)
     their_jump_seen = true
     local walking = cur == R.walk_in or cur == R.walk_out or cur == R.wait or cur == R.guard or cur == nil
     if walking and not me.airborne and not me.down and d < 170 and approaching ~= false
-       and chance(0.25 + 0.6 * L) then
+       and chance(0.25 + 0.6 * L + (jumpy and 0.3 or 0)) then
       start(chance(0.55) and "shoryu" or "crhp")
     end
   end
@@ -111,6 +182,16 @@ function H.step(seen)
   -- pressed. Walking and waiting give way to guarding at once; after a few blocks, sometimes take a turn.
   if pressured and (cur == nil or cur == R.walk_in or cur == R.wait or cur == R.dash_in) and not me.airborne then
     cur = nil
+  end
+  -- their string just ended against my guard, or they just got up: my turn to choose, from the read
+  if string_ended and not me.airborne and not me.down and (cur == nil or guarding) then
+    guarded = 0
+    start(choose("after_block"))
+    return advance()
+  end
+  if woke and not me.airborne and not me.down and d < 160 and (cur == nil or guarding or cur == R.walk_in) then
+    start(choose("wakeup"))
+    return advance()
   end
   if busy() then return advance() end
   if pressured and not me.airborne and not me.down then
@@ -133,6 +214,9 @@ function H.step(seen)
     return advance()
   end
 
+  -- they're down: close in for their wakeup
+  if them.down and d > 80 then start("walk_in"); return advance() end
+
   -- whiff punish: they're mid-attack and out of reach of their own button, I'm in sweep range
   if them.attacking and d > 110 and d < 175 and chance(0.15 + 0.35 * L) then
     start(chance(0.5) and "crmk" or "sweep")
@@ -142,10 +226,12 @@ function H.step(seen)
   if d > 230 then
     start(pick({ { "walk_in", 6 }, { "dash_in", 2 }, { "hadoken", 3 } }))
   elseif d > 165 then
-    start(pick({ { "walk_in", 6 }, { "dash_in", 1 }, { "hadoken", 2 }, { "guard", 3 }, { "jump_in", 0.5 + 0.5 * L } }))
+    start(pick({ { "walk_in", 6 }, { "dash_in", 1 }, { "hadoken", 2 }, { "guard", 3 + (jumpy and 6 or 0) },
+                 { "jump_in", jumpy and 0 or 0.5 + 0.5 * L } }))
   elseif d > 105 then                                  -- footsie range: cr.MK / st.MK distance
     start(pick({ { "crmk", 1.5 + 1.5 * L }, { "crmk_fb", 1.5 * L }, { "stmk", 1 }, { "crmp", 1 },
-                 { "walk_in", 2.5 }, { "walk_out", 2 }, { "guard", 5 }, { "jump_in", 0.4 + 0.6 * L },
+                 { "walk_in", 2.5 }, { "walk_out", 2 }, { "guard", 5 + (jumpy and 5 or 0) },
+                 { "jump_in", jumpy and 0 or 0.4 + 0.6 * L },
                  { "neutral_jmk", 0.4 } }))
   else                                                  -- close: throws, chains, frame traps, or get out
     start(pick({ { "throw", 1 + L }, { "chain_low", 1.5 }, { "clmp", 1 }, { "crmp", 0.8 },
