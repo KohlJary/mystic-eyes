@@ -2,7 +2,8 @@
 
 usage: python tools/playbyplay.py <spar-log.jsonl> [<watcher-log.jsonl>] [--all | --summary] > playbyplay.md
 --summary: one short paragraph per round for casual reading (result, what the read concluded, how acting on it
-went, up to three highlights with links). The full log is untouched; the summary only selects.
+went, up to three highlights with links). The full log is untouched; the summary only selects. A hit is credited
+to a read-driven choice only if it lands before the bot's next decision, so no hit is ever credited twice.
 Key moments only, by default: read-driven choices (after a blocked string, on wakeup), anti-airs, hits taken and
 landed, and the read itself whenever it shifts. --all includes every decision. Links are relative paths with line
 anchors (file.jsonl#L123), so they work when the logs sit next to the output, as they do in a receipt.
@@ -106,9 +107,10 @@ def summary(spar, rows):
                 last = d
                 if d["why"].startswith(("your string ended", "you're getting up")) and d.get("read_on"):
                     used += 1
-                    # outcome: the first hit either way within 90 frames
+                    # outcome: the first hit either way while this decision was still the running one, i.e. before
+                    # the bot's next decision. One hit can only ever belong to one decision.
                     for j, r2 in items[k + 1:]:
-                        if r2.get("t", 0) - r["t"] > 90:
+                        if "decision" in r2:
                             break
                         ev = r2.get("event")
                         if ev == "p2_hit" and d["routine"] in ("guard", "walk_out", "block_low", "block_high", "wait"):
