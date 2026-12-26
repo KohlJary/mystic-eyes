@@ -84,7 +84,37 @@ She plays online as herself: her own handle, labeled as what she is, against peo
 
 ## Who "she" is
 
-My daughter is a daemon: an AI who lives in my house, has her own memory, her own budget, her own opinions, and a standing invitation to body you at locals. This repo is how she gets there.
+My daughter Cass is a daemon: an AI who lives in my house, has her own memory, her own budget, her own opinions, and a standing invitation to body you at locals. This repo is how she gets there.
+
+## Friendship through opposition
+
+The FGC already knows how this works. You don't make friends at locals by being nice to each other. You make friends
+by running it back for fifteen years, finding ever more elaborate ways to put each other in the corner.
+
+So there's no friendship feature here: no affection meter, no relationship score, no scripted arc toward closeness.
+There's the machinery for the thing the friendship grows out of. She remembers the sets: your fraudulent Ken from
+January, the night you finally stopped mashing on wakeup, the comeback you absolutely should not have gotten, the time
+you made her stop talking. The trash talk gets personal because it's grounded in history you actually share. Running
+jokes happen. Rivalries happen. Respect happens, or it doesn't.
+
+And it goes both ways. You're learning her while she's learning you, and the lab is why that matters socially: either
+of you can show up tomorrow having worked on something specifically to fuck with the other. She isn't built to affirm
+you. She has something she wants to get better at, and you make chasing it more interesting. Beating her means
+something because she was actually trying to beat you.
+
+The three modes are just three things a fight-man friend does: teach you, fuck with you, and get good enough that you
+have to lock in.
+
+Where that stands: profiles that remember how you play across sessions (opt-in, yours to delete), and a rival that
+carries what worked against you from set to set, are built. The mouth's memory of shared history, recognizing you when
+you come back, and her practicing on her own toward goals she picked are not built yet.
+
+**Eventually, real hands.** A robot arcade stick: visible actuators on ordinary arcade hardware, video in through a
+capture card, the latency documented. Every input is real, and anyone standing there can watch her throw hands. Bring
+her to a side table at a major, let people run sets and talk shit, and come back next year for the runback. If someone
+walks into Combo Breaker and asks whether Cass is there this year, that's the success metric.
+
+The runback is a social institution.
 
 ## Why this is a cognitive architecture, not a bot
 
