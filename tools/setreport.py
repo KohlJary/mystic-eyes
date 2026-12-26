@@ -159,6 +159,132 @@ def stack_lines(a):
     return out
 
 
+def beating(a, kind):
+    """is the bot winning the exchanges in this situation? True / False / None (too few to say)"""
+    sc, n = sum(a["outcomes"][kind].values()), sum(a["tries"][kind].values())
+    if n < 8:
+        return None
+    return sc / n > 0.05
+
+
+def _pct(x):
+    return f"{100 * x:.0f}%"
+
+
+def _list(xs):
+    xs = [x for x in xs if x]
+    return xs[0] if len(xs) == 1 else ", ".join(xs[:-1]) + " and " + xs[-1] if xs else ""
+
+
+def story_lines(a):
+    """the set in plain English: your gameplan, how it adapted to it, how the set turned. Every claim is a number below."""
+    out = []
+    prev = None
+    if a.get("player"):
+        try:
+            hs = history(a["player"], a["path"])
+            prev = hs[-2][1] if len(hs) >= 2 else None
+        except Exception:
+            prev = None
+
+    # your gameplan
+    plan = []
+    nm = a["moves"].get("neutral")
+    if nm:
+        top = [m for m, _ in nm.most_common(3)]
+        plan.append(f"In neutral you played off {top[0]}" + (f", with {_list(top[1:])} mixed in" if len(top) > 1 else "") + ".")
+    jr = a["jump_rate"]
+    if jr is not None:
+        plan.append("You stayed grounded and rarely jumped" if jr < 1 else "You jumped now and then" if jr < 2.5
+                    else "You jumped a lot")
+        plan[-1] += f" (about {jr:.1f} jumps per 10 s)" + (f", and it anti-aired {a['anti']} of them." if a["anti"] else ".")
+    for kind, verb in (("after_block", "When it blocked your string"), ("wakeup", "Getting up")):
+        now = shares(a["last_read"].get(kind, {}))
+        if not now:
+            continue
+        k0, v0 = max(now.items(), key=lambda kv: kv[1])
+        doing = {"attack": "you kept pressing", "throw": "you went for the throw", "jump": "you jumped out",
+                 "nothing": "you mostly held still and blocked", "back": "you backed off"}.get(k0, k0)
+        line = f"{verb}, {doing} ({_pct(v0)})"
+        if prev:
+            was = shares(prev["last_read"].get(kind, {})).get("attack", None)
+            nowa = now.get("attack", 0)
+            if was is not None and abs(nowa - was) >= 0.2:
+                line += f". That's a change: you pressed there {_pct(nowa)} of the time, against {_pct(was)} last set"
+        mv = a["moves"].get(kind)
+        if mv and k0 in ("attack", "throw"):
+            line += f"; your go-to was {mv.most_common(1)[0][0]}"
+        plan.append(line + ".")
+    if plan:
+        out.append("Your gameplan: " + " ".join(plan))
+
+    # how it adapted
+    adapt = []
+    if a["warm"] and a["adapted"]:
+        adapt.append(f"It came in remembering you from earlier sets (its first read: \"{a['adapted'][1]}\").")
+    elif a["adapted"]:
+        adapt.append(f"It started cold and first leaned on a read in round {round_of(a, a['adapted'][0])}: "
+                     f"\"{a['adapted'][1]}\".")
+    for kind, seq in a["stack"].items():
+        if len(seq) < 6:
+            continue
+        rounds = sorted({r for r, _ in seq})
+        early = [w for r, w in seq if r <= rounds[0] + 1]
+        late = [w for r, w in seq if r >= rounds[-1] - 1]
+        opts = set().union(*[w.keys() for w in early + late])
+        d = {o: sum(w.get(o, 0) for w in late) / len(late) - sum(w.get(o, 0) for w in early) / len(early) for o in opts}
+        up = max(d, key=d.get)
+        down = min(d, key=d.get)
+        if d[up] < 0.05:
+            continue
+        sc, n = a["outcomes"][kind], a["tries"][kind]
+        why = ""
+        if n.get(down, 0) >= 3 and sc.get(down, 0) / n[down] < 0:
+            why = f" because {OPT.get(down, down)} was losing to you"
+        line = (f"{SIT[kind].capitalize()}, it moved off {OPT.get(down, down)} and onto {OPT.get(up, up)}{why} "
+                f"({OPT.get(up, up)} went from {_pct(sum(w.get(up, 0) for w in early) / len(early))} "
+                f"to {_pct(sum(w.get(up, 0) for w in late) / len(late))} of its choices)")
+        b = beating(a, kind)
+        line += ". It worked: it won those exchanges overall." if b else \
+            ". You still won those exchanges overall: it hadn't solved you there." if b is False else "."
+        adapt.append(line[0].upper() + line[1:])
+    if adapt:
+        out.append("How it adapted: " + " ".join(adapt))
+
+    # how the set turned
+    arc = []
+    gs = ["you" if g["you"] == 2 else "it" for g in a["games"]]
+    i = 0
+    while i < len(gs):                       # runs: "it took game 1", "you took the next three"
+        j = i
+        while j < len(gs) and gs[j] == gs[i]:
+            j += 1
+        n = j - i
+        what = (f"game {i + 1}" if n == 1 else f"games {i + 1}-{j}") if i == 0 else \
+            ("the next one" if n == 1 else f"the next {['', '', 'two', 'three', 'four', 'five'][n] if n < 6 else n}")
+        arc.append(f"{gs[i]} took {what}")
+        i = j
+    if arc:
+        out.append("The set: " + "; ".join(arc)[0].upper() + "; ".join(arc)[1:] + ".")
+    rs = [r["bot"] for r in a["rounds"] if r["bot"] in ("won", "lost")]
+    if len(rs) >= 4:
+        h = len(rs) // 2
+        e, l = rs[:h].count("won"), rs[h:].count("won")
+        turn = f"It took {e} of the first {h} rounds and {l} of the last {len(rs) - h}"
+        if e / h >= 0.7 and l / (len(rs) - h) >= 0.7:
+            turn += ": it was ahead the whole way."
+        elif e / h <= 0.3 and l / (len(rs) - h) <= 0.3:
+            turn += ": you were ahead the whole way."
+        elif e - l >= 2 or (e / h) - (l / (len(rs) - h)) >= 0.3:
+            turn += ": you figured it out faster than it figured you out."
+        elif l - e >= 2 or (l / (len(rs) - h)) - (e / h) >= 0.3:
+            turn += ": it caught up with you as the set went on."
+        else:
+            turn += ": neither side pulled away."
+        out.append("How it turned: " + turn)
+    return out or ["Too short a set to tell its story."]
+
+
 def history(player, upto):
     """this player's earlier sets from their profile's history, oldest first, each analyzed the same way."""
     import ast  # noqa: F401  (the profile is Lua; the launcher has the reader)
@@ -197,7 +323,7 @@ def trend_lines(a):
 
 def report(a):
     """the analysis as screen lines: [(heading, [lines])]."""
-    out = []
+    out = [("What happened", story_lines(a))]
     yw = sum(1 for g in a["games"] if g["you"] == 2)
     bw = len(a["games"]) - yw
     rw = sum(1 for r in a["rounds"] if r["bot"] == "lost")
@@ -268,7 +394,10 @@ def report(a):
     if mv:
         out.append(("Your buttons", mv))
 
-    if worst and (worst[0], worst[1]) in ADVICE:
+    if worst and beating(a, worst[0]) is False:
+        take = [f"You keep choosing to {RESP[worst[1]]} {SIT[worst[0]]} ({100 * worst[2]:.0f}%), and it hasn't found the "
+                "answer yet. It will: have the next option ready."]
+    elif worst and (worst[0], worst[1]) in ADVICE:
         take = [ADVICE[(worst[0], worst[1])] + f" ({RESP[worst[1]]} {100 * worst[2]:.0f}% {SIT[worst[0]]}.)"]
     elif (a["jump_rate"] or 0) >= 1.5 and a["anti"] >= 5:
         take = ["Your jumps are getting anti-aired. Walk and poke instead."]
