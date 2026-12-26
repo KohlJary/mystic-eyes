@@ -1,5 +1,7 @@
 # The mystic-eyes adapter contract (draft v0)
 
+> Superseded for integrators by [integration-spec.md](integration-spec.md) (draft 0.1). Kept as the record of how the 3S and Melty adapters map, and for the community memory-map format.
+
 **Goal:** a fighting game hands mystic-eyes a handful of callbacks, the way it hands GGPO save, load and advance,
 and gets back a frame-data lab, a sparring partner that plays like a person, and habit reports.
 **If your game has rollback netcode, you already have the hard part.**
