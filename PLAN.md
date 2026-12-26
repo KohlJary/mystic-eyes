@@ -208,3 +208,15 @@ Kohl, same night: allow online sets with informed participants, caveat emptor, "
 scope updated: consenting sets (watcher read-only, or the bot vs someone who knows) are in; a consenting opponent may
 be profiled; platform/anti-cheat risk is on whoever attaches it and the tooling says so first; ranked, tournaments
 and unaware opponents stay out.
+
+## "Learn <game>" (Kohl, 2026-12-25)
+Point mystic at a game and it learns it: a local vision model navigates menus once and the working sequence is stored
+as a deterministic routine with screen guards (on emulators: reach training mode once, savestate it); the memory
+map is found by controlled-experiment RAM diffing (walk -> x rises; jump -> y rises and falls; get hit -> life falls;
+move the select cursor -> chara id), the model only proposing experiments; frame data needs no hitbox address
+(startup/advantage from contact, reach from a distance sweep, recovery from the jump test); the in-game move list,
+read by the model, becomes the lab's move specs (fixes generic-input misses like hcf and charge). Output: a game pack
+(menu routines + memory map + roster + measured me_move list) others load with no model and verify with the
+conformance tests and delay audit. Realistic first: emulated fighters (savestates make it exact). Modern PC titles
+(e.g. MK1): no savestates (training-mode reset/record, noisier), anti-cheat risk, moving addresses; prefer screen
+reading plus published structs there. 3D games need a 2D distance.
