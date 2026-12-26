@@ -10,3 +10,6 @@ tools/*.exe
 *.fs
 *.state
 *.nv
+
+# per-machine data: player profiles (consenting players only), never committed
+local/

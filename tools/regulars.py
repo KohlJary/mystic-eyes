@@ -3,7 +3,9 @@
 usage:
   python tools/regulars.py roster                      each regular's main and second, and why (the trait scores)
   python tools/regulars.py pick <name> [--bot 11]      the character they'd bring to a set against the bot now
-  python tools/regulars.py set <name> [--bot 11] [--secs 240] [--turbo]   play a set (headless) and record it
+  python tools/regulars.py set <name> [--bot 11] [--secs 240] [--turbo] [--learn] [--cold]
+                                                       play a set (headless) and record it; --cold: the bot
+                                                       ignores its profile of this regular (still records)
   python tools/regulars.py record                      every regular's history, per character
 
 Mains come from knowledge/sfiii3/profiles.lua (the lab's roster data), never by hand: each regular weights traits
@@ -106,14 +108,17 @@ def pick(reg, bot, rost, z, st, rng):
     return main, ("main" if not st.get("swapped") else "switched to the other main after a losing streak")
 
 
-def run_set(reg, chara, bot, secs, turbo, learn):
+def run_set(reg, chara, bot, secs, turbo, learn, cold=False):
     tag = f"reg-{reg['name'].lower()}-{int(time.time())}"
     env = dict(os.environ, MYSTIC_SPAR_SELFTEST="1", MYSTIC_SPAR_ROUNDS="1", MYSTIC_SPAR_READ="1",
                MYSTIC_SPAR_P2=str(bot), MYSTIC_P1_CHARA=str(chara), MYSTIC_P1_REGULAR=reg["name"],
                MYSTIC_P1_STYLE=",".join(f"{k}={v}" for k, v in reg["style"].items()),
                MYSTIC_P1_SEED=str(reg["seed"] + len(state(reg["name"])["sets"])),
                MYSTIC_P1_LEVEL=str(reg.get("level", 0.6)), MYSTIC_P1_LEARN="1" if learn else "",
-               MYSTIC_TURBO="1" if turbo else "0")
+               MYSTIC_TURBO="1" if turbo else "0",
+               # the bot keeps a profile of each regular (synthetic players: no consent question)
+               MYSTIC_PLAYER=f"regular-{reg['name'].lower()}", MYSTIC_PLAYER_COLD="1" if cold else "",
+               MYSTIC_SPAR_SEED=str(91 + 13 * len(state(reg["name"])["sets"])))
     subprocess.run(["bash", str(REPO / "scripts" / "headless.sh"), str(secs), tag], env=env, check=True)
     log = sorted(LOGS.glob(f"spar-*-{tag}.jsonl"))
     if not log:
@@ -151,7 +156,7 @@ def main(argv):
         c, why = pick(reg, bot, rost, z, st, random.Random(reg["seed"] * 7919 + len(st["sets"])))
         secs = int(argv[argv.index("--secs") + 1]) if "--secs" in argv else 240
         print(f"{reg['name']} brings {rost[c]['name']} (chara {c}): {why}")
-        log, won, lost = run_set(reg, c, bot, secs, "--turbo" in argv, "--learn" in argv)
+        log, won, lost = run_set(reg, c, bot, secs, "--turbo" in argv, "--learn" in argv, "--cold" in argv)
         st["sets"].append({"chara": c, "bot": bot, "won": won, "lost": lost, "log": log, "why": why})
         st["streak"] = st["streak"] + 1 if lost > won else 0
         if st["streak"] >= reg.get("switch_after", 99):

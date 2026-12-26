@@ -115,12 +115,17 @@ function M.warm(brain, prof)
   if brain.results then copy_into(brain.results, prof.results, M.CARRY) end
 end
 
--- end of a set: keep what the brain knows now, and a line of history
-function M.absorb(prof, brain, entry)
+-- keep what the brain knows now (safe to call after every round: the emulator can be closed at any moment)
+function M.capture(prof, brain)
   prof.reads = M.blank(prof.player).reads
   copy_into(prof.reads, brain.reads, 1)
   prof.results = { after_block = {}, wakeup = {} }
   copy_into(prof.results, brain.results, 1)
+end
+
+-- end of a set: keep what the brain knows now, and a line of history
+function M.absorb(prof, brain, entry)
+  M.capture(prof, brain)
   prof.sets = (prof.sets or 0) + 1
   prof.history = prof.history or {}
   if entry then

@@ -92,7 +92,8 @@ local last_h1, last_h2, last_y1 = nil, nil, 0
 local jump_open = false
 local jump = nil            -- { start, bot } for P1's jump in progress
 local last_blk = 0
-local log = io.open(DIR .. "mystic-watch\\spar-" .. os.date("%Y%m%d-%H%M%S") .. ((env("MYSTIC_RUN_TAG") and "-" .. env("MYSTIC_RUN_TAG")) or "") .. ".jsonl", "w")
+local LOG_NAME = "spar-" .. os.date("%Y%m%d-%H%M%S") .. ((env("MYSTIC_RUN_TAG") and "-" .. env("MYSTIC_RUN_TAG")) or "") .. ".jsonl"
+local log = io.open(DIR .. "mystic-watch\\" .. LOG_NAME, "w")
 local function event(frame, what)
   if log then log:write(string.format('{"t":%d,"event":"%s","reaction":%d,"level":%.2f,"selftest":%s}\n',
     frame, what, REACTION, brain.level, tostring(SELFTEST))); log:flush() end
@@ -121,6 +122,33 @@ if SELFTEST and env("MYSTIC_P1_STYLE") then
   reg_eyes = perception.new(REACTION)
   event(0, "p1_regular_" .. tostring(env("MYSTIC_P1_REGULAR")) .. "_chara_" .. tostring(p1c) .. "_style_" ..
     env("MYSTIC_P1_STYLE"):gsub("[^%w_=.,]", ""):gsub("[=,]", "-"))
+end
+-- ---- the player's profile (consenting players only): MYSTIC_PLAYER names them; no name, no profile, and this
+-- set's read is forgotten at the end. Files live in local/players (git-ignored). MYSTIC_PLAYER_COLD=1 skips the
+-- warm start (the cold arm of the profile bet) but still records the set.
+local PLAYERS = dofile(DIR .. "players.lua")
+local PLAYERS_DIR = DIR .. "..\\..\\local\\players"
+local prof, prof_entry = nil, nil
+if env("MYSTIC_PLAYER") then
+  local why
+  prof, why = PLAYERS.load(PLAYERS_DIR, env("MYSTIC_PLAYER"))
+  if prof then
+    local cold = env("MYSTIC_PLAYER_COLD") == "1"
+    if not cold then PLAYERS.warm(brain, prof) end
+    prof.sets = (prof.sets or 0) + 1
+    prof_entry = { log = LOG_NAME, date = os.date("%Y-%m-%d %H:%M"), bot_won = 0, bot_lost = 0, warm = not cold }
+    prof.history = prof.history or {}
+    table.insert(prof.history, prof_entry)
+    while #prof.history > 50 do table.remove(prof.history, 1) end
+    event(0, "player_profile_" .. PLAYERS.safe_id(env("MYSTIC_PLAYER")) .. "_" .. why:gsub("%W", "_") ..
+      (cold and "_cold" or "_warm") .. "_sets_" .. prof.sets)
+  end
+end
+local function save_profile(res)
+  if not prof then return end
+  if res == "won" then prof_entry.bot_won = prof_entry.bot_won + 1 elseif res == "lost" then prof_entry.bot_lost = prof_entry.bot_lost + 1 end
+  PLAYERS.capture(prof, brain)
+  PLAYERS.save(PLAYERS_DIR, prof)
 end
 local function regular_inputs(inp, intent, facing_right)
   if intent.fwd then inp[facing_right and "P1 Right" or "P1 Left"] = true end
@@ -247,6 +275,7 @@ local function round_end(frame)
   event(frame, string.format("round_end_%d_" .. FACTOR .. "_%s_bot_%s_life_%d_%d_dummy_%s_ab_a%.1f_j%.1f_n%.1f_b%.1f_wk_a%.1f_j%.1f_n%.1f_jr%.2f",
     round_no, arm(), res, l1, l2, tostring(DUMMY_NAME), ab.attack, ab.jump, ab.nothing, ab.back,
     wk.attack, wk.jump, wk.nothing, r.jumps / (r.neutral / 600 + 1)))
+  save_profile(res)                                  -- every round: the emulator can be closed at any moment
 end
 local last_seen = nil          -- the delayed frame the brain last decided on (the overlay's ghost)
 local overlay = dofile(DIR .. "overlay.lua")
@@ -295,6 +324,7 @@ local function before()
   end
   if not ROUNDS then refill() end
   keep_score(frame)
+  if prof and frame % 600 == 0 then save_profile(nil) end   -- endless mode has no round ends: save every 10 s
 
   eyes.push(frame, perception.read_player(read, P2), perception.read_player(read, P1))
   local seen = eyes.get()
