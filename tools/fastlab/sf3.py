@@ -72,7 +72,9 @@ def move_spec(name):
 class Lab:
     def __init__(self, p1, p2=11, sa=1, workdir=None):
         wd = workdir or f"/tmp/mystic-fastlab-{os.getpid()}"
-        self.core = retro.Core(CORE, ROM, wd)
+        # SOCD off: the core otherwise turns up+down (and a down-to-up flip) into a neutral frame, which the
+        # Fightcade engine doesn't; with it off a crouch-to-jump takes 5 frames in both (lab jump probe)
+        self.core = retro.Core(CORE, ROM, wd, options={"fbneo-socd": "disabled"})
         self.ram = retro.RAM(self.core)
         self.p1, self.p2, self.sa = p1, p2, sa
         self.boot()

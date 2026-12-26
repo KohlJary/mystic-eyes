@@ -306,6 +306,26 @@ if (os.getenv("MYSTIC_LAB_KIT") or "") ~= "" then
 end
 if COMBOS then ITEMS = {} end
 
+-- ---- jump probe (MYSTIC_LAB_JUMP_PROBE=1): P1's height per frame for crouch-to-jump input sequences, to compare
+-- how inputs reach the game here and on the fast lab (tools/fastlab)
+if (os.getenv("MYSTIC_LAB_JUMP_PROBE") or "") ~= "" then
+  ITEMS = {}
+  local seqs = { { "stand>up", false, { "Up" } }, { "down>up", true, { "Up" } }, { "down>neutral>up", true, { "N", "Up" } },
+                 { "down>up+down>up", true, { "UpDown", "Up" } } }
+  for _, sq in ipairs(seqs) do
+    savestate.load(state)
+    for _ = 1, 10 do press(sq[2] and { down = true } or {}, {}) end
+    local ys = {}
+    for f = 1, 10 do
+      local stp = sq[3][math.min(f, #sq[3])]
+      press(stp == "Up" and { up = true } or stp == "UpDown" and { up = true, down = true } or {}, {})
+      ys[#ys + 1] = y(P1)
+    end
+    log("jump " .. sq[1] .. " " .. table.concat(ys, ","))
+  end
+  log("done")
+end
+
 -- ---- meter probe (MYSTIC_LAB_METER_PROBE=1): which bytes are the super meter? ---------------------------------
 -- A special that hits builds meter; standing still doesn't. Bytes that rose after a hadoken-type special on hit, and
 -- held still over the same frames idle, are the candidates; each is logged with its before and after values.
