@@ -56,10 +56,12 @@ send it to Kohl; that's how the bot gets better at playing people.
 
 **Linux:** with Fightcade's Flatpak and Python 3, run `scripts/mystic` for the same picker plus every setting.
 
-**What works today:** the bot reads your habits mid-match and plays against them, the option stack on screen
-(ranked from counted habits and scored results), player profiles, all 19 characters (Ken is the best tested), and
-sensei v0 (one habit at a time; waiting on player feedback). **Not yet:** the reasoning model that rewrites the stack
-in words, the trash talk, and combos (in progress). The rest of this page is where it's going.
+**What works today:** the bot reads your habits mid-match and plays against them; what beats each habit is
+*measured* from how its own exchanges went, not typed in, and that carries in your profile between sets. The option
+stack is on screen, corners count, all 19 characters play (Ken is the best tested), and the launcher shows what it
+learned after every set. Sensei v0 teaches one habit at a time. **In test:** a local reasoning model that nudges the
+stack mid-round (it hasn't beaten the arithmetic yet). **Not yet:** spacing from your moves' reach, the trash talk,
+combos. The rest of this page is where it's going.
 
 ## How it works
 
@@ -202,13 +204,22 @@ Built and checked so far, each with a bet filed before the check and receipts ke
 - [ ] **Learns a game's menus.** Savestate exploration plus local OCR and a small local model. The first try missed
   (stuck on the boot screen); the fix is in test.
 - [ ] **Knows which moves you use.** The eyes name each move from its animation id (lab-built table, 19
-  characters). Every move it named in the scored test matched the inputs (181/181), but it named only 71% of them:
-  throws, jump attacks and most command normals aren't labbed yet. Bet missed on coverage; filling the gaps.
+  characters). Every move it named in the scored test matched the inputs (181/181), but it named only 71% of them.
+  The lab has since measured every character's command normals, jump normals and throws (325 to 502 moves); the
+  rescore waits on a fresh set.
+- [ ] **Learns what beats you.** A hand-typed counter table turned out wrong in practice (scored per exchange, not
+  per round: the textbook answer to a wakeup mash was the worst option). Now the table measures itself per situation
+  and per answer you give. First test: +1.9 points of rounds (bet needed 5), better exchanges, a big gain where the
+  typed table was worst.
+- [ ] **Corners.** The read splits by who's cornered. It read a corner-only habit correctly; the first test missed
+  because it fed the old typed counters. Rerun on the measured table next.
+- [ ] **The reasoner.** A small local model beside the game that nudges the stack mid-round, never in the hot loop.
+  Three tries so far, closer each time (19 points under the arithmetic, then 5); now it reasons from measured scores.
 - [x] **Sensei v0.** Picks one habit, punishes only that, tells you between rounds. Built and self-tested; next is
   feedback from people.
-- [ ] **Next:** move habits per character, counters from your moves' frame data; meter, supers and EX; backdash;
-  parry on a read; then live sets with people.
-- [ ] **Later:** the reasoning model on the stack and the mouth, a second game, the robot stick.
+- [ ] **Next:** spacing (your moves' reach from the lab, whiff punishes); meter, supers and EX; backdash; parry on a
+  read; then live sets with people.
+- [ ] **Later:** the mouth, a second game (then YOMI Hustle, then Tekken as the stress test), the robot stick.
 
 [PLAN.md](PLAN.md) has the plan, and [docs/integration-spec.md](docs/integration-spec.md) the draft spec for games
 that want to build it in.
