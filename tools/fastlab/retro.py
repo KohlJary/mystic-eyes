@@ -116,22 +116,29 @@ class Core:
 
 
 class RAM:
-    """CPS3 main RAM (0x02000000, 512 KiB) as FBNeo serializes it: at RAM_AT in the state, as little-endian 32-bit
-    words (found by finding the frame counter at 0x02007F00 ticking once a frame). Reads come from one snapshot;
-    writes patch the snapshot and load it back."""
-    BASE, SIZE = 0x02000000, 0x80000
+    """The game's work RAM, live, as the core holds it (libretro's SYSTEM_RAM): reads and writes go straight to the
+    emulated memory, with no savestate copy. Cores keep it in host byte order per bus word, so a guest address maps to
+    (a - base) ^ xor: 3 for CPS3's 32-bit words, 1 for a 68000's 16-bit words, 0 for byte buses. The xor comes from
+    the game's profile (games/<id>/fastlab.json), and the scan finds it by watching a counter carry."""
 
-    def __init__(self, core, at=0x204):
-        self.core, self.at = core, at
-        self.snap()
+    def __init__(self, core, base=0x02000000, xor=3):
+        self.core, self.BASE, self.xor = core, base, xor
+        L = core.lib
+        L.retro_get_memory_data.restype = C.c_void_p
+        L.retro_get_memory_size.restype = C.c_size_t
+        ptr, self.size = L.retro_get_memory_data(2), L.retro_get_memory_size(2)
+        if not ptr or not self.size:
+            raise RuntimeError("the core doesn't expose system RAM for this game")
+        self.mem = memoryview((C.c_ubyte * self.size).from_address(ptr)).cast("B")
 
-    def snap(self):
-        self.buf = self.core.save()
-        self.mem = memoryview(self.buf).cast("B")      # no copy: reads and writes go straight to the buffer
+    def snap(self):                     # kept for callers from the savestate days: reads are live now
         return self
 
+    def commit(self):
+        pass
+
     def _i(self, a):
-        return self.at + ((a - self.BASE) ^ 3)
+        return (a - self.BASE) ^ self.xor
 
     def rb(self, a):
         return self.mem[self._i(a)]
@@ -152,9 +159,6 @@ class RAM:
 
     def wb(self, a, v):
         self.mem[self._i(a)] = v & 0xFF
-
-    def commit(self):
-        self.core.load(self.buf)
 
 
 class ROM:

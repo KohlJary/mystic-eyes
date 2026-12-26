@@ -1,0 +1,23 @@
+{
+  "game": "sfiii3",
+  "core": "fbneo",
+  "rom": "sfiii3nr1.zip",
+  "options": {"fbneo-socd": "disabled"},
+  "_options": "SOCD off: the core otherwise turns up+down (and a down-to-up flip) into a neutral frame, which the Fightcade engine doesn't",
+  "ram": {"base": "0x02000000", "xor": 3, "_": "CPS3 work RAM, little-endian 32-bit words in the core"},
+  "rom_region": {"base": "0x06000000", "xor": 3},
+  "players": ["0x02068C6C", "0x02069104"],
+  "fields": {
+    "facing": ["0x0A", "s8", "1 = facing right"],
+    "x": ["0x64", "s16"],
+    "y": ["0x68", "s16", "0 on the ground"],
+    "life": ["0x9F", "u8", "a full bar is 160"],
+    "hits": ["0x33E", "u16", "counts up on every hit taken"],
+    "chara": ["0x3C0", "u16"]
+  },
+  "meter": {"stock": "0x020695BF", "stock_hud": "0x020286AB", "stock_max": "0x020695BD", "gauge": "0x020695B5"},
+  "buttons": {"LP": "Y", "MP": "X", "HP": "L", "LK": "B", "MK": "A", "HK": "R", "coin": "SELECT", "start": "START"},
+  "boot": {"select_state": ["0x0201553D", "0x02015545"], "select_id": ["0x02011387", "0x02011388"],
+           "in_match": {"any_ff": ["0x020154C6", "0x020154C8"], "eq": ["0x020154A7", 2]},
+           "close_gap": 50}
+}
