@@ -382,3 +382,8 @@ first (draft in session notes); nothing plays strangers before their answer.
   super jump; another character object active or appearing = tag/assist; meter or state-flag changes = meter
   mechanics, parry, guard break. Effects cluster into capabilities the intents vocabulary can name. A source used as
   a prior can't also be the held-out test: for 3S the lab never read the wiki, so the wiki could grade it.
+- **Menus learned by exploration (started 2026-12-26):** games/common/menuscan.lua maps screens by savestate
+  breadth-first search (fingerprint, save, try each input from the same state); tools/menuscan.py reads each
+  screen with Tesseract, labels it with a small local model (qwen3:8b via Ollama, no frontier model), and routes
+  by shortest path. Candidate for the terrible-menus test and full profiling: TMNT Tournament Fighters (Kohl);
+  check which version Fightcade's FBNeo runs (the SNES and Genesis games differ).
