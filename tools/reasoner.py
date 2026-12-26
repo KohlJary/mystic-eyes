@@ -481,6 +481,7 @@ def follow_v1(log, model, host, every=4, min_gap=2.0, player=None):
             kind, resp, opt = k.split("|")
             st.prior[(kind, resp, opt)] = [v[0], v[1]]
     pid, live, at_n, last_call = 0, None, 0, 0.0
+    down = False
     since = {k: 0 for k in SCORED}              # outcome index where each situation's live nudge started
     print(f"reasoner v1: following {log.name} with {model}")
     while True:
@@ -510,6 +511,15 @@ def follow_v1(log, model, host, every=4, min_gap=2.0, player=None):
                 plan, raw, dt = tactical(model, host, prompt, st)
             except Exception as e:
                 plan, raw, dt = None, f"error: {e}", 0
+                if not down:                               # never fail silently: say so on the overlay
+                    why = ("Ollama isn't running" if "refused" in str(e) else
+                           "the model wouldn't load (GPU full?)" if "500" in str(e) else "no answer from the model")
+                    pid += 1
+                    write_plan_v1(plan_path, pid, {"line": "reasoner offline: " + why, "sit": {}})
+                    print(f"reasoner offline: {e}")
+                    down, live = True, None
+            else:
+                down = False
             with open(trace, "a") as f:
                 f.write(json.dumps({"kind": "tactical", "round": st.rounds, "outcomes": n, "prompt": prompt,
                                     "raw": raw, "latency_s": round(dt, 2), "plan": plan}) + "\n")
