@@ -1,3 +1,6 @@
 #!/bin/sh
-   scripts/mystic inspect|   scripts/mystic inspect
+# The launcher: pick a game, who's playing and the settings with a stick, a pad or the keyboard.
+#   scripts/mystic           the pad launcher (falls back to the text menu without a screen or pygame)
+#   scripts/mystic --text    the text menu
+#   scripts/mystic inspect   everything under the hood
 exec python3 "$(cd "$(dirname "$0")/.." && pwd)/tools/mystic.py" "$@"
