@@ -311,8 +311,8 @@ def tactical_prompt(state, plans, notebook, live):
 
 
 def call(model, host, system, prompt, schema, num_predict=200):
-    body = {"model": model, "system": system, "prompt": prompt, "stream": False, "format": schema,
-            "options": {"temperature": 0.2, "num_predict": num_predict}}
+    body = {"model": model, "system": system, "prompt": prompt, "stream": False, "format": schema, "think": False,
+            "options": {"temperature": 0.2, "num_predict": num_predict}}   # no thinking: it can eat the whole budget
     req = urllib.request.Request(host.rstrip("/") + "/api/generate", data=json.dumps(body).encode(),
                                  headers={"Content-Type": "application/json"})
     t0 = time.time()
@@ -326,13 +326,21 @@ def tactical(model, host, prompt, state=None):
     sit = {k: {"type": "object", "properties": {"lean": {"enum": lean_ok[k] + ["none"]},
                                                  "avoid": {"enum": OPTS[k] + ["none"]}},
                "required": ["lean", "avoid"]} for k in SCORED}
-    schema = {"type": "object", "properties": {"why": {"type": "string"}, "line": {"type": "string"}, **sit},
-              "required": ["why", "line", *SCORED]}
-    raw, dt = call(model, host, TACTICAL, prompt, schema)
+    # the picks first: a wordy model (qwen3:4b) can run out of tokens inside "why", and then the answer is lost
+    schema = {"type": "object", "properties": {**sit, "line": {"type": "string"}, "why": {"type": "string"}},
+              "required": [*SCORED, "line", "why"]}
+    raw, dt = call(model, host, TACTICAL, prompt, schema, num_predict=400)
     try:
         ans = json.loads(raw)
-    except ValueError:
-        return None, raw, dt
+    except ValueError:                       # cut off in "why": the picks before it still count
+        cut = raw.rfind(', "line"')
+        cut = cut if cut > 0 else raw.rfind(',\n  "line"')
+        try:
+            ans = json.loads(raw[:cut] + "}") if cut > 0 else None
+        except ValueError:
+            ans = None
+        if not ans:
+            return None, raw, dt
     picks, sit_w = {}, {}
     for k in SCORED:
         a = ans.get(k) or {}
