@@ -204,3 +204,7 @@ Kohl, same night: once it runs, expose the adapter endpoints and let people cont
 inspection. Spec section "Community adapters: a memory map, not code": emulators give levels 2-3 free, a contribution
 is a RAM map file, the conformance tests plus the delay audit gate it. Offline/emulated only; never ROMs.
 Next step that makes this real: turn 3S's read_player into the first map file and load it generically.
+Kohl, same night: allow online sets with informed participants, caveat emptor, "cause that's the real data". Spec
+scope updated: consenting sets (watcher read-only, or the bot vs someone who knows) are in; a consenting opponent may
+be profiled; platform/anti-cheat risk is on whoever attaches it and the tooling says so first; ranked, tournaments
+and unaware opponents stay out.

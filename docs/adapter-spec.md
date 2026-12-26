@@ -117,8 +117,12 @@ per-game part is where the visible facts live in RAM, so a contribution is a dat
 
 A contributed map is accepted when it passes the conformance tests below, plus the delay audit
 (tools/audit_delay.lua) on a recorded session. Contributions never include ROMs or game files.
-Scope: offline, emulated, training mode. A memory reader attached to a live online match is indistinguishable from a
-cheat and is out of bounds; modern games join through the published move struct and callbacks instead.
+Scope: offline and training mode, plus **online sets where every participant agreed**: the watcher logging a set
+(read-only), or the hands playing someone who knows it's a bot. A consenting opponent may also be profiled; anyone
+else is logged, never profiled. **Caveat emptor:** the platform can't see that consent. Emulated netplay
+(Fightcade, CCCaster) is low-risk; a modern title's anti-cheat may flag any memory reader regardless, and that risk
+is on whoever attaches it. The tooling states this before it attaches. Modern games should prefer the published
+move struct and callbacks. Never: ranked play, tournaments, or opponents who don't know.
 
 ## Rules that ship with it (enforced, not documented)
 
