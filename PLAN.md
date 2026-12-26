@@ -366,3 +366,12 @@ reach with no travel = a ranged tool, with travel = a rush, fast startup with a 
   no input reading, code frozen and the bet in the ledger before the match, a consenting opponent who knows what
   they're playing, the full logs up after. The road is measured: it beats Kohl, then strong locals, then takes
   games off a known name, each a bet with receipts.
+
+## The computer-person rival on Fightcade (Kohl, 2026-12-26)
+
+"Profiling is opt in, the bot says it's a bot but it's still down to be your rival. It's just a computer person
+rival." A labelled bot account with a persistent identity: its own ranked record, memory of every set with players
+who opted in, and always down for the runback. Rank, rivalry and run-it-back all come from what's built (profiles,
+per-player history, regulars' records). Hands can be a virtual pad (uinput, seen by Wine as a controller), so
+nothing technical marks it as a bot: the label and Fightcade staff's OK are the safeguard. Kohl contacts staff
+first (draft in session notes); nothing plays strangers before their answer.
