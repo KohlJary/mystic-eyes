@@ -2,6 +2,9 @@
 -- { y = my punish, k = press frame counted from their move's first frame, dmg, guard, n = punishes found }
 return {
   [11] = {
+    [4] = { ["dp+LP"] = { y = "st.MP", k = 33, dmg = 14, guard = "crouch", n = 5 } },
+    [6] = { ["b.MP"] = { y = "st.LK", k = 38, dmg = 5, guard = "crouch", n = 2 }, ["cr.HK"] = { y = "st.HK", k = 38, dmg = 24, guard = "crouch", n = 13 }, ["f.MP"] = { y = "st.LK", k = 38, dmg = 5, guard = "crouch", n = 2 }, ["st.MP"] = { y = "st.LK", k = 38, dmg = 5, guard = "crouch", n = 2 } },
     [7] = { ["b.HK"] = { y = "st.HK", k = 26, dmg = 25, guard = "crouch", n = 12 }, ["cr.HK"] = { y = "cr.HK", k = 35, dmg = 27, guard = "crouch", n = 2 }, ["dp+LK"] = { y = "shoryu.HP", k = 37, dmg = 29, guard = "crouch", n = 14 }, ["qcb+HK"] = { y = "cr.HK", k = 78, dmg = 21, guard = "crouch", n = 3 }, ["qcb+LK"] = { y = "cr.HK", k = 59, dmg = 21, guard = "crouch", n = 2 }, ["st.HK"] = { y = "st.HK", k = 26, dmg = 25, guard = "crouch", n = 11 } },
+    [19] = { ["b.HK"] = { y = "cr.HK", k = 45, dmg = 20, guard = "crouch", n = 2 }, ["cr.HK"] = { y = "shoryu.LP", k = 55, dmg = 30, guard = "crouch", n = 14 }, ["cr.HP"] = { y = "cr.HK", k = 51, dmg = 26, guard = "crouch", n = 2 }, ["f.HK"] = { y = "cr.HK", k = 45, dmg = 20, guard = "crouch", n = 2 }, ["f.MK"] = { y = "shoryu.LP", k = 29, dmg = 24, guard = "crouch", n = 1 }, ["qcb+HK"] = { y = "cr.HK", k = 45, dmg = 20, guard = "crouch", n = 2 }, ["qcb+LP"] = { y = "shoryu.LP", k = 40, dmg = 24, guard = "crouch", n = 4 }, ["qcf+HK"] = { y = "cr.HK", k = 45, dmg = 20, guard = "crouch", n = 2 }, ["qcf+LP"] = { y = "shoryu.LP", k = 34, dmg = 30, guard = "crouch", n = 3 }, ["st.HK"] = { y = "cr.HK", k = 45, dmg = 20, guard = "crouch", n = 2 }, ["st.MK"] = { y = "shoryu.LP", k = 29, dmg = 24, guard = "crouch", n = 1 } },
   },
 }

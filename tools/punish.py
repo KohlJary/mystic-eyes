@@ -93,7 +93,7 @@ def build():
     for (b, o), d in newest.items():
         rows = {}
         for r in d["rows"]:
-            ps = r.get("punishes") or []
+            ps = [p for p in (r.get("punishes") or []) if 0 < p["dmg"] <= 120]   # a negative or huge loss is the life bar refilling
             if not (r.get("blocked") and ps):
                 continue
             best = max(ps, key=lambda p: (p["dmg"], -p["k"]))

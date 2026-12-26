@@ -459,6 +459,7 @@ if PUNISH then
       table.concat(ps, ","), i < #rows and "," or ""))
   end
   pf:write("]}\n"); pf:close()
+  log("done")                                -- the runner closes the emulator on this line
 end
 for _, item in ipairs(ITEMS) do
   do

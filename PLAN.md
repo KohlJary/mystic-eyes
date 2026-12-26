@@ -478,3 +478,15 @@ and infinites. What carries over unchanged: savestate experiments graded by the 
 measured counters, the decision log. What has to grow: the state model (per team, not per character) and the combo
 search (air combos and resets). After IKEMEN; the adapter spec gets the team-shaped state now, before anything depends
 on one character per side.
+
+## The crusty combo video (Kohl, 2026-12-26: "every game deserves a crusty-ass combo video")
+When the lab finishes a game pack, it cuts a 2007-style combo exhibition from its own verified results: each
+character's nastiest lab-verified combos, replayed from the recorded inputs; original General MIDI power metal
+(tools/crusty_music.py, written note by note); 240p, 15 fps, over-compressed; Movie Maker transitions, Comic Sans,
+long character intros, a spinning MYSTIC EYES PRODUCTIONS logo; credits with the real lab hours, moves measured and
+combos verified. The repo holds the recipe (inputs, music, cards, edit script), never the footage: anyone with their
+own copy of the game rebuilds the video locally, into ~/Videos/mystic-eyes. Acceptance test: an AMV someone would have
+uploaded to YouTube in 2007.
+Later, only on Kohl's go: upload to a Mystic Eyes YouTube channel. Kohl owns the account and does the OAuth; uploads
+land as private drafts (unaudited API projects are forced private anyway) and Kohl flips them public; unmonetized;
+the description says the bot found and performed every combo.
