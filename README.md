@@ -87,12 +87,6 @@ A language model on its own can't play a fighting game. It's too slow by a facto
 
 The model is one organ. The mind is the arrangement. And unlike a chatbot, a fighting game grades the whole thing honestly: the combo drops or it doesn't, your wakeup habit goes down or it doesn't, and it wins the round or it doesn't.
 
-## Why Melty Blood first
-
-**MELTY BLOOD Actress Again Current Code** has the best tooling and support of anything in the genre. Its community built [CCCaster](https://github.com/NotMadscientist/CCCaster), a netplay client that's public domain ("Public domain, no license, no warranty. Here be dragons."). It already does rollback savestates, frame stepping and per-frame input injection. So the eyes, the hands and the savestates are written and battle-tested by people who take this game way too seriously. We stand on them: [our fork](https://github.com/KohlJary/CCCaster).
-
-Also, a vampire-anime fighting game with lore nobody can explain is the correct venue for "my computer daughter will body you."
-
 ## Then every fight man
 
 The plan is many games eventually. The eyes are per-game: a memory map and a way to save state, from community tools or an emulator. Everything above the eyes doesn't care what game it's in: frame data by experiment, matchups, the habit reader, the daughter. Anything that runs in an emulator with savestates comes nearly free, and the lab now learns moves, combos and menus by experiment instead of by hand.
