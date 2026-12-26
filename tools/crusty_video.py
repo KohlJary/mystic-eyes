@@ -267,7 +267,7 @@ def cut(name="mystic-eyes-combo-exhibition"):
     shutil.rmtree(work, ignore_errors=True)
     work.mkdir(parents=True)
     nm = names()
-    pieces = []
+    pieces, intros = [], []                            # intros: (piece index, chara) for the entrance themes
     card(work / "00-logo.mp4", 4, [("MYSTIC EYES", 40, "white", 80), ("PRODUCTIONS", 28, "0xffd700", 130)],
          bg="0x000000", bg2="0x2a0060", spin=True)
     card(work / "01-title.mp4", 5, [("KARNOV'S REVENGE", 30, "0xff3030", 50), ("COMBO EXHIBITION", 28, "white", 95),
@@ -294,6 +294,7 @@ def cut(name="mystic-eyes-combo-exhibition"):
               (f"COMBOS VERIFIED: {ncombo}", 16, "white", 120), (f"NASTIEST: {best} DMG", 16, "white", 145),
               ("SKILL LEVEL: BOT", 16, "white", 170), ("prepare 2 b amazed", 14, "0xff80ff", 205)],
              bg="0x300000", bg2="0x0030a0")
+        intros.append((len(pieces), chara))
         pieces.append(work / f"{n:02d}-intro.mp4")
         for i, (s, seg) in enumerate(zip(shown, segs)):
             if s["rep"] == 3:
@@ -336,6 +337,21 @@ def cut(name="mystic-eyes-combo-exhibition"):
                    stdout=subprocess.DEVNULL)
     subprocess.run(["fluidsynth", "-ni", "-r", "22050", "-g", "0.8", "-F", str(wav), SF2, str(mid)], check=True,
                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    # each intro card gets its character's entrance (tools/entrance.py); the bed ducks under it
+    starts = [sum(durs[:i]) - T * i for i in range(len(pieces))]
+    ent_dir = OUT / "entrances"
+    ents = [(starts[i], ent_dir / f"entrance-{c}.wav") for i, c in intros if (ent_dir / f"entrance-{c}.wav").exists()]
+    mixed = work / "mixed.wav"
+    if ents:
+        duck = "+".join(f"between(t,{a:.2f},{a + 7:.2f})" for a, _ in ents)
+        ins, fc = ["-i", str(wav)], [f"[0]volume=0.15:enable='{duck}'[bed]"]
+        for k, (a, p) in enumerate(ents, 1):
+            ins += ["-i", str(p)]
+            fc.append(f"[{k}]aresample=22050,adelay={int(a * 1000)}[e{k}]")
+        fc.append("[bed]" + "".join(f"[e{k}]" for k in range(1, len(ents) + 1)) +
+                  f"amix={len(ents) + 1}:normalize=0:duration=first,alimiter")
+        ff(*ins, "-filter_complex", ";".join(fc), "-ar", "22050", "-ac", "1", str(mixed))
+        wav = mixed
     final = OUT / f"{name}.mp4"
     ff("-i", str(joined), "-i", str(wav), "-map", "0:v", "-map", "1:a",
        "-vf", f"scale={W}:{H},fps={FPS},eq=saturation=1.4:contrast=1.1", "-af", f"afade=t=out:st={total - 3:.2f}:d=3",
