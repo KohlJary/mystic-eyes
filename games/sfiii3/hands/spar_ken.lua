@@ -402,7 +402,7 @@ local function bump(t, opt, score)
 end
 -- the measured counter table: what each option scored, given what they actually did in that exchange. The typed
 -- COUNTERS are only a prior (bets #262-#264: in these hands several typed counters lose). [corner or "all"][kind][resp][opt]
-H.counters = "typed"                                 -- "measured" uses this table instead of COUNTERS (experiment factor)
+H.counters = "measured"                              -- the measured table (bet #266: +1.9 rounds, higher exchanges); "typed" = COUNTERS
 local measured = {}
 local MPRIOR, MPRIOR_N, MGAIN = 0.3, 3, 4.0          -- prior score for a typed counter, worth 3 trials; weight x e^(4 x E)
 local function mt(corner, kind, resp)

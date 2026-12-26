@@ -113,6 +113,7 @@ end
 function M.warm(brain, prof)
   if brain.reads then copy_into(brain.reads, prof.reads, M.CARRY) end
   if brain.results then copy_into(brain.results, prof.results, M.CARRY) end
+  if brain.measured then copy_into(brain.measured, prof.measured, M.CARRY) end   -- what beats this person, measured
 end
 
 -- keep what the brain knows now (safe to call after every round: the emulator can be closed at any moment)
@@ -121,6 +122,8 @@ function M.capture(prof, brain)
   copy_into(prof.reads, brain.reads, 1)
   prof.results = { after_block = {}, wakeup = {} }
   copy_into(prof.results, brain.results, 1)
+  prof.measured = {}
+  copy_into(prof.measured, brain.measured, 1)
 end
 
 -- end of a set: keep what the brain knows now, and a line of history
