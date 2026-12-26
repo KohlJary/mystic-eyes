@@ -314,7 +314,12 @@ class UI:
         self.screen = pygame.display.set_mode((W, H), pygame.FULLSCREEN | pygame.SCALED if self.full else 0)
         pygame.display.set_caption("Mystic Eyes")
         pygame.joystick.quit()
-        self.pad = Pad() if not hasattr(self.pad, "ok_buttons") else self._repad(self.pad.ok_buttons)
+        self.pad = self._repad(self.pad.ok_buttons)
+        # presses made while the game ran (closing it included) queue up for this window: drop them, and ignore
+        # input for half a second, or a stale "back" quits the launcher the moment it reappears
+        pygame.time.wait(500)
+        pygame.event.clear()
+        self.pad.held = None
 
     def _repad(self, ok):
         p = Pad()
@@ -347,8 +352,10 @@ def run():
                  ("data", "Your data", "What the bot has learned about each player, and the full inspector. Delete a profile here too."),
                  ("quit", "Quit", "")]
         c = ui.menu("Mystic Eyes", items, start=i)
+        if c is None:
+            continue                 # back on the main menu does nothing: only Quit quits
         i = next((n for n, it in enumerate(items) if it[0] == c), 0)
-        if c in (None, "quit"):
+        if c == "quit":
             pygame.quit()
             return
         if c == "player":
