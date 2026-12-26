@@ -10,5 +10,5 @@ git archive HEAD | tar -x -C "$OUT"
 i686-w64-mingw32-gcc -O2 -o "$OUT/tools/fbneo-lua-load.exe" tools/fbneo-lua-load.c -luser32
 rm -rf "$OUT/CLAUDE.md" "$OUT/.claude" "$OUT/.daedalus"          # dev-only notes
 ( cd dist && zip -qr "mystic-eyes-$V.zip" "mystic-eyes-$V" )
-if unzip -l "$OUT.zip" | grep -Eiq '\.(zip|fs|state|nv)$|sfiii3nr1'; then echo "refusing: a ROM or savestate got in"; rm "$OUT.zip"; exit 1; fi
+if unzip -Z1 "$OUT.zip" | grep -Eiq '\.(zip|fs|state|nv)$|sfiii3nr1'; then echo "refusing: a ROM or savestate got in"; rm "$OUT.zip"; exit 1; fi
 echo "built $OUT.zip ($(du -h "$OUT.zip" | cut -f1))"
