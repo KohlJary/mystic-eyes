@@ -31,7 +31,8 @@ def newest_runs(watch=WATCH):
         if not m:
             continue
         c, _, tag = m.groups()
-        kind = "specials" if tag and tag.startswith("sp") else "normals" if not tag else None
+        kind = ("specials" if tag and tag.startswith("sp") else "kit" if tag and tag.startswith("kit")
+                else "normals" if not tag else None)
         if kind:
             best[int(c)][kind] = f      # sorted by time, so the newest wins
     return best
@@ -43,7 +44,9 @@ def kind_of(name):
     pre = name.split(".")[0] if "." in name else ""
     if pre in ("f", "b", "df", "db"):
         return "command"
-    if pre in ("st", "cr", "j", "cl", "far"):
+    if pre == "j":
+        return "air"
+    if pre in ("st", "cr", "cl", "far"):
         return "normal"
     return "special"          # qcf+LP, charge b,f+LP, or a named one like hadoken.LP
 
@@ -53,7 +56,7 @@ def build(game="sfiii3"):
            "characters": {}}
     for c, runs in sorted(newest_runs().items()):
         table, normal_ids = {}, set()
-        for kind in ("normals", "specials"):
+        for kind in ("normals", "kit", "specials"):
             if kind not in runs:
                 continue
             try:
@@ -65,9 +68,9 @@ def build(game="sfiii3"):
                 if a is None or not name:
                     continue
                 k = kind_of(name)
-                if k == "special" and a in normal_ids:
-                    continue                 # the motion came out as a normal: not this character's special
-                if k != "special":
+                if k != "normal" and a in normal_ids:
+                    continue                 # came out as a plain normal: not a move this character has
+                if k in ("normal", "command"):
                     normal_ids.add(a)
                 if str(a) in table:
                     continue                 # first name for an id wins (normals before specials)

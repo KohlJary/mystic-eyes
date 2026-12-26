@@ -71,6 +71,7 @@ local function press(p1, p2)
     if c.up then inp[pfx .. " Up"] = true end
     if c.down then inp[pfx .. " Down"] = true end
     if c.btn then inp[pfx .. " " .. BUTTONS[c.btn]] = true end
+    if c.btn2 then inp[pfx .. " " .. BUTTONS[c.btn2]] = true end   -- two-button presses (throws)
   end
   put("P1", P1, p1)
   put("P2", P2, p2)
@@ -248,7 +249,8 @@ local EXTRA = {
   { "tatsu.LK", qcb("LK") }, { "tatsu.MK", qcb("MK") }, { "tatsu.HK", qcb("HK") },
 }
 local COMBOS = os.getenv("MYSTIC_LAB_COMBOS")
-if os.getenv("MYSTIC_LAB_SPECIALS_ONLY") or COMBOS then ITEMS = {} end
+if COMBOS == "" then COMBOS = nil end   -- the wrapper passes unset options as "" (truthy in Lua)
+if (os.getenv("MYSTIC_LAB_SPECIALS_ONLY") or "") ~= "" or COMBOS then ITEMS = {} end
 local function charge(dir1, dir2, b)   -- hold dir1 for 50 frames, then dir2 + button
   local pre = {}
   for i = 1, 50 do pre[i] = { [dir1] = true } end
@@ -264,6 +266,26 @@ local GENERIC = {
   { "charge d,u+LK", charge("down", "up", "LK") }, { "charge d,u+LP", charge("down", "up", "LP") },
 }
 for _, e in ipairs(chara == 11 and EXTRA or GENERIC) do ITEMS[#ITEMS + 1] = { name = e[1], btn = e[2] } end
+-- MYSTIC_LAB_KIT=1: the rest of a character's kit, for the eyes' move table (tools/moveids.py): command normals
+-- (forward and back with each button), neutral-jump normals, forward and back throws. A command normal the
+-- character doesn't have comes out as the plain normal, with its anim id, and the table drops it. Frame data for
+-- air moves and throws is measured as for the rest but means less (no jump cancel from the air); the anim id is
+-- what this run is for.
+if (os.getenv("MYSTIC_LAB_KIT") or "") ~= "" then
+  ITEMS = {}
+  for _, b in ipairs({ "LP", "MP", "HP", "LK", "MK", "HK" }) do
+    ITEMS[#ITEMS + 1] = { name = "f." .. b, btn = cmd("fwd", b) }
+    ITEMS[#ITEMS + 1] = { name = "b." .. b, btn = cmd("back", b) }
+  end
+  for _, b in ipairs({ "LP", "MP", "HP", "LK", "MK", "HK" }) do
+    local pre = {}
+    for i = 1, 4 do pre[i] = { up = true } end           -- jump (prejump ~5 frames), then wait to be airborne
+    for i = 5, 12 do pre[i] = {} end
+    ITEMS[#ITEMS + 1] = { name = "j." .. b, btn = { pre = pre, press = { btn = b } } }
+  end
+  ITEMS[#ITEMS + 1] = { name = "throw", btn = { pre = { { fwd = true } }, press = { fwd = true, btn = "LP", btn2 = "LK" } } }
+  ITEMS[#ITEMS + 1] = { name = "b.throw", btn = { pre = { { back = true } }, press = { back = true, btn = "LP", btn2 = "LK" } } }
+end
 if COMBOS then ITEMS = {} end
 
 -- ---- combo search (MYSTIC_LAB_COMBOS="A>B@lo-hi;..."): game-neutral test of "is it a combo" --------------
