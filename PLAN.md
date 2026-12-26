@@ -462,3 +462,10 @@ for "learns any game" (lab, move table, measured counters across wildly differen
 much MUGEN content is ripped commercial art. Build and test locally against what's installed; ship or show only
 original characters whose authors allow it (also the source for guide art and footage); check the bundled default
 character's licence first. Ahead of FightingICE (its repo has no licence: art all rights reserved).
+
+## Mains for the regulars, the whole cast for the rival (Kohl, 2026-12-26)
+The arcade regulars play like people: a main, maybe a pocket pick, and loyalty you can feel set to set. The rival is
+the exception and the teacher: its pick each set targets your matchup gaps (characters you've met least or lose to
+most, weighted by how often you'll meet them online, from the population pool), so over many sessions it walks you
+through the whole cast. Needs: per-character hands beyond Ken (the lab covers the frame data; routines per character
+are the work), matchup records in the profile, and a pick rule the guide can explain in one line.

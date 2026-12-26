@@ -1,7 +1,10 @@
 #!/bin/bash
 # headless.sh <seconds> <tag> : run 3s-spar (env passed through) on a free Xvfb display, then stop only what it started
 SECS=$1; TAG=$2
-for n in $(seq 90 120); do [ ! -e /tmp/.X11-unix/X$n ] && [ ! -e /tmp/.X$n-lock ] && { DPY=:$n; break; }; done
+# a display is free if nothing holds it; a lock left by a server that died doesn't count (Xvfb replaces it)
+held() { local l=/tmp/.X$1-lock; [ -e "$l" ] && kill -0 "$(tr -dc 0-9 < "$l")" 2>/dev/null && return 0
+         [ ! -e "$l" ] && [ -e /tmp/.X11-unix/X$1 ] && return 0; return 1; }
+for n in $(seq 90 120); do held $n || { DPY=:$n; break; }; done
 Xvfb $DPY -screen 0 1280x800x24 >/dev/null 2>&1 & XP=$!; sleep 2
 kill -0 $XP 2>/dev/null || { echo "Xvfb failed on $DPY"; exit 1; }
 BEFORE=" $(flatpak ps --columns=instance | tr '\n' ' ') "
