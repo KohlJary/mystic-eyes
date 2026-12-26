@@ -23,7 +23,19 @@ profiles took Alex from 24% to 47% of rounds, Hugo flat (15% to 17%). tools/audi
 that the brain's outputs never depend on the last 15 frames (and catches simulated cheats); receipt 2026-12-25-delay-audit.
 The public page has the roster, the audit and the comparison section (sourced).
 
+**Later Christmas:** the overlay (what the bot is picking, and its read on you) is live in `3s-spar`. Every decision
+is logged with its reason, odds and the read; `tools/playbyplay.py` writes a session as a play-by-play (full, or
+`--summary`) with a log-line link on every claim (receipt 2026-12-25-playbyplay-demo). Bet #251 (the switcher dummy,
+which changes habits when punished) was falsified on coverage: the read follows a switch in a median 6 exchanges, but
+only 64% of switches-to-mash flipped before the dummy switched again (needed 75%); read on still won 17/32 vs 12/32.
+Sizzle-reel pipeline: `scripts/record-take.sh` records offscreen on its own Xvfb; `tools/reel.py` cuts a narrated reel
+(Piper voice in ~/.cache/mystic-eyes/tts) from the log, frame-synced. First cut sent to Kohl; it stays out of the repo
+(game footage). Outreach to Woolie / Boon is Kohl's to send.
+
 **Open:**
+- Read-driven Dragon Punches into the masher got hit 4 of 5 times in real time even at attack 67%: check DP timing
+  against jab mashing (likely the DP comes out after the masher's next jab is already active).
+- An Xvfb on :78 (pid 448774) predates my work and isn't mine; my recorder now picks a free display.
 - Next: corner/midscreen in the read's situation key (sensei's first drill; PLAN.md "Sensei's grade is the rival's read").
 - Hugo needs more than a profile; Remy's charge fireball and Chun-Li's half-circle weren't caught by the generic inputs.
 - The read's after-block situation still files blockstun pushback as "backed off". The read hasn't met a person yet.
