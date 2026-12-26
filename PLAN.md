@@ -438,3 +438,10 @@ matchup, people in general. Tested now by leave-one-out over the arcade (the six
 build the pool from all but one, play the held-out one cold vs warm-from-the-pool, for each; the game's CPU is a
 held-out opponent nobody here wrote. Caveat for the bet: synthetic players share a designer, so they may pool better
 than people will. The real test is many consenting people; only aggregate scores leave a profile, never a person's log.
+
+## Style, measured (Kohl, 2026-12-26; after the core reasoning)
+Three things: the player's style (a game-neutral vector from the logs: aggression, patience, risk, preferred range,
+air use, throw/strike mix, adaptation speed), feeding sensei and the population prior; the bot's style (the regulars'
+authored styles, already recognisable: a blind classifier names them 98%, bet #259); and whether adapting washes the
+bot's style out (a rival should adapt and still feel like the same person: test it with the classifier on the
+reasoner's play).
