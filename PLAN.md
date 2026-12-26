@@ -430,3 +430,11 @@ weights, qwen3 8B plans are sensible; next for the small model is multiple choic
 - Tekken as the ultimate stress test: 100+ moves per character, 3D (sidesteps and tracking add a direction to every
   situation), and deep matchup knowledge. Offline only, older entries on emulators with savestates (Tekken Tag,
   Tekken 5 on PS2); never near current Tekken's online anti-cheat.
+
+## The population prior: a general game plan from many players (Kohl, 2026-12-26)
+Between "knows nothing" and "knows you": every consenting player's measured counter table, faded and pooled, is the
+starting point for anyone new; their own profile takes over as it fills in. Layers: per player, per character
+matchup, people in general. Tested now by leave-one-out over the arcade (the six regulars and the habit dummies):
+build the pool from all but one, play the held-out one cold vs warm-from-the-pool, for each; the game's CPU is a
+held-out opponent nobody here wrote. Caveat for the bet: synthetic players share a designer, so they may pool better
+than people will. The real test is many consenting people; only aggregate scores leave a profile, never a person's log.
