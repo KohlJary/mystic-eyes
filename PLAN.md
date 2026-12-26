@@ -256,3 +256,10 @@ player. Execution becomes physical (servo travel, gate, real drops), latency bec
 actuator delay adds to the 15 frames), and the eyes can go fully physical too (a camera on the screen instead of
 memory reads: the perception boundary is the lens). Same architecture: hands emit intents; a stick driver replaces
 joypad.set.
+
+## MVP first (Kohl, 2026-12-25)
+Stock CPU: useful later as a free opponent for reinforcement learning (arcade-mode start); no dissection now.
+MVP = the get-up-and-go loop: (1) scripts/mystic -> 3S -> spar, read on [built]; (2) in-game readout: ghost at the
+delay, live tally, reason for each choice, in the voice; (3) a set against Kohl with the read on; (4) the review:
+the inspector's session view becomes the annotated timeline. Sensei drills, the arcade, learn-a-game, adapters and
+the robot wait until these four work end to end.
