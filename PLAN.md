@@ -233,3 +233,7 @@ this is how they do it, cause they're kinda just like that bro."
 - Voice: plain, literal, frame-nerdy, owns its quirks, never pretends. It's the honest description of the design
   (delayed eyes, tallies, logged reasons) spoken as a person who is just like that. Same voice on the consent page,
   the overlay and the review. Also the demo for a studio: running footage plus rerunnable tests, not slides.
+Correction (Kohl): "room" was "ROM". Pop in your ROM and it learns the game in front of you, narrating each step of
+"learn <game>" in the voice above (menus found and saved, memory values found by experiment, move list read, each
+move measured and checked); the game pack it writes is the receipt, and the next person with that ROM skips to
+playing. ROMs are always the player's own; packs never contain game files.
