@@ -11,9 +11,12 @@ local H = { level = 0.6, current = nil, adaptive = false, last_choice = nil,
             read_jumps = true, read_situations = true }   -- which parts of the read are used (for ablations)
 
 local rng = 2463534242
-local function rand(n)                       -- xorshift-ish LCG, no os/math.random needed
+-- LCG, no os/math.random needed. The HIGH bits: an LCG's low bits are correlated from one roll to the next
+-- (`rng % n` made a pick right after a chance() check come out 0.3% where 37.5% was meant: bet 257, Mona).
+local function rand(n)
   rng = (rng * 1103515245 + 12345) % 2147483648
-  return rng % n
+  local x = rng / 2147483648 * n
+  return (n == math.floor(n)) and math.floor(x) or x
 end
 local function chance(p) return rand(1000) < p * 1000 end
 function H.seed(n) rng = n % 2147483648 end   -- each regular rolls its own dice
