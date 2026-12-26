@@ -22,6 +22,7 @@ import pygame  # noqa: E402
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import mystic as M  # noqa: E402
+import guide as G  # noqa: E402
 
 INK, DIM, RED, BG, PANEL = (239, 234, 224), (154, 160, 184), (255, 68, 51), (14, 19, 40), (20, 26, 54)
 W, H = 1280, 720
@@ -136,7 +137,7 @@ class UI:
             sys.exit(0)
         return ev
 
-    def menu(self, title, items, start=0, side=None):
+    def menu(self, title, items, start=0, side=None, panel=None):
         """items: list of (key, label, note). Returns a key, or None for back. side(key) may return an image path."""
         i = min(start, len(items) - 1)
         top = 0
@@ -163,6 +164,8 @@ class UI:
             note = items[i][2]
             if note:
                 self.wrap(note, self.small, INK, 840, 160, W - 880)
+            if panel:
+                panel(items[i][0], pygame.time.get_ticks() / 1000)
             img = side(items[i][0]) if side else None
             if img and os.path.exists(img):
                 try:
@@ -370,6 +373,13 @@ class UI:
             pygame.display.flip()
             self.clock.tick(60)
 
+    def manifesto(self):
+        """the home screen's few lines: what this is"""
+        y = 430
+        pygame.draw.line(self.screen, PANEL, (840, y - 16), (W - 40, y - 16), 2)
+        for line in G.MANIFESTO:
+            y = self.wrap(line, self.small, DIM, 840, y, W - 880) + 8
+
     def confirm(self, title, body):
         """a yes/no screen. Returns True for yes."""
         return self.menu(title, [("yes", "Yes", body), ("no", "No", body)]) == "yes"
@@ -395,9 +405,11 @@ def run():
                   "what the bot learned and how it worked them into its choices, across your sets."),
                  ("buttons", "Buttons", f"Confirm is button {st.get('pad_ok', 0) + 1} on your stick or pad; every other "
                   "button goes back. Pick which button confirms."),
+                 ("guide", "How it works", "What's different here: the eyes, the read, measured counters, the lab, "
+                  "remembering you, and the open questions. With diagrams."),
                  ("data", "Your data", "What the bot has learned about each player, and the full inspector. Delete a profile here too."),
                  ("quit", "Quit", "")]
-        c = ui.menu("Mystic Eyes", items, start=i)
+        c = ui.menu("Mystic Eyes", items, start=i, panel=lambda key, t: ui.manifesto())
         if c is None:
             continue                 # back on the main menu does nothing: only Quit quits
         i = next((n for n, it in enumerate(items) if it[0] == c), 0)
@@ -416,6 +428,8 @@ def run():
                 M.save_settings(st)
         elif c == "data":
             data_menu(ui)
+        elif c == "guide":
+            guide_menu(ui)
         elif c == "lastset":
             show_last_set(ui)
         elif c == "buttons":
@@ -551,6 +565,36 @@ def profile_lines(pid, prof):
             out.append(f"Against you {NAMES.get(kind, kind)}: {best[0]} works best ({best[1]:+.2f}), "
                        f"{worst[0]} worst ({worst[1]:+.2f}).")
     return out
+
+
+def guide_menu(ui):
+    """How it works: the entries, each with its text and an animated diagram"""
+    items = [(e[0], e[1], e[2]) for e in G.ENTRIES]
+    i = 0
+    while True:
+        c = ui.menu("How it works", items, start=i, panel=lambda key, t: None)
+        if c is None:
+            return
+        i = next(n for n, it in enumerate(items) if it[0] == c)
+        guide_page(ui, G.ENTRIES[i])
+
+
+def guide_page(ui, entry):
+    key, title, line, paras, kind = entry
+    t0 = pygame.time.get_ticks()
+    while True:
+        for e in ui.inputs():
+            if e in ("ok", "back"):
+                return
+        ui.frame(title, "any button: back")
+        y = ui.wrap(line, ui.mid, INK, 52, 140, 640) + 18
+        for p in paras:
+            y = ui.wrap(p, ui.small, INK, 52, y, 640) + 14
+        if kind:
+            pygame.draw.rect(ui.screen, PANEL, (740, 140, W - 780, 300), border_radius=10)
+            G.draw(pygame, ui.screen, kind, (770, 170, W - 840, 240), (pygame.time.get_ticks() - t0) / 1000, ui.small)
+        pygame.display.flip()
+        ui.clock.tick(60)
 
 
 def data_menu(ui):
