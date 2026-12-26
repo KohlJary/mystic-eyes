@@ -460,6 +460,16 @@ from boot to a match needs no per-game code (being tested). Contributions never 
 - **Bot competition formats.** §9 welcomes sanctioned human-vs-AI and AI-vs-AI formats and sets the entry bar
   (level-3 conformance at a declared reaction time and precision). Who sanctions them, how entrants are verified on
   the day, and what's at stake are open.
+- **Remembering opponents, and what counts as personal data.** Players remember each other's habits without asking,
+  and a fading local memory of how a handle plays ("mashes on wakeup") doesn't feel like personal data. But tied to
+  a persistent account it arguably is: the GDPR covers anything about a person identifiable by an online identifier,
+  pseudonymous data included, and behaviour linked to a handle is close to its definition of profiling. The reference
+  implementation is a household system today (one player, their own machine), which the GDPR's household exemption
+  plausibly covers; that exemption narrows fast once memories are shared, published, pooled across players or kept
+  by a game company. Open: whether a memory of an opponent's habits needs their yes when it stays on one player's
+  machine; what a game that pools memories server-side (a population prior, §6.4) owes the players in it; how other
+  jurisdictions treat it. §9.5 stays as written until this is settled, and an integration that pools or ships
+  memories should get its own legal review. The community's view is being asked for (README, "An open question").
 - **Language model hooks.** The option-list rewriter and the mouth sit above this interface. Whether their inputs
   (the profile, the match so far) need a standard shape is open.
 
