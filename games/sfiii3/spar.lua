@@ -20,9 +20,9 @@ end
 local DIR = script_dir()
 
 local SELFTEST = os.getenv("MYSTIC_SPAR_SELFTEST") == "1"
-if not SELFTEST then dofile(DIR .. "watcher.lua") end   -- Kohl's play is logged; a self-test's isn't
-local perception = dofile(DIR .. "hands\\perception.lua")
 local function env(k) local v = os.getenv(k); if v == "" then return nil end; return v end
+if not SELFTEST or env("MYSTIC_SPAR_WATCH") then dofile(DIR .. "watcher.lua") end   -- a person's play is logged; a self-test's only on request (demos)
+local perception = dofile(DIR .. "hands\\perception.lua")
 local brain = perception.load_hands(env("MYSTIC_SPAR_BRAIN") or (DIR .. "hands\\spar_ken.lua"))
 
 -- self-test option: replay P1's directions and buttons from a watcher log (blind to what P2 does)
@@ -90,6 +90,29 @@ local function event(frame, what)
     frame, what, REACTION, brain.level, tostring(SELFTEST))); log:flush() end
 end
 local last_event = ""
+
+-- One line per decision: what it picked, why, the odds it rolled, and the read it had at that moment.
+-- The play-by-play (tools/playbyplay.py) is written from these lines plus the watcher log.
+local last_decisions = nil
+local function q(s) return '"' .. tostring(s):gsub('[%c"\\]', '') .. '"' end
+local function log_decision(frame, seen)
+  last_decisions = brain.decisions
+  if not log then return end
+  local opts = {}
+  for _, e in ipairs(brain.options or {}) do opts[#opts + 1] = string.format('[%s,%.2f]', q(e[1]), e[2]) end
+  local function tl(t, order)
+    local parts = {}
+    for _, k in ipairs(order) do parts[#parts + 1] = string.format('%s:%.2f', q(k), (t or {})[k] or 0) end
+    return "{" .. table.concat(parts, ",") .. "}"
+  end
+  local r = brain.reads or {}
+  log:write(string.format('{"t":%d,"decision":{"seen_frame":%d,"routine":%s,"why":%s,"options":[%s],"read_on":%s,' ..
+    '"after_block":%s,"wakeup":%s,"jump_rate":%.2f,"distance":%d}}\n', frame, seen.frame, q(brain.current), q(brain.why),
+    table.concat(opts, ","), tostring(brain.adaptive == true),
+    tl(r.after_block, { "attack", "jump", "nothing", "back" }), tl(r.wakeup, { "attack", "jump", "nothing" }),
+    brain.jump_rate and brain.jump_rate() or 0, seen.distance))
+  log:flush()
+end
 event(0, "p2_chara_" .. KEN .. "_profile_" .. PROFILE_STATUS)
 
 local function keep_score(frame)
@@ -236,6 +259,7 @@ local function before()
     brain.last_choice = nil
     local ok, intent = pcall(brain.step, seen)
     if brain.last_choice then event(frame, "choice_" .. brain.last_choice .. "_read_" .. arm()) end
+    if ok and brain.decisions ~= last_decisions then log_decision(frame, seen) end
     if not ok then print("spar brain error: " .. tostring(intent)); event(frame, "brain_error"); intent = {} end
     intent = intent or {}
     local right = seen.me.facing == 1

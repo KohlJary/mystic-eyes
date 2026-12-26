@@ -1,0 +1,126 @@
+"""Write a sparring session out as a play-by-play, every line with links to the log lines that back it.
+
+usage: python tools/playbyplay.py <spar-log.jsonl> [<watcher-log.jsonl>] [--all] > playbyplay.md
+Key moments only, by default: read-driven choices (after a blocked string, on wakeup), anti-airs, hits taken and
+landed, and the read itself whenever it shifts. --all includes every decision. Links are relative paths with line
+anchors (file.jsonl#L123), so they work when the logs sit next to the output, as they do in a receipt.
+"""
+import json
+import pathlib
+import sys
+
+NAME = {"crmk": "cr.MK", "crmk_fb": "cr.MK into fireball", "stmk": "st.MK", "crmp": "cr.MP", "clmp": "close MP",
+        "sweep": "sweep", "chain_low": "a low chain", "throw": "a throw", "shoryu": "a Dragon Punch",
+        "bait_dp": "a DP bait", "crhp": "cr.HP anti-air", "guard": "guard", "block_low": "block low",
+        "block_high": "block high", "walk_in": "walk in", "walk_out": "back off", "dash_in": "dash in",
+        "hadoken": "a fireball", "jump_in": "jump in", "neutral_jmk": "neutral jump MK", "wait": "wait"}
+
+
+def nm(k):
+    return NAME.get(k, k)
+
+
+def load(path):
+    rows = []
+    for i, line in enumerate(open(path, errors="replace"), 1):
+        try:
+            rows.append((i, json.loads(line)))
+        except Exception:
+            pass
+    return rows
+
+
+def top_read(t):
+    tot = sum(t.values())
+    if tot < 2:
+        return None
+    k, v = max(t.items(), key=lambda kv: kv[1])
+    return k, round(100 * v / tot)
+
+
+def odds(d):
+    opts = d.get("options") or []
+    tot = sum(w for _, w in opts)
+    for k, w in opts:
+        if k == d["routine"] and tot:
+            return round(100 * w / tot)
+    return None
+
+
+def p1_action(watch, t):
+    """What P1 visibly did around frame t, from the watcher (by frame), or None."""
+    if not watch:
+        return None
+    r = watch.get(t)
+    if not r:
+        return None
+    p1 = r[1]["p1"]
+    if p1.get("y", 0) > 0:
+        return "were in the air"
+    if p1.get("atk"):
+        return "were attacking"
+    if p1.get("posture") == 0x26:
+        return "were down"
+    return None
+
+
+def main(argv):
+    show_all = "--all" in argv
+    args = [a for a in argv if a != "--all"]
+    spar = pathlib.Path(args[0])
+    wpath = pathlib.Path(args[1]) if len(args) > 1 else None
+    rows = load(spar)
+    watch = {r["t"]: (i, r) for i, r in load(wpath) if "t" in r} if wpath else None
+    out = [f"# Play-by-play: {spar.name}", "",
+           "Each line: what the bot saw (15 frames after it happened), what it chose, the odds it rolled, why, and how "
+           "it went. Links point at the log lines that back each claim.", ""]
+    last_read = {}
+    for i, r in rows:
+        t = r.get("t")
+        if "event" in r:
+            e = r["event"]
+            link = f"[log L{i}]({spar.name}#L{i})"
+            if e.startswith("round_start"):
+                arm = "on" if "read_on" in e else "off"
+                out += ["", f"## Round {e.split('_')[2]} (read {arm})", ""]
+            elif e.startswith("round_end"):
+                res = "won" if "_bot_won" in e else ("lost" if "_bot_lost" in e else "drew")
+                out.append(f"- **f{t}** round over: the bot {res}. {link}")
+            elif e == "p2_antiair":
+                out.append(f"- **f{t}** anti-aired your jump. {link}")
+            elif e == "p2_hit":
+                out.append(f"- **f{t}** landed a hit on you. {link}")
+            elif e == "p1_hit":
+                out.append(f"- **f{t}** you hit it. {link}")
+            continue
+        d = r.get("decision")
+        if not d:
+            continue
+        key = d["why"].startswith(("your string ended", "you're getting up", "you jumped"))
+        if not (key or show_all):
+            continue
+        link = f"[decision L{i}]({spar.name}#L{i})"
+        sf = d["seen_frame"]
+        wl = ""
+        if watch and wpath and sf in watch:
+            wi = watch[sf][0]
+            wl = f" · [watcher L{wi}]({wpath.name}#L{wi})"
+        did = p1_action(watch, sf)
+        o = odds(d)
+        line = f"- **f{t}** {d['why']}: chose {nm(d['routine'])}" + (f" ({o}% odds)" if o is not None else "")
+        if did:
+            line += f". At f{sf}, the frame it saw, you {did}"
+        out.append(line + f". {link}{wl}")
+        # the read, whenever its top answer changes
+        if d.get("read_on"):
+            for kind, label in (("after_block", "after your blocked strings"), ("wakeup", "when you get up")):
+                tr = top_read(d.get(kind) or {})
+                if tr and tr != last_read.get(kind) and (not last_read.get(kind) or tr[0] != last_read[kind][0]):
+                    verb = {"attack": "attack", "jump": "jump", "nothing": "do nothing", "back": "back off"}.get(tr[0], tr[0])
+                    out.append(f"  - read update: {label} you tend to **{verb}** ({tr[1]}% of the tally).")
+                    last_read[kind] = tr
+    print("\n".join(out))
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])
