@@ -14,7 +14,7 @@ DISPLAY=$DPY MYSTIC_RUN_TAG=$TAG MYSTIC_WINE_SLOT=${MYSTIC_WINE_SLOT:-${DPY#:}} 
 for ((w = 0; w < SECS; w += 2)); do
   sleep 2
   kill -0 $SP 2>/dev/null || break
-  [ -n "$MYSTIC_DONE_FILE" ] && [ "$(tail -n1 "$MYSTIC_DONE_FILE" 2>/dev/null)" = "done" ] && { sleep 3; break; }
+  [ -n "$MYSTIC_DONE_FILE" ] && [ "$(tail -n1 "$MYSTIC_DONE_FILE" 2>/dev/null | tr -d "\r")" = "done" ] && { sleep 3; break; }
 done
 import -display $DPY -window root "${MYSTIC_SHOT_DIR:-/tmp}/shot-$TAG.png" 2>/dev/null
 kill $(pstree -p $SP | grep -o "fcadefbneo.exe([0-9]*)" | tr -dc 0-9) 2>/dev/null

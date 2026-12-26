@@ -70,7 +70,7 @@ def run(bots, opps, jobs=3):
             env = {"MYSTIC_SPAR_THEN_LAB": "1", "MYSTIC_P1_CHARA": str(b), "MYSTIC_SPAR_P2": str(o),
                    "MYSTIC_SPAR_SELFTEST": "1", "MYSTIC_SPAR_ROUNDS": "1", "MYSTIC_TURBO": "1",
                    "MYSTIC_LAB_PUNISH": ";".join(xs), "MYSTIC_LAB_PUNISHERS": ";".join(punishers(b)),
-                   "MYSTIC_DONE_FILE": str(WATCH / f"lab-progress{tag}.txt")}
+                   "MYSTIC_DONE_FILE": str(WATCH / f"lab-progress-{tag}.txt")}   # the lab adds the dash
             import os
             p = subprocess.Popen(["bash", str(REPO / "scripts" / "headless.sh"), "900", tag], cwd=REPO,
                                  env={**os.environ, **env}, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
