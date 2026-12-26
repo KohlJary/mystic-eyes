@@ -654,6 +654,7 @@ def data_menu(ui):
         if a == "forget" and ui.confirm(f"Delete {c}?", "The bot forgets everything it learned about this player."):
             (M.PLAYERS / f"{c}.lua").unlink(missing_ok=True)
             (M.PLAYERS / f"{c}.reasoner.json").unlink(missing_ok=True)   # and the reasoner's memory of them
+            (M.PLAYERS / f"{c}.reasoner-history.json").unlink(missing_ok=True)
 
 
 def who_menu(ui):

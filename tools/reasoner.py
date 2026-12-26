@@ -419,6 +419,15 @@ def save_memory(pid, mem, state, plans, notebook):
     tmp = p.with_suffix(".tmp")
     tmp.write_text(json.dumps(out, indent=1))
     tmp.replace(p)
+    # the whole notebook, set by set (the memory keeps only the last 8 lines): what it thought of them, when.
+    # Local like the rest, deleted with the profile; it's what tools/story.py tells the story from.
+    h = p.with_name(p.name.replace(".reasoner.json", ".reasoner-history.json"))
+    try:
+        hist = json.loads(h.read_text()) if h.exists() else {}
+    except ValueError:
+        hist = {}
+    hist[str(out["sets"])] = {"saved": time.strftime("%Y-%m-%d %H:%M:%S"), "notebook": notebook}
+    h.write_text(json.dumps(hist, indent=1))
 
 
 def memory_lines(mem):

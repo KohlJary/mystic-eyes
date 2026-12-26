@@ -171,6 +171,7 @@ def forget(pid):
     mem = PLAYERS / f"{pid}.reasoner.json"            # the reasoner's memory of them goes with the profile
     if mem.exists():
         mem.unlink()
+    (PLAYERS / f"{pid}.reasoner-history.json").unlink(missing_ok=True)
     if p.exists():
         p.unlink()
         print(f"forgot {pid}: profile deleted")
