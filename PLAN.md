@@ -511,3 +511,16 @@ knowledge/. Agreement so far (Ken): every combo window identical frame for frame
    stepping up when the next one adds enough damage, and can measure the player's own timing in each window.
 6. Other games: anything Fightcade runs on FBNeo is a fingerprint, a RAM offset and a menu route away. MBAACC is a
    native PC game, so it stays on the slow lab.
+
+## Ready to share when (Kohl, 2026-12-26)
+"if we have the whole game scanning thing implemented in the launcher, and we've seen it work on a game end to end,
+maybe like vampire saviors, and we see the results on the in game play stuff look dece, we're ready to share. Oh also
+test the DL works on windows and all. So people can check it out on other games and stuff."
+1. Scanning in the launcher: pick a game, and the fast lab finds its RAM, its fingerprint, its menu route, its moves,
+   frame data and combos, then the engine verifies; progress on screen, results in the game pack.
+2. End to end on a second game: Vampire Savior (CPS2 on FBNeo; Kohl's own romsets, local use only).
+3. The bot plays it decently on what the scan found (measured, not eyeballed: rounds against the regulars).
+4. A clean download works on Windows: Fightcade's Windows build (no Wine, no Flatpak), the libretro core as a .dll,
+   the ROM search through VirtualQuery instead of /proc/self/maps, paths with backslashes. Needs a Windows machine
+   or VM to test on: Kohl's call which.
+Sharing itself (where, when, footage) stays Kohl's.
