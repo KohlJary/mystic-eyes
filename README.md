@@ -240,6 +240,16 @@ friends: remember me *nobody*, *friends*, *anyone*, or *ask me each time*.
 
 *(She only studies people who sit down at her and say yes. The guy across the room's wakeup is safe. From her. Not from you.)*
 
+## Licence
+
+The code is [MIT](LICENSE): use it, ship it, sell games with it, just keep the notice. The integration spec and the
+adapter contract are public domain ([CC0](https://creativecommons.org/publicdomain/zero/1.0/)), so anyone can build
+to them without asking, and so is everything in [knowledge/](knowledge/LICENSE.md): the measured frame data and move
+tables. The games, their art and their names belong to their owners; nothing here covers those, and no ROMs,
+savestates or game art are in this repo.
+
+I am not a lawyer. I just want everyone to have good fight mans. If you have to ask, just ask.
+
 ## Standing on
 
 GGPO and rollback (Tony Cannon). CCCaster (madscientist). Gyroscope's 2017 Street Fighter II agent on BizHawk, which found frame data by accident. Sirlin's *Playing to Win*. Every person who ever wrote a frame data wiki at 3am.

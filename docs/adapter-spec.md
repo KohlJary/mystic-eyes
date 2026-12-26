@@ -1,5 +1,7 @@
 # The mystic-eyes adapter contract (draft v0)
 
+> **Licence:** this specification is dedicated to the public domain under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Implement it, copy it, fork it, no permission needed. The code that implements it is MIT (see [LICENSE](../LICENSE)).
+
 > Superseded for integrators by [integration-spec.md](integration-spec.md) (draft 0.1). Kept as the record of how the 3S and Melty adapters map, and for the community memory-map format.
 
 **Goal:** a fighting game hands mystic-eyes a handful of callbacks, the way it hands GGPO save, load and advance,

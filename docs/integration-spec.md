@@ -1,5 +1,7 @@
 # Mystic Eyes integration specification
 
+> **Licence:** this specification is dedicated to the public domain under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Implement it, copy it, fork it, no permission needed. The code that implements it is MIT (see [LICENSE](../LICENSE)).
+
 **Draft 0.2. For fighting-game developers who want to build it in, and for people writing adapters for games
 that already shipped.**
 
