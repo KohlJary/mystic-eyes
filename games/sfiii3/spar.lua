@@ -45,7 +45,9 @@ brain.adaptive = os.getenv("MYSTIC_SPAR_READ") == "1"
 local PARTS = env("MYSTIC_SPAR_READ_PARTS")          -- "jumps" or "situations": use only that part of the read
 if PARTS == "jumps" then brain.read_situations = false elseif PARTS == "situations" then brain.read_jumps = false end
 local DUMMY_NAME = SELFTEST and env("MYSTIC_SPAR_DUMMY")
-local dummy = DUMMY_NAME and dofile(DIR .. "dummies.lua").new(DUMMY_NAME) or nil
+local DUMMIES = DUMMY_NAME and dofile(DIR .. "dummies.lua") or nil
+local dummy = DUMMIES and DUMMIES.new(DUMMY_NAME) or nil
+local last_switches = 0
 if SELFTEST and os.getenv("MYSTIC_TURBO") == "1" then emu.speedmode("turbo") end
 PROFILE_STATUS = "ken"
 local KEN = tonumber(os.getenv("MYSTIC_SPAR_P2") or "") or 11   -- P2's character (the name stuck from Ken-only days)
@@ -278,7 +280,12 @@ local function before()
     if dir <= 3 then inp["P1 Down"] = true end
     local names = { "Weak Punch", "Medium Punch", "Strong Punch", "Weak Kick", "Medium Kick", "Strong Kick" }
     for i, n in ipairs(names) do if math.floor(btn / 2 ^ (i - 1)) % 2 == 1 then inp["P1 " .. n] = true end end
-  elseif dummy then dummy(inp)
+  elseif dummy then
+    dummy(inp)
+    if DUMMIES.switches ~= last_switches then        -- the switcher changed habits: mark it for the analysis
+      last_switches = DUMMIES.switches
+      event(frame, "dummy_switch_" .. last_switches .. "_to_" .. tostring(DUMMIES.phase))
+    end
   elseif SELFTEST then scrub(inp) end
   joypad.set(inp)
 end
