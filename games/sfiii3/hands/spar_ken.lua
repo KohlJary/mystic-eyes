@@ -197,6 +197,26 @@ local function lead_of(r)                 -- frames of lead-in before the routin
 end
 local pending_punish = nil
 
+-- ---- spacing (lab reach and duration for every move): where their poke ends, and whether a whiff leaves time ----
+H.spacing_on = true
+local BODY = 25                           -- reach is measured from the attacker's x; the target's front is ~this further
+local their_reach_c = {}
+local function their_reach(chara)         -- their longest fast ground poke (startup <= 9)
+  if their_reach_c[chara] == nil then
+    local r = 0
+    for _, m in pairs((H.move_names or {})[chara] or {}) do
+      if (m.kind == "normal" or m.kind == "command") and m.startup and m.startup <= 9 and m.reach and m.reach > r then r = m.reach end
+    end
+    their_reach_c[chara] = r > 0 and r or false
+  end
+  return their_reach_c[chara] or nil
+end
+local function mine(which)                -- my poke/sweep: { startup, reach } from the profile (Ken: his own lab numbers)
+  local p = H.profile and H.profile[which]
+  if p and p.reach then return p end
+  return which == "sweep" and { startup = 6, reach = 115 } or { startup = 7, reach = 110 }
+end
+
 local threw_at = -999      -- seen frame when I last started a throw (my own body: I know I threw)
 local function start(name, why, punish)
   if name == "throw" then threw_at = H.seen_frame or -999 end
@@ -286,7 +306,7 @@ H.reads = reads
 reads.moves = { after_block = {}, wakeup = {}, neutral = {}, air = {} }
 local MOVE_DECAY = 0.9
 local move_names = {}                    -- [chara][anim] = { move, kind, startup, adv_block, reach }
-function H.set_move_names(t) move_names = t or {} end
+function H.set_move_names(t) move_names = t or {}; H.move_names = move_names end
 function H.name_move(chara, anim)
   local m = move_names[chara] and move_names[chara][anim]
   return m and m.move or "?", m
@@ -787,8 +807,23 @@ function H.step(seen)
   -- they're down: close in for their wakeup
   if them.down and d > 80 then start("walk_in", "you're down. walking in for your wakeup"); return advance() end
 
-  -- whiff punish: they're mid-attack and out of reach of their own button, I'm in sweep range
-  if them.attacking and d > 110 * S and d < 175 * S and chance(0.15 + 0.35 * L) then
+  -- whiff punish, measured: their named move can't reach me from here, and what's left of it gives me time
+  if H.spacing_on and them.attacking and H.last_move and not them.airborne then
+    local _, wm = H.name_move(them.chara, them.anim)
+    if wm and wm.reach and wm.total and (wm.kind == "normal" or wm.kind == "command") and d > wm.reach + BODY then
+      local left = wm.total - (seen.frame - H.last_move.frame + H.REACTION)
+      local limb = wm.reach * 0.6         -- their limb is out and hittable while the move lasts
+      local sw, pk = mine("sweep"), mine("poke")
+      local opt = (left > (sw.startup or 6) + 1 and d - limb <= sw.reach + BODY) and "sweep"
+               or (left > (pk.startup or 7) + 1 and d - limb <= pk.reach + BODY) and "crmk" or nil
+      if opt and chance(0.35 + 0.5 * L) then
+        start(opt, string.format("you whiffed %s (%d frames left). punishing it", wm.move, left), true)
+        return advance()
+      end
+    end
+  end
+  -- whiff punish, rough (no spacing data): they're mid-attack and out of reach of their own button
+  if not H.spacing_on and them.attacking and d > 110 * S and d < 175 * S and chance(0.15 + 0.35 * L) then
     start(chance(0.5) and "crmk" or "sweep", "you whiffed in my range. punish", true)
     return advance()
   end
@@ -811,6 +846,23 @@ function H.step(seen)
     if d >= P - 30 * S then backing_x = nil end
   end
 
+  -- spacing: inside the reach of their best fast poke, step out; just outside it, wait for the whiff
+  local tr = H.spacing_on and not them.down and their_reach(them.chara)
+  if tr and d > 80 * S and chance(0.7) then
+    local pk = mine("poke")
+    local can_poke = d <= pk.reach + BODY
+    if d < tr + BODY + 5 then
+      H.situation = "footsies"
+      start(pick({ { "walk_out", 4 }, { "guard", 3 }, { "crmk", can_poke and 2 or 0 } }),
+            string.format("inside your poke's reach (%d). stepping out", tr))
+      return advance()
+    elseif d < tr + BODY + 35 then
+      H.situation = "footsies"
+      start(pick({ { "guard", 4 }, { "wait", 2 }, { "walk_in", 1 }, { "crmk", (can_poke and pk.reach > tr) and 2.5 or 0 } }),
+            string.format("just outside your reach (%d). waiting for you to whiff", tr))
+      return advance()
+    end
+  end
   H.situation = d > 230 * S and "far" or d > 165 * S and "mid" or d > 105 * S and "footsies" or "close"
   if d > 230 * S then
     start(pick({ { "walk_in", 6 }, { "dash_in", 2 }, { "hadoken", 3 }, { "jump_in", 0 }, { "guard", 0 } }),

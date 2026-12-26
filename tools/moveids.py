@@ -76,7 +76,7 @@ def build(game="sfiii3"):
                     continue                 # first name for an id wins (normals before specials)
                 table[str(a)] = {"move": name, "kind": k, "startup": mv.get("first_active"),
                                  "adv_block": mv.get("adv_block"), "adv_hit": mv.get("adv_hit"),
-                                 "reach": mv.get("reach"), "top": mv.get("top")}
+                                 "reach": mv.get("reach"), "top": mv.get("top"), "total": mv.get("total")}
         out["characters"][str(c)] = table
     p = REPO / "knowledge" / game / "moves-anim.json"
     p.write_text(json.dumps(out, indent=1, sort_keys=True) + "\n")
@@ -88,7 +88,7 @@ def build(game="sfiii3"):
         lines.append(f"  [{c}] = {{")
         for a, m in sorted(t.items(), key=lambda kv: int(kv[0])):
             lines.append(f"    [{a}] = {{ move = {lv(m['move'])}, kind = {lv(m['kind'])}, startup = {lv(m['startup'])}, "
-                         f"adv_block = {lv(m['adv_block'])}, reach = {lv(m['reach'])} }},")
+                         f"adv_block = {lv(m['adv_block'])}, reach = {lv(m['reach'])}, total = {lv(m.get('total'))} }},")
         lines.append("  },")
     lines.append("}")
     p.with_suffix(".lua").write_text("\n".join(lines) + "\n")

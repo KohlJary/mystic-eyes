@@ -47,8 +47,8 @@ local replay_i = 0
 local REACTION = tonumber(os.getenv("MYSTIC_REACTION") or "") or 15
 brain.level = tonumber(os.getenv("MYSTIC_LEVEL") or "") or 0.6
 local EXP = os.getenv("MYSTIC_SPAR_EXPERIMENT") or ""
-local EXPERIMENT = EXP == "punish" or EXP == "1" or EXP == "learn" or EXP == "combos" or EXP == "plan" or EXP == "corner" or EXP == "counters"  -- "1": read on/off by round (bet #249); "learn": read always on,
-local FACTOR = (EXP == "punish" or EXP == "learn" or EXP == "combos" or EXP == "plan" or EXP == "corner" or EXP == "counters") and EXP or "read" -- what works on/off by round (bet #252); "combos": combos on/off
+local EXPERIMENT = EXP == "spacing" or EXP == "punish" or EXP == "1" or EXP == "learn" or EXP == "combos" or EXP == "plan" or EXP == "corner" or EXP == "counters"  -- "1": read on/off by round (bet #249); "learn": read always on,
+local FACTOR = (EXP == "spacing" or EXP == "punish" or EXP == "learn" or EXP == "combos" or EXP == "plan" or EXP == "corner" or EXP == "counters") and EXP or "read" -- what works on/off by round (bet #252); "combos": combos on/off
 local ROUNDS = os.getenv("MYSTIC_SPAR_ROUNDS") == "1" or EXPERIMENT or VS_CPU or os.getenv("MYSTIC_SENSEI") == "1"
 brain.adaptive = os.getenv("MYSTIC_SPAR_READ") == "1" or EXP == "learn"
 brain.learn = os.getenv("MYSTIC_SPAR_LEARN") == "1"
@@ -58,6 +58,7 @@ if brain.sensei then brain.learn = false end
 local PARTS = env("MYSTIC_SPAR_READ_PARTS")          -- "jumps" or "situations": use only that part of the read
 brain.REACTION = REACTION
 if env("MYSTIC_SPAR_PUNISH") == "0" then brain.punish_on = false end
+if env("MYSTIC_SPAR_SPACING") == "0" then brain.spacing_on = false end
 if env("MYSTIC_SPAR_MOVE_READ") == "0" then brain.move_read = false end   -- ablation: category read only
 if PARTS == "jumps" then brain.read_situations = false elseif PARTS == "situations" then brain.read_jumps = false end
 local DUMMY_NAME = SELFTEST and env("MYSTIC_SPAR_DUMMY")
@@ -297,6 +298,7 @@ local tally = { on = { won = 0, lost = 0, draw = 0 }, off = { won = 0, lost = 0,
 local function arm()
   if FACTOR == "learn" then return brain.learn and "on" or "off" end
   if FACTOR == "punish" then return brain.punish_on and "on" or "off" end
+  if FACTOR == "spacing" then return brain.spacing_on and "on" or "off" end
   if FACTOR == "combos" then return brain.combos_on and "on" or "off" end
   if FACTOR == "corner" then return brain.corner_read and "on" or "off" end
   if FACTOR == "counters" then return brain.counters end
@@ -322,7 +324,8 @@ local function round_start(frame)
   round_no = round_no + 1
   save_replay_state(frame, round_no)
   if EXPERIMENT then
-    if FACTOR == "punish" then brain.punish_on = (round_no % 2 == 1); brain.adaptive = true; brain.learn = true
+    if FACTOR == "spacing" then brain.spacing_on = (round_no % 2 == 1); brain.adaptive = true; brain.learn = true
+    elseif FACTOR == "punish" then brain.punish_on = (round_no % 2 == 1); brain.adaptive = true; brain.learn = true
     elseif FACTOR == "learn" then brain.learn = (round_no % 2 == 1)
     elseif FACTOR == "combos" then brain.combos_on = (round_no % 2 == 1); brain.adaptive = true
     elseif FACTOR == "counters" then                -- the typed counter table vs the measured one, same read
