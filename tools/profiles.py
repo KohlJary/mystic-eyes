@@ -53,6 +53,10 @@ def build(run):
     rush = min(rushes, key=lambda k: moves[k]["first_active"], default=None)
     dp = next((k for k in ("dp+LP", "shoryu.LP") if special(k) and moves[k].get("first_active") is not None
                and moves[k]["first_active"] - 1 <= 5 and (moves[k].get("top") or 0) >= 110), None)
+    # a command grab, by effect: a special with no attack box that still took hold of P2 from the close state.
+    # The simplest input that does it wins (a half circle before a 360: no prejump to risk).
+    grab = next((k for k in ("hcb+LP", "hcf+LP", "hcb+LK", "hcf+LK", "360+LP", "360+LK")
+                 if special(k) and moves[k].get("first_active") is None and moves[k].get("contact") is not None), None)
     def as_input(k):   # Ken's lab names his specials; the brain wants inputs
         if not k:
             return k
@@ -61,7 +65,7 @@ def build(run):
                 return motion + k[len(nm):]
         return k
     dp, fireball, rush = as_input(dp), as_input(fireball), as_input(rush)
-    return {"poke": poke, "aa": aa, "sweep": sweep, "fireball": fireball, "rush": rush, "dp": dp,
+    return {"poke": poke, "aa": aa, "sweep": sweep, "fireball": fireball, "rush": rush, "dp": dp, "grab": grab,
             "scale": round((poke["reach"] if poke else KEN_POKE_REACH) / KEN_POKE_REACH, 3)}
 
 
@@ -102,7 +106,7 @@ def main(d):
         p = build(run)
         lines.append(f"  [{c}] = {lua(p)},  -- {NAMES.get(c, c)} ({name})")
         print(f"{NAMES.get(c, c):8} poke {p['poke'] and p['poke']['name']} aa {p['aa'] and p['aa']['name']} "
-              f"fireball {p['fireball']} dp {p['dp']} scale {p['scale']}")
+              f"fireball {p['fireball']} dp {p['dp']} grab {p['grab']} scale {p['scale']}")
     lines.append("}")
     OUT.write_text("\n".join(lines) + "\n")
     print("wrote", OUT)

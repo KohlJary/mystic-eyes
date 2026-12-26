@@ -22,7 +22,7 @@ SIT = {"after_block": "after the bot blocks your string", "wakeup": "when you ge
        "neutral": "in neutral", "air": "in the air"}
 RESP = {"attack": "attack", "throw": "throw", "jump": "jump", "nothing": "wait", "back": "back off"}
 OPT = {"shoryu": "shoryuken", "guard": "blocking", "throw": "throwing", "chain_low": "low pokes", "crmk": "cr.MK",
-       "bait_dp": "baiting your reversal", "walk_out": "stepping back", "clmp": "close MP", "crmp": "cr.MP"}
+       "bait_dp": "baiting your reversal", "walk_out": "stepping back", "clmp": "close MP", "crmp": "cr.MP", "grab": "command grabs"}
 ADVICE = {
     ("after_block", "attack"): "When your string gets blocked, stop and block. It's waiting for you to press.",
     ("after_block", "throw"): "Your tick throws after a blocked string got predictable. Mix in a block or a step back.",

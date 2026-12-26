@@ -40,7 +40,14 @@ DESC = {"shoryu": "invincible uppercut, very unsafe if blocked", "bait_dp": "blo
         "crmk_fb": "crouching kick into fireball", "crmp": "crouching medium punch", "clmp": "close medium punch",
         "stmk": "standing medium kick", "hadoken": "fireball", "walk_in": "walk forward",
         "walk_out": "walk back out of range", "dash_in": "dash forward", "jump_in": "jump in with a kick",
-        "neutral_jmk": "jump straight up with a kick"}
+        "neutral_jmk": "jump straight up with a kick",
+        "grab": "command grab (beats blocking, more damage than a throw)"}
+def opts(state, kind):
+    """the options it has here: the usual ones plus any the hands used that aren't (a grappler's grab)."""
+    seen = [o for k, o, _, _ in (state.outcomes if state else []) if k == kind]
+    return OPTS[kind] + [o for o in dict.fromkeys(seen) if o not in OPTS[kind] and o in DESC]
+
+
 SIT = {"after_block": "after the opponent's blocked string", "wakeup": "when the opponent gets up"}
 
 
@@ -293,7 +300,7 @@ def tactical_prompt(state, plans, notebook, live):
         if sc:
             out.append("  AI options, net exchanges won over tries (recent): "
                        + ", ".join(f"{o} {v[0]:+d}/{v[1]}" for o, v in sorted(sc.items(), key=lambda kv: -kv[1][0])))
-        out.append("  choices: " + ", ".join(f"{o} ({DESC.get(o, o)})" for o in OPTS[kind]))
+        out.append("  choices: " + ", ".join(f"{o} ({DESC.get(o, o)})" for o in opts(state, kind)))
         bad = losers(state, kind)
         if bad:
             out.append("  losing here, whatever the theory (you can't lean on these): " + ", ".join(sorted(bad)))
@@ -322,9 +329,9 @@ def call(model, host, system, prompt, schema, num_predict=200):
 
 
 def tactical(model, host, prompt, state=None):
-    lean_ok = {k: [o for o in OPTS[k] if not (state and o in losers(state, k))] for k in SCORED}
+    lean_ok = {k: [o for o in opts(state, k) if not (state and o in losers(state, k))] for k in SCORED}
     sit = {k: {"type": "object", "properties": {"lean": {"enum": lean_ok[k] + ["none"]},
-                                                 "avoid": {"enum": OPTS[k] + ["none"]}},
+                                                 "avoid": {"enum": opts(state, k) + ["none"]}},
                "required": ["lean", "avoid"]} for k in SCORED}
     # the picks first: a wordy model (qwen3:4b) can run out of tokens inside "why", and then the answer is lost
     schema = {"type": "object", "properties": {**sit, "line": {"type": "string"}, "why": {"type": "string"}},
@@ -345,7 +352,7 @@ def tactical(model, host, prompt, state=None):
     for k in SCORED:
         a = ans.get(k) or {}
         lean = a.get("lean") if a.get("lean") in lean_ok[k] else "none"
-        avoid = a.get("avoid") if a.get("avoid") in OPTS[k] and a.get("avoid") != lean else "none"
+        avoid = a.get("avoid") if a.get("avoid") in opts(state, k) and a.get("avoid") != lean else "none"
         picks[k] = {"lean": lean, "avoid": avoid}
         w = {}
         if lean != "none":
@@ -355,9 +362,29 @@ def tactical(model, host, prompt, state=None):
         if w:
             sit_w[k] = w
     line = re.sub(r"[^A-Za-z0-9 ,.'!?:%_-]", "", str(ans.get("line", ""))).strip()
-    if len(line) > 60:
-        line = line[:60].rsplit(" ", 1)[0]
-    return {"line": line or "adjusting", "picks": picks, "sit": sit_w, "why": str(ans.get("why", ""))[:200]}, raw, dt
+    # the overlay line: the model's own words only when they're words (small models echo "none" or option ids);
+    # otherwise said from its picks, which are what actually changed
+    if len(line.split()) < 3 or line.lower().startswith("none") or "_" in line:
+        line = picks_line(picks)
+    if len(line) > 80:
+        line = line[:80].rsplit(" ", 1)[0]
+    return {"line": line, "picks": picks, "sit": sit_w, "why": str(ans.get("why", ""))[:200]}, raw, dt
+
+
+SHORT = {"shoryu": "uppercut", "guard": "blocking", "throw": "throws", "chain_low": "low jabs", "walk_out": "stepping back",
+         "crmk": "cr.MK", "bait_dp": "baiting reversals", "grab": "grabs", "crmp": "cr.MP", "clmp": "close MP"}
+
+
+def picks_line(picks):
+    """e.g. 'after your string: +low jabs -blocking. your wakeup: +baiting reversals -throws'"""
+    parts = []
+    for k, label in (("after_block", "after your string"), ("wakeup", "your wakeup")):
+        p = picks.get(k) or {}
+        bits = [f"+{SHORT.get(p['lean'], p['lean'])}"] if p.get("lean", "none") != "none" else []
+        bits += [f"-{SHORT.get(p['avoid'], p['avoid'])}"] if p.get("avoid", "none") != "none" else []
+        if bits:
+            parts.append(f"{label}: " + " ".join(bits))
+    return ". ".join(parts) or "no change: the read is doing fine"
 
 
 def write_plan_v1(path, pid, plan):

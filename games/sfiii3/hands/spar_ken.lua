@@ -73,9 +73,17 @@ local function motion_routine(input, btn)
     return seq({ 1, { down = true } }, { 1, { down = true, fwd = true } }, { 1, { fwd = true, [b] = true } }, { 40, {} })
   elseif input:find("^dp") then
     return seq({ 1, { fwd = true } }, { 1, { down = true } }, { 1, { down = true, fwd = true, [b] = true } }, { 45, {} })
+  elseif input:find("^hcb") then
+    return seq({ 1, { fwd = true } }, { 1, { down = true, fwd = true } }, { 1, { down = true } },
+               { 1, { down = true, back = true } }, { 1, { back = true, [b] = true } }, { 45, {} })
+  elseif input:find("^360") then        -- ends on up + button: the grab comes out in the prejump frames
+    return seq({ 1, { fwd = true } }, { 1, { down = true, fwd = true } }, { 1, { down = true } },
+               { 1, { down = true, back = true } }, { 1, { back = true } }, { 1, { up = true, back = true } },
+               { 1, { up = true, [b] = true } }, { 50, {} })
   end
   return nil
 end
+local COUNTERS, DEFAULTS            -- defined with the read below; a profile can add a grab to them
 function H.set_profile(p)
   H.profile = p
   if not p then return end
@@ -90,6 +98,15 @@ function H.set_profile(p)
   R.shoryu = dpr or R.crhp
   local unpack_ = table.unpack or unpack   -- not inside and/or: that truncates to one value
   R.bait_dp = seq({ 10, { back = true, down = true } }, unpack_(R.shoryu))
+  -- a command grab (the lab's grab: 360 or half-circle): beats blocking, the way a throw does, from a little
+  -- farther and for more. It joins the options where the read says they hold still.
+  R.grab = p.grab and motion_routine(p.grab, p.grab:match("%+(%u%u)$") or "LP") or nil
+  if R.grab then
+    DEFAULTS.after_block.grab = 2
+    DEFAULTS.wakeup.grab = 2
+    COUNTERS.after_block.nothing = { grab = 0.6, throw = 0.2, chain_low = 0.2 }
+    COUNTERS.wakeup.nothing = { grab = 0.7, throw = 0.3 }
+  end
 end
 
 local cur, step, left = nil, 0, 0
@@ -281,7 +298,7 @@ local function jump_rate()               -- jumps per 10 s of mid-range time
 end
 function H.jump_rate() return jump_rate() end   -- for the overlay
 -- Choose from defaults, or (read on) defaults shifted toward the counter of what they tend to do.
-local COUNTERS = {
+COUNTERS = {
   -- a throw after my blocked string: shoryu's startup can't be thrown, or step out of range and let it whiff;
   -- a throw on their wakeup: don't stand next to them (step back, and the whiff is mine to punish)
   after_block = { attack = { shoryu = 1 }, throw = { shoryu = 0.6, walk_out = 0.4 }, jump = { guard = 1 },
@@ -289,7 +306,7 @@ local COUNTERS = {
   wakeup = { attack = { bait_dp = 1 }, throw = { walk_out = 0.5, bait_dp = 0.5 }, jump = { guard = 1 },
              nothing = { throw = 1 } },
 }
-local DEFAULTS = {
+DEFAULTS = {
   after_block = { guard = 4, throw = 2, chain_low = 2, shoryu = 1, walk_out = 1 },
   wakeup = { chain_low = 3, throw = 3, guard = 2, walk_out = 1 },
 }
@@ -558,8 +575,14 @@ function H.step(seen)
   -- liftoffs first: the read below needs to know whether a liftoff was a jump
   if prev and them.life < prev.them.life then their_hurt_at = seen.frame end
   if them.airborne and not (prev and prev.them.airborne) then
+    -- a hop out of a ground move (Ibuki's f.MK and f.HK, a hopping special) leaves the ground too: a jump starts
+    -- from no named move, or from one of their own air moves, never from a command normal or special
+    local _, m_now = H.name_move(them.chara, them.anim)
+    local m_before = nil
+    if prev then _, m_before = H.name_move(prev.them.chara, prev.them.anim) end
+    local hop = (m_now and m_now.kind ~= "air") or (m_before and m_before.kind ~= "air")
     liftoff = { clean = seen.frame - their_hurt_at > 30 and seen.frame - threw_at > 90 and not them.attacking
-                         and not (prev and prev.them.down), d = d }
+                         and not (prev and prev.them.down) and not hop, d = d }
   end
   if not them.airborne then liftoff = nil end
   -- the move they just started, named, tallied under the situation it answers (before the watch closes)

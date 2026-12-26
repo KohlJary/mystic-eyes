@@ -241,6 +241,12 @@ end
 local function cmd(dir, b) return { pre = { { [dir] = true } }, press = { [dir] = true, btn = b } } end
 local function qcf(b) return { pre = { { down = true }, { down = true, fwd = true } }, press = { fwd = true, btn = b } } end
 local function qcb(b) return { pre = { { down = true }, { down = true, back = true } }, press = { back = true, btn = b } } end
+local function hcb(b) return { pre = { { fwd = true }, { down = true, fwd = true }, { down = true }, { down = true, back = true } },
+                                press = { back = true, btn = b } } end
+local function hcf(b) return { pre = { { back = true }, { down = true, back = true }, { down = true }, { down = true, fwd = true } },
+                                press = { fwd = true, btn = b } } end
+local function spd(b) return { pre = { { fwd = true }, { down = true, fwd = true }, { down = true }, { down = true, back = true },
+                                       { back = true }, { up = true, back = true } }, press = { up = true, btn = b } } end
 local function dp(b) return { pre = { { fwd = true }, { down = true }, { down = true, fwd = true } }, press = { down = true, fwd = true, btn = b } } end
 local EXTRA = {
   { "b.MK", cmd("back", "MK") }, { "f.MK", cmd("fwd", "MK") }, { "f.HK", cmd("fwd", "HK") },
@@ -264,6 +270,9 @@ local GENERIC = {
   { "dp+LP", dp("LP") }, { "dp+LK", dp("LK") },
   { "charge b,f+LP", charge("back", "fwd", "LP") }, { "charge b,f+LK", charge("back", "fwd", "LK") },
   { "charge d,u+LK", charge("down", "up", "LK") }, { "charge d,u+LP", charge("down", "up", "LP") },
+  -- grapplers: half circles and 360s (the 360 ends on up + button: the special comes out in the prejump frames)
+  { "hcb+LP", hcb("LP") }, { "hcb+LK", hcb("LK") }, { "hcf+LP", hcf("LP") }, { "hcf+LK", hcf("LK") },
+  { "360+LP", spd("LP") }, { "360+LK", spd("LK") },
 }
 for _, e in ipairs(chara == 11 and EXTRA or GENERIC) do ITEMS[#ITEMS + 1] = { name = e[1], btn = e[2] } end
 -- MYSTIC_LAB_KIT=1: the rest of a character's kit, for the eyes' move table (tools/moveids.py): command normals
