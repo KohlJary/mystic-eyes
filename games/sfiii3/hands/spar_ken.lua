@@ -705,7 +705,7 @@ function H.step(seen)
       local r = routine_for(pt.y)
       if r then
         pending_punish = { at = seen.frame + pt.k - 1 - lead_of(r) - H.REACTION, r = r, y = pt.y, x = name,
-                           dmg = pt.dmg, guard = pt.guard, life = me.life }
+                           dmg = pt.dmg, guard = pt.guard, life = me.life, gap = pt.gap }
       end
     end
   end
@@ -783,6 +783,9 @@ function H.step(seen)
     local pp = pending_punish
     if me.life < pp.life or me.airborne or me.down then
       pending_punish = nil                                -- it hit me, or I left the ground: no punish this time
+    elseif seen.frame >= pp.at and pp.gap and pp.gap > 0 and d > pp.gap + 12 then
+      pending_punish = nil                                -- further than the lab tested it: it would whiff
+      H.punish_skipped = (H.punish_skipped or 0) + 1
     elseif seen.frame >= pp.at then
       pending_punish = nil
       R.__punish = pp.r

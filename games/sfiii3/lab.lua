@@ -356,11 +356,16 @@ local EXHIBIT = os.getenv("MYSTIC_LAB_EXHIBIT")
 if EXHIBIT == "" then EXHIBIT = nil end
 if EXHIBIT then
   ITEMS = {}
+  local showing = 0                                  -- which showing is on screen (1-based); 0 between them
   gui.register(function()
     local f = rd(0x02007F00)
     for i = 0, 15 do
       local on = math.floor(f / 2 ^ i) % 2 == 1
       gui.box(i * 4, 0, i * 4 + 3, 3, on and 0xFFFFFFFF or 0x000000FF, on and 0xFFFFFFFF or 0x000000FF)
+    end
+    for i = 0, 7 do                                  -- second row: the showing's index, so segments name themselves
+      local on = math.floor(showing / 2 ^ i) % 2 == 1
+      gui.box(i * 4, 4, i * 4 + 3, 7, on and 0xFFFFFFFF or 0x000000FF, on and 0xFFFFFFFF or 0x000000FF)
     end
   end)
   local SPECS = {}
@@ -397,14 +402,16 @@ if EXHIBIT then
   table.sort(list, function(x, y) return x.dmg > y.dmg end)
   local top = tonumber(os.getenv("MYSTIC_LAB_EXHIBIT_TOP") or "") or 3
   emu.speedmode("normal")
+  savestate.load(state)
+  for _ = 1, 360 do press({}, {}) end                 -- 6 s at normal speed: the recorder is surely rolling
   local shown = {}
   for i = 1, math.min(top, #list) do
     local c = list[i]
     for rep = 1, 3 do
-      savestate.load(state)
-      for _ = 1, 30 do press({}, {}) end                -- a beat of standing
-      run(c.mv, nil, "hit", nil, 110)                   -- the combo and its recovery
+      showing = #shown + 1
+      run(c.mv, nil, "hit", nil, 110)                   -- the combo and its recovery (run loads the close state)
       for _ = 1, 20 do press({}, {}) end
+      showing = 0
       shown[#shown + 1] = string.format('{"a":"%s","b":"%s","k":%d,"dmg":%d,"rep":%d}', c.a, c.b, c.k, c.dmg, rep)
     end
   end
@@ -462,6 +469,7 @@ if PUNISH then
       press(c1, c2)
       if H1() ~= h1 and (not Y or f < k) then out.p1_hit = true end
       if rb(P1 + 0x3D3) ~= 0 then out.blocked = true end
+      if Y and f == k then out.gap = math.abs(rws(P1 + 0x64) - rws(P2 + 0x64)) end   -- the spacing it was tested at
       if Y and f >= k then
         if rb(P1 + 0x428) ~= 0 then out.acted = true end   -- attacking flag: the box vanishes on contact up close
         if H2() ~= h2 then out.hit = true end
@@ -498,7 +506,7 @@ if PUNISH then
               if a.hit then
                 local b = exchange(X, guard, y.spec, k, "stand", k + 50)
                 if b.hit then
-                  row.punishes[#row.punishes + 1] = { y = y.name, k = k, dmg = math.min(a.dmg, b.dmg) }
+                  row.punishes[#row.punishes + 1] = { y = y.name, k = k, dmg = math.min(a.dmg, b.dmg), gap = a.gap or 0 }
                   break
                 end
               end
@@ -520,7 +528,7 @@ if PUNISH then
     "P2 does X (frame 1 = its press); P1 holds the guard that blocks it and presses Y on frame k (k0 = first frame a jab comes out, Y tried at k0..k0+2); a punish hits P2 both crouch- and stand-blocking; dmg = the smaller life loss"))
   for i, r in ipairs(rows) do
     local ps = {}
-    for _, p in ipairs(r.punishes) do ps[#ps + 1] = string.format('{"y":"%s","k":%d,"dmg":%d}', p.y, p.k, p.dmg) end
+    for _, p in ipairs(r.punishes) do ps[#ps + 1] = string.format('{"y":"%s","k":%d,"dmg":%d,"gap":%d}', p.y, p.k, p.dmg, p.gap or 0) end
     pf:write(string.format('  {"x":"%s","guard":%s,"blocked":%s,"k0":%s,"punishes":[%s]}%s\n', r.x,
       r.guard and ('"' .. r.guard .. '"') or "null", tostring(r.blocked or false), tostring(r.k0 or "null"),
       table.concat(ps, ","), i < #rows and "," or ""))

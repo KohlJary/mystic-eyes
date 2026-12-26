@@ -146,13 +146,40 @@ def record_one(chara, top):
 
 
 # ---- cut -------------------------------------------------------------------------------------------------------
-def showings(take):
-    """[(start, end)] video frame ranges, one per showing: runs where the strip's counter climbs steadily."""
+def index_map(take):
+    """video frame -> showing index from the strip's second row (game rows 4-7); 0 when none is drawn."""
+    w, h = 160, 32
+    raw = subprocess.run(["ffmpeg", "-loglevel", "error", "-i", str(take), "-vf", f"crop={w}:{h}:0:18", "-f", "rawvideo",
+                          "-pix_fmt", "gray", "-"], check=True, capture_output=True).stdout
+    out = []
+    for k in range(len(raw) // (w * h)):
+        f = raw[k * w * h:(k + 1) * w * h]
+        v = 0
+        for i in range(8):
+            if f[18 * w + int((i * 4 + 2) * 896 / 384)] > 128:
+                v |= 1 << i
+        out.append(v)
+    return out
+
+
+def showings(take, n=None):
+    """[(start, end)] video frame ranges, one per showing. Newer takes name each showing in the strip's second row;
+    older ones are split where the frame counter jumps back."""
     from reel import frame_map
+    if n:
+        ix = index_map(take)
+        found = []
+        for k in range(1, n + 1):
+            frames = [i for i, v in enumerate(ix) if v == k]
+            if len(frames) < 60:
+                break
+            found.append((frames[0], frames[-1] + 1))
+        if len(found) == n:
+            return found
     fm = frame_map(str(take))
     segs, start = [], None
     for i in range(1, len(fm)):
-        steady = 0 <= (fm[i] - fm[i - 1]) <= 2
+        steady = 0 <= (fm[i] - fm[i - 1]) <= 5          # a loaded machine drops capture frames
         if steady and start is None:
             start = i - 1
         elif not steady and start is not None:
@@ -254,7 +281,7 @@ def cut(name="mystic-eyes-combo-exhibition"):
         if not ex.exists():
             continue
         shown = json.load(open(ex))["shown"]
-        segs = showings(take)
+        segs = showings(take, len(shown))
         segs = segs[:len(shown)]
         if len(segs) < len(shown):
             print(f"{chara}: found {len(segs)} showings in the take, expected {len(shown)}; skipped")
@@ -271,7 +298,7 @@ def cut(name="mystic-eyes-combo-exhibition"):
         for i, (s, seg) in enumerate(zip(shown, segs)):
             if s["rep"] == 3:
                 continue                               # two showings each: normal, then the slow-mo replay
-            cap = f"{s['a']} xx {s['b']}" if "." in s["b"] and not s["b"].startswith(("st.", "cr.")) else f"{s['a']} > {s['b']}"
+            cap = f"{s['a']} > {s['b']}" if s["b"].startswith(("st.", "cr.")) else f"{s['a']} xx {s['b']}"   # xx: a cancel
             sub = f"{s['dmg']} DMG" if s["rep"] == 1 else "SLOW MO REPLAY  " + HYPE[(n + i) % len(HYPE)]
             p = work / f"{n:02d}-clip{i:02d}.mp4"
             clip(p, take, seg, cap, sub, slow=s["rep"] == 2)
