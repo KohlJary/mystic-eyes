@@ -32,7 +32,23 @@ Sizzle-reel pipeline: `scripts/record-take.sh` records offscreen on its own Xvfb
 (Piper voice in ~/.cache/mystic-eyes/tts) from the log, frame-synced. First cut sent to Kohl; it stays out of the repo
 (game footage). Outreach to Woolie / Boon is Kohl's to send.
 
+**Late Christmas:** the core is set (PLAN.md "The core"): read, what works, profiles, combos, sensei, plus "learn a
+game" as its own end-to-end milestone. What works (the bot scores its own options from visible life loss):
+#252 falsified (too weak to change choices), v2 #253 partial (on 62.8% vs off 57.7%, weak; its replicate runs
+replayed identically, so MYSTIC_SPAR_SEED now exists). Perception changed with Kohl's OK: the brain knows its own
+body now; only the opponent is 15 frames late (reversals were late; the delay audit still passes). The loader's
+--launch binds each script to its own emulator (3+ instances still stall: windows share one display). Regulars:
+six synthetic players (tools/regulars.py, knowledge/sfiii3/regulars.json) with styles and data-picked mains,
+counterpicks and switches. Profiles: MYSTIC_PLAYER=<id>, files in local/players (git-ignored). Bet #254
+(warm vs cold start against the regulars) running at the end of the session. Reel: tools/reel.py with intro and
+"where it goes", --short; next it's restructured by the core's chapters (Kohl: prototype it all, no "next" cards).
+
+**To spar with rounds:** `MYSTIC_SPAR_ROUNDS=1 MYSTIC_SPAR_READ=1 MYSTIC_SPAR_LEARN=1 3s-spar`
+(add `MYSTIC_PLAYER=kohl` for a profile that carries between sets).
+
 **Open:**
+- The public page says "sees the game 15 frames late"; since the perception change it's "sees you 15 frames late".
+  Update it with Kohl (it's public).
 - Read-driven Dragon Punches: 4 of 5 got hit in one real-time take, but over a longer turbo run they score about
   even (19 won, 22 lost, 27 washes against the masher). Small sample first time; not a timing bug as far as we know.
 - An Xvfb on :78 (pid 448774) predates my work and isn't mine; my recorder now picks a free display.
