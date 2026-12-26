@@ -9,7 +9,10 @@ Named for Shiki's Mystic Eyes of Death Perception, the eyes that see the lines w
 
 ## Wait, isn't this just another fighting game bot
 
-No. Every fighting-game AI so far learns to *win*. It mashes from zero to beating other bots and can't tell you why a single thing works. Cool. Useless to you.
+No. Most fighting-game AI is built to win or to copy you. Classic CPUs read your inputs the frame you press them,
+which is why they feel psychic. Learned bots get strong from millions of matches, and nobody, the bot included, can
+tell you why a single thing works. Shadows and Ghosts imitate how you play. Cool. None of that is built to help you
+get better.
 
 mystic-eyes learns the game the way a player does, then learns **you**:
 
@@ -20,6 +23,14 @@ mystic-eyes learns the game the way a player does, then learns **you**:
 Then it leans on the hole in your game on purpose, and tells you about it between rounds:
 
 > You mash on wakeup 80% of the time. I'm going to meaty you until you stop.
+
+**And it plays fair, held to what a person could know.** It sees only what's on screen: positions, animations, life,
+whether you're attacking. It sees you 15 frames late, about human reaction time (the same number the FightingICE
+research competition uses). It never reads your inputs, the game's memory, its RNG or its hitboxes, so it can't
+react-block a 4-frame jab any more than you can. That isn't a promise. There's a test anyone can rerun: replay a real
+session through the brain, scramble everything you did in the 15 frames before each of its decisions, and check
+whether anything changes. On a 9,141-frame session, 0 of 94 decisions changed, and simulated cheaters (bots that
+claim 15 frames but see sooner) all got caught. It ships as `tools/audit_delay.lua`.
 
 ## Try it (Windows, about 5 minutes)
 
@@ -157,14 +168,30 @@ The runback is a social institution.
 
 ## Status
 
-Day zero. Blood in the water. [PLAN.md](PLAN.md) has the plan. The order:
+Built and checked so far, each with a bet filed before the check and receipts kept, misses included:
 
-1. **Watch.** She watches you play and hands you a habit report. Nobody presses buttons yet.
-2. **Measure.** Frame data for one character, checked against the wiki. The bet is on record: within one frame on 90% of normals.
-3. **Punish.** A dummy that goes after your worst habit.
-4. **Throw hands.** Self-play, then locals.
+- [x] **Watch.** A per-frame log of both players, read-only, and a habit report from it.
+- [x] **Measure.** Ken's 12 normals measured by savestate experiment, exact against the community wiki on startup,
+  active and recovery. Then all 19 characters' normals and reach, and specials found by what they do. (Chun-Li's and
+  Urien's charge moves aren't found yet. Block advantage reads 2 frames generous; open.)
+- [x] **Plays fair.** The delay audit above.
+- [x] **Reads you.** The mid-match read won 58% of rounds against scripted habit dummies, against 28.5% with it off,
+  including a dummy held out until the code was frozen.
+- [x] **Plays the whole cast.** Lab-built game plans per character: Alex went from 24% of rounds to 47% with his
+  own profile instead of Ken's. Hugo barely moved.
+- [x] **Remembers you.** Opt-in player profiles carried between sets. Warm vs cold came out partial: a small edge
+  over whole sets.
+- [x] **The regulars.** Six authored players with distinct styles. A blind classifier that only sees their choices
+  names the right regular 98% of the time.
+- [ ] **Combos from first principles.** Ken's links and cancels, found by experiment, not typed in. A bug in the search
+  hid most of them; fixed, rerunning.
+- [ ] **Learns a game's menus.** Savestate exploration plus local OCR and a small local model. The first try missed
+  (stuck on the boot screen); the fix is in test.
+- [ ] **Next:** meter, supers and EX; backdash; parry on a read; then live sets with people, and sensei v0 for feedback.
+- [ ] **Later:** the reasoning stack and the mouth, a second game, the robot stick.
 
-Bets go in the ledger before the checks. Raw data from every run goes in the receipts, misses included.
+[PLAN.md](PLAN.md) has the plan, and [docs/integration-spec.md](docs/integration-spec.md) the draft spec for games
+that want to build it in.
 
 ## The pitch at locals
 
