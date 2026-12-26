@@ -46,8 +46,8 @@ local replay_i = 0
 local REACTION = tonumber(os.getenv("MYSTIC_REACTION") or "") or 15
 brain.level = tonumber(os.getenv("MYSTIC_LEVEL") or "") or 0.6
 local EXP = os.getenv("MYSTIC_SPAR_EXPERIMENT") or ""
-local EXPERIMENT = EXP == "1" or EXP == "learn" or EXP == "combos"  -- "1": read on/off by round (bet #249); "learn": read always on,
-local FACTOR = (EXP == "learn" or EXP == "combos") and EXP or "read" -- what works on/off by round (bet #252); "combos": combos on/off
+local EXPERIMENT = EXP == "1" or EXP == "learn" or EXP == "combos" or EXP == "plan"  -- "1": read on/off by round (bet #249); "learn": read always on,
+local FACTOR = (EXP == "learn" or EXP == "combos" or EXP == "plan") and EXP or "read" -- what works on/off by round (bet #252); "combos": combos on/off
 local ROUNDS = os.getenv("MYSTIC_SPAR_ROUNDS") == "1" or EXPERIMENT or VS_CPU or os.getenv("MYSTIC_SENSEI") == "1"
 brain.adaptive = os.getenv("MYSTIC_SPAR_READ") == "1" or EXP == "learn"
 brain.learn = os.getenv("MYSTIC_SPAR_LEARN") == "1"
@@ -189,10 +189,10 @@ local function log_decision(frame, seen)
   for _, e in ipairs(brain.options or {}) do opts[#opts + 1] = string.format('[%s,%.2f]', q(e[1]), e[2]) end
   local r = brain.reads or {}
   log:write(string.format('{"t":%d,"decision":{"seen_frame":%d,"routine":%s,"why":%s,"options":[%s],"read_on":%s,"learn_on":%s,' ..
-    '"after_block":%s,"wakeup":%s,"jump_rate":%.2f,"distance":%d}}\n', frame, seen.frame, q(brain.current), q(brain.why),
+    '"after_block":%s,"wakeup":%s,"jump_rate":%.2f,"distance":%d,"plan":%d}}\n', frame, seen.frame, q(brain.current), q(brain.why),
     table.concat(opts, ","), tostring(brain.adaptive == true), tostring(brain.learn == true),
     tl(r.after_block, { "attack", "throw", "jump", "nothing", "back" }), tl(r.wakeup, { "attack", "throw", "jump", "nothing" }),
-    brain.jump_rate and brain.jump_rate() or 0, seen.distance))
+    brain.jump_rate and brain.jump_rate() or 0, seen.distance, (brain.plan_on and brain.plan and brain.plan.id) or 0))
   log:flush()
 end
 event(0, "p2_chara_" .. KEN .. "_profile_" .. PROFILE_STATUS)
@@ -270,10 +270,13 @@ end
 local clock = 0
 -- rounds (coach side): the round ends when the match state drops; the winner has more life left
 local was_in, round_no, l1, l2 = false, 0, 0, 0
-local tally = { on = { won = 0, lost = 0, draw = 0 }, off = { won = 0, lost = 0, draw = 0 } }
+local tally = { on = { won = 0, lost = 0, draw = 0 }, off = { won = 0, lost = 0, draw = 0 },
+                fixed = { won = 0, lost = 0, draw = 0 }, adaptive = { won = 0, lost = 0, draw = 0 },
+                plan = { won = 0, lost = 0, draw = 0 } }
 local function arm()
   if FACTOR == "learn" then return brain.learn and "on" or "off" end
   if FACTOR == "combos" then return brain.combos_on and "on" or "off" end
+  if FACTOR == "plan" then return brain.plan_on and "plan" or (brain.adaptive and "adaptive" or "fixed") end
   return brain.adaptive and "on" or "off"
 end
 -- Replays: at each round start, a savestate next to the logs (local/replays, git-ignored, never shipped). The
@@ -297,6 +300,9 @@ local function round_start(frame)
   if EXPERIMENT then
     if FACTOR == "learn" then brain.learn = (round_no % 2 == 1)
     elseif FACTOR == "combos" then brain.combos_on = (round_no % 2 == 1); brain.adaptive = true
+    elseif FACTOR == "plan" then                      -- bet #244 and #262: three arms in rotation
+      local m = round_no % 3
+      brain.adaptive, brain.learn, brain.plan_on = m ~= 1, m ~= 1, m == 0
     else brain.adaptive = (round_no % 2 == 1) end
   end
   event(frame, string.format("round_start_%d_%s_%s", round_no, FACTOR, arm()))
@@ -317,6 +323,26 @@ local function round_end(frame)
 end
 local last_seen = nil          -- the delayed frame the brain last decided on (the overlay's ghost)
 local overlay = dofile(DIR .. "overlay.lua")
+-- the reasoner's plan (tools/reasoner.py): a separate process reads this log and, at round breaks, writes a plan
+-- that reweights options the hands already have. Read here once a second; the brain applies it in pick().
+brain.plan_on = brain.plan_on or env("MYSTIC_REASONER") == "1"
+local PLAN_PATH = DIR .. "..\\..\\local\\plans\\" .. LOG_NAME:gsub("%.jsonl$", "") .. ".lua"
+local plan_clock = 0
+local function poll_plan(frame)
+  plan_clock = plan_clock + 1
+  if plan_clock % 60 ~= 0 then return end
+  local ok, p = pcall(dofile, PLAN_PATH)
+  if ok and type(p) == "table" and p.id and (not brain.plan or brain.plan.id ~= p.id) then
+    brain.plan = p
+    if log then
+      local ws = {}
+      for k, v in pairs(p.w or {}) do ws[#ws + 1] = string.format('"%s":%.2f', k, v) end
+      log:write(string.format('{"t":%d,"plan":{"id":%d,"line":%s,"w":{%s}}}\n', frame, p.id, q(p.line or ""), table.concat(ws, ",")))
+      log:flush()
+    end
+  end
+end
+
 local function before()
   local inp = {}   -- only P2's keys (and P1's in a self-test): Kohl's own inputs pass through untouched
   for _, k in ipairs(KEYS) do
@@ -355,6 +381,7 @@ local function before()
   end
 
   local frame = memory.readdword(0x02007F00)
+  poll_plan(frame)
   if score.ken == nil then
     score.ken = rw(P2 + 0x3C0)
     score.matches = score.matches + 1
@@ -454,6 +481,7 @@ local function draw()
     end
   end
   if score.ken and score.ken ~= KEN then gui.text(8, 50, "P2 isn't Ken (chara " .. score.ken .. "): the brain plays Ken's moves") end
+  if brain.plan_on and brain.plan and brain.plan.line then gui.text(8, 210, "plan: " .. brain.plan.line, 0x80FFFFFF) end
 end
 
 emu.registerbefore(before)

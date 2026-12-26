@@ -189,6 +189,10 @@ local function pick(list)
         if m > 1 then w = math.max(w, STYLE_FLOOR) end
         w = w * m
       end
+      -- the reasoner's plan (between exchanges, never in the hot loop): a multiplier per option, clamped
+      if H.plan_on and H.plan and H.plan.w and H.plan.w[e[1]] then
+        w = w * math.max(0.25, math.min(3, H.plan.w[e[1]]))
+      end
       kept[#kept + 1] = { e[1], w }
     end
   end
