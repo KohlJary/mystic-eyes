@@ -179,6 +179,10 @@ end
 -- another. A style multiplier above 1 lifts the option to at least STYLE_FLOOR first: the read bends a
 -- regular's habits (fewer jumps against an anti-air) but doesn't erase them (Pip still jumps).
 local STYLE_FLOOR = 0.3   -- base-0 options (in every situation) exist only for styles: the bot never picks them
+-- the situation the next pick is for, so a plan can tilt per situation (after_block, wakeup, far, mid, footsies, close)
+H.situation = "neutral"
+H.PLAN_MIN, H.PLAN_MAX = 0.67, 1.5          -- v1 plans nudge the read; they can't overrule it
+
 local function pick(list)
   local kept = {}
   for _, e in ipairs(list) do
@@ -190,8 +194,13 @@ local function pick(list)
         w = w * m
       end
       -- the reasoner's plan (between exchanges, never in the hot loop): a multiplier per option, clamped
-      if H.plan_on and H.plan and H.plan.w and H.plan.w[e[1]] then
-        w = w * math.max(0.25, math.min(3, H.plan.w[e[1]]))
+      if H.plan_on and H.plan then
+        local t = H.plan.sit and H.plan.sit[H.situation]
+        if t and t[e[1]] then                   -- v1: per situation, bounded
+          w = w * math.max(H.PLAN_MIN, math.min(H.PLAN_MAX, t[e[1]]))
+        elseif H.plan.w and H.plan.w[e[1]] then -- v0: global (bet #262 showed it fights the read)
+          w = w * math.max(0.25, math.min(3, H.plan.w[e[1]]))
+        end
       end
       kept[#kept + 1] = { e[1], w }
     end
@@ -400,6 +409,7 @@ local function choose(kind)
   local list = {}
   for k, v in pairs(w) do list[#list + 1] = { k, v } end
   table.sort(list, function(a, b) return a[1] < b[1] end)   -- pairs order isn't stable; picks must be
+  H.situation = kind
   local c = pick(list)
   H.last_choice = kind .. ":" .. c
   if trial then settle(0) end
@@ -570,6 +580,7 @@ function H.step(seen)
     if d >= P - 30 * S then backing_x = nil end
   end
 
+  H.situation = d > 230 * S and "far" or d > 165 * S and "mid" or d > 105 * S and "footsies" or "close"
   if d > 230 * S then
     start(pick({ { "walk_in", 6 }, { "dash_in", 2 }, { "hadoken", 3 }, { "jump_in", 0 }, { "guard", 0 } }),
           "far away. close in or fireball")

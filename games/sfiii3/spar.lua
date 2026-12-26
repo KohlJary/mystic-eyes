@@ -330,13 +330,16 @@ local PLAN_PATH = DIR .. "..\\..\\local\\plans\\" .. LOG_NAME:gsub("%.jsonl$", "
 local plan_clock = 0
 local function poll_plan(frame)
   plan_clock = plan_clock + 1
-  if plan_clock % 60 ~= 0 then return end
+  if plan_clock % 15 ~= 0 then return end
   local ok, p = pcall(dofile, PLAN_PATH)
   if ok and type(p) == "table" and p.id and (not brain.plan or brain.plan.id ~= p.id) then
     brain.plan = p
     if log then
       local ws = {}
       for k, v in pairs(p.w or {}) do ws[#ws + 1] = string.format('"%s":%.2f', k, v) end
+      for sit, t in pairs(p.sit or {}) do
+        for k, v in pairs(t) do ws[#ws + 1] = string.format('"%s/%s":%.2f', sit, k, v) end
+      end
       log:write(string.format('{"t":%d,"plan":{"id":%d,"line":%s,"w":{%s}}}\n', frame, p.id, q(p.line or ""), table.concat(ws, ",")))
       log:flush()
     end
@@ -415,8 +418,9 @@ local function before()
   if ok and log and brain.results_n and brain.results_n ~= last_results_n then   -- a trial was scored
     last_results_n = brain.results_n
     local lr = brain.last_result
-    log:write(string.format('{"t":%d,"outcome":{"kind":%s,"option":%s,"score":%d,"learned":%.2f,"learn_on":%s}}\n',
-      frame, q(lr.kind), q(lr.opt), lr.score, brain.learned(lr.kind, lr.opt) or 0, tostring(brain.learn == true)))
+    log:write(string.format('{"t":%d,"outcome":{"kind":%s,"option":%s,"score":%d,"learned":%.2f,"learn_on":%s,"plan":%d}}\n',
+      frame, q(lr.kind), q(lr.opt), lr.score, brain.learned(lr.kind, lr.opt) or 0, tostring(brain.learn == true),
+      (brain.plan_on and brain.plan and brain.plan.id) or 0))
   end
   if ok and log and type(brain.reads) == "table" then                -- every change to the read, so footage and log agree exactly
     local r = brain.reads

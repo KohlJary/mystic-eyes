@@ -168,6 +168,207 @@ def follow(log, model, host):
         time.sleep(0.5)
 
 
+
+# ---- v1: two loops, per-situation tilts, graded ------------------------------------------------------------------
+# Bet #262 showed v0's free-form global x3 multipliers fighting the read. v1: the model picks, per situation, one
+# option to lean on and one to avoid (multiple choice, so a small model can do it); each becomes a bounded nudge
+# (x1.5 / x0.67) on top of the read's counters, never a replacement. A tactical call fires mid-round every few
+# scored exchanges; a strategic call at round breaks writes one hypothesis into a notebook the tactical calls see.
+# Every outcome carries the plan id that was live, so each tilt is graded and the grades go back into the prompt.
+LEAN, AVOID = 1.5, 0.67
+SCORED = ("after_block", "wakeup")
+OPTS = {"after_block": ["guard", "throw", "chain_low", "shoryu", "walk_out", "crmk"],
+        "wakeup": ["chain_low", "throw", "guard", "walk_out", "bait_dp"]}
+
+TACTICAL = """You coach a fighting-game AI (Street Fighter III: 3rd Strike, Ken) live, mid-round. Its arithmetic
+already reads the opponent's habits and counters them; you nudge it. For each situation pick one option to lean on
+and one to avoid, or "none". Lean on what counters the opponent's habit and has been scoring; avoid what keeps
+losing. Respect the record of your past nudges: if a lean lost, drop it. Don't change a nudge that is winning.
+Answer JSON only."""
+
+STRATEGIC = """You are the strategist for a fighting-game AI (Street Fighter III: 3rd Strike, Ken). The round just
+ended. In one sentence, write your hypothesis about this opponent and what the AI should test next round. Base it on
+the numbers, including which of your nudges won or lost. Answer JSON only: {"hypothesis": "..."}."""
+
+
+class State:
+    def __init__(self):
+        self.read, self.rounds, self.won, self.lost = {}, 0, 0, 0
+        self.outcomes = []           # (kind, option, score, plan id)
+        self.last_round = ""
+        self.offset = 0
+
+    def feed(self, path):
+        with open(path) as f:
+            f.seek(self.offset)
+            data = f.read()
+        cut = data.rfind("\n") + 1
+        self.offset += len(data[:cut].encode())
+        ends = []
+        for line in data[:cut].splitlines():
+            try:
+                r = json.loads(line)
+            except ValueError:
+                continue
+            if "read" in r:
+                self.read = r["read"]
+            elif "outcome" in r:
+                o = r["outcome"]
+                self.outcomes.append((o["kind"], o["option"], o["score"], o.get("plan", 0)))
+            elif "event" in r and r["event"].startswith("round_end"):
+                self.rounds += 1
+                self.won += "_bot_won_" in r["event"]
+                self.lost += "_bot_lost_" in r["event"]
+                self.last_round = r["event"]
+                ends.append(r["event"])
+        return ends
+
+
+def tilt_record(state, plans):
+    """Each (situation, lean/avoid, option) the model has used, graded by the outcomes in that situation while it was live."""
+    rec = collections.defaultdict(lambda: [0, 0])
+    for kind, opt, score, pid in state.outcomes:
+        p = plans.get(pid)
+        if not p:
+            continue
+        for move, which in (p["picks"].get(kind) or {}).items():
+            if which and which != "none":
+                r = rec[(kind, move, which)]
+                r[0] += score
+                r[1] += 1
+    return rec
+
+
+def tactical_prompt(state, plans, notebook, live):
+    out = [f"Rounds: the AI won {state.won}, lost {state.lost}."]
+    recent = state.outcomes[-60:]
+    for kind in SCORED:
+        t = state.read.get(kind) or {}
+        tot = sum(t.values()) or 0
+        out.append(f"\nSituation {kind} ({SIT[kind]}):")
+        if tot > 0:
+            top = sorted(t.items(), key=lambda kv: -kv[1])
+            out.append("  opponent does: " + ", ".join(f"{k} {100 * v / tot:.0f}%" for k, v in top if v / tot >= 0.05)
+                       + f"; the read's counter is {COUNTERS[kind].get(top[0][0], '?')}")
+        sc = collections.defaultdict(lambda: [0, 0])
+        for k, o, s, _ in recent:
+            if k == kind:
+                sc[o][0] += s
+                sc[o][1] += 1
+        if sc:
+            out.append("  AI options, net exchanges won over tries (recent): "
+                       + ", ".join(f"{o} {v[0]:+d}/{v[1]}" for o, v in sorted(sc.items(), key=lambda kv: -kv[1][0])))
+        out.append("  choices: " + ", ".join(f"{o} ({DESC.get(o, o)})" for o in OPTS[kind]))
+        if live and live["picks"].get(kind):
+            pk = live["picks"][kind]
+            out.append(f"  current nudge: lean {pk.get('lean', 'none')}, avoid {pk.get('avoid', 'none')}")
+    rec = tilt_record(state, plans)
+    if rec:
+        out.append("\nRecord of your nudges (net exchanges in that situation while the nudge was live):")
+        for (kind, move, which), (n, tries) in sorted(rec.items(), key=lambda kv: -kv[1][1])[:8]:
+            out.append(f"  {move} {which} in {kind}: {n:+d} over {tries}")
+    if notebook:
+        out.append("\nYour notebook: " + " | ".join(notebook[-3:]))
+    return "\n".join(out)
+
+
+def call(model, host, system, prompt, schema, num_predict=200):
+    body = {"model": model, "system": system, "prompt": prompt, "stream": False, "format": schema,
+            "options": {"temperature": 0.2, "num_predict": num_predict}}
+    req = urllib.request.Request(host.rstrip("/") + "/api/generate", data=json.dumps(body).encode(),
+                                 headers={"Content-Type": "application/json"})
+    t0 = time.time()
+    with urllib.request.urlopen(req, timeout=60) as r:
+        raw = json.loads(r.read())["response"]
+    return raw, time.time() - t0
+
+
+def tactical(model, host, prompt):
+    sit = {k: {"type": "object", "properties": {"lean": {"enum": OPTS[k] + ["none"]},
+                                                 "avoid": {"enum": OPTS[k] + ["none"]}},
+               "required": ["lean", "avoid"]} for k in SCORED}
+    schema = {"type": "object", "properties": {"why": {"type": "string"}, "line": {"type": "string"}, **sit},
+              "required": ["why", "line", *SCORED]}
+    raw, dt = call(model, host, TACTICAL, prompt, schema)
+    try:
+        ans = json.loads(raw)
+    except ValueError:
+        return None, raw, dt
+    picks, sit_w = {}, {}
+    for k in SCORED:
+        a = ans.get(k) or {}
+        lean = a.get("lean") if a.get("lean") in OPTS[k] else "none"
+        avoid = a.get("avoid") if a.get("avoid") in OPTS[k] and a.get("avoid") != lean else "none"
+        picks[k] = {"lean": lean, "avoid": avoid}
+        w = {}
+        if lean != "none":
+            w[lean] = LEAN
+        if avoid != "none":
+            w[avoid] = AVOID
+        if w:
+            sit_w[k] = w
+    line = re.sub(r"[^A-Za-z0-9 ,.'!?:%_-]", "", str(ans.get("line", ""))).strip()
+    if len(line) > 60:
+        line = line[:60].rsplit(" ", 1)[0]
+    return {"line": line or "adjusting", "picks": picks, "sit": sit_w, "why": str(ans.get("why", ""))[:200]}, raw, dt
+
+
+def write_plan_v1(path, pid, plan):
+    sits = ", ".join(f"{k} = {{ " + ", ".join(f"{o} = {v}" for o, v in w.items()) + " }" for k, w in plan["sit"].items())
+    text = f'return {{ id = {pid}, line = "{plan["line"]}", sit = {{ {sits} }} }}\n'
+    tmp = path.with_suffix(".tmp")
+    tmp.write_text(text)
+    tmp.replace(path)
+
+
+def follow_v1(log, model, host, every=4, min_gap=2.0):
+    PLANS.mkdir(parents=True, exist_ok=True)
+    plan_path = PLANS / (log.stem + ".lua")
+    trace = PLANS / (log.stem + ".reasoner.jsonl")
+    st, plans, notebook = State(), {}, []
+    pid, live, at_n, last_call = 0, None, 0, 0.0
+    print(f"reasoner v1: following {log.name} with {model}")
+    while True:
+        ends = st.feed(log)
+        rec = None
+        if ends:                                           # strategic: one hypothesis per round break
+            try:
+                raw, dt = call(model, host, STRATEGIC, tactical_prompt(st, plans, notebook, live) +
+                               f"\nThe round that ended: {ends[-1]}",
+                               {"type": "object", "properties": {"hypothesis": {"type": "string"}}, "required": ["hypothesis"]}, 120)
+                h = str(json.loads(raw).get("hypothesis", ""))[:200]
+                notebook.append(f"after round {st.rounds}: {h}")
+                rec = {"kind": "strategic", "round": st.rounds, "raw": raw, "latency_s": round(dt, 2)}
+            except Exception as e:
+                rec = {"kind": "strategic", "round": st.rounds, "raw": f"error: {e}"}
+            with open(trace, "a") as f:
+                f.write(json.dumps(rec) + "\n")
+        n = len(st.outcomes)
+        if (ends or n - at_n >= every) and time.time() - last_call >= min_gap:
+            at_n, last_call = n, time.time()
+            prompt = tactical_prompt(st, plans, notebook, live)
+            try:
+                plan, raw, dt = tactical(model, host, prompt)
+            except Exception as e:
+                plan, raw, dt = None, f"error: {e}", 0
+            with open(trace, "a") as f:
+                f.write(json.dumps({"kind": "tactical", "round": st.rounds, "outcomes": n, "prompt": prompt,
+                                    "raw": raw, "latency_s": round(dt, 2), "plan": plan}) + "\n")
+            if plan:
+                if live and plan["picks"] == live["picks"]:
+                    pass                                   # same nudges: keep the plan id, so its grade keeps adding up
+                else:
+                    pid += 1
+                    plans[pid] = plan
+                    live = plan
+                    write_plan_v1(plan_path, pid, plan)
+                    print(f"r{st.rounds} x{n}: plan {pid} in {dt:.1f}s: {plan['line']} {plan['sit']}")
+        if time.time() - log.stat().st_mtime > 60:
+            print("reasoner: the log went quiet, done")
+            return
+        time.sleep(0.25)
+
+
 def find_log(tag, timeout=180):
     t0 = time.time()
     while time.time() - t0 < timeout:
@@ -185,5 +386,7 @@ if __name__ == "__main__":
     ap.add_argument("--log")
     ap.add_argument("--model", default="qwen2.5:1.5b")
     ap.add_argument("--host", default="http://localhost:11434")
+    ap.add_argument("--format", default="v1", choices=["v0", "v1"])
     a = ap.parse_args()
-    follow(pathlib.Path(a.log) if a.log else find_log(a.tag), a.model, a.host)
+    log = pathlib.Path(a.log) if a.log else find_log(a.tag)
+    (follow if a.format == "v0" else follow_v1)(log, a.model, a.host)
