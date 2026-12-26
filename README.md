@@ -56,16 +56,19 @@ send it to Kohl; that's how the bot gets better at playing people.
 
 **Linux:** with Fightcade's Flatpak and Python 3, run `scripts/mystic` for the same picker plus every setting.
 
-**What works today:** the bot reads your habits mid-match and plays against them, the overlay, player profiles,
-all 19 characters (Ken is the best tested). **Not yet:** the reasoning stack, the trash talk, sensei mode and
-combos (in progress). The rest of this page is where it's going.
+**What works today:** the bot reads your habits mid-match and plays against them, the option stack on screen
+(ranked from counted habits and scored results), player profiles, all 19 characters (Ken is the best tested), and
+sensei v0 (one habit at a time; waiting on player feedback). **Not yet:** the reasoning model that rewrites the stack
+in words, the trash talk, and combos (in progress). The rest of this page is where it's going.
 
 ## How it works
 
 Three layers, each at the speed it's good at. Nothing that thinks in words goes anywhere near a 60fps frame.
 
 - **The hands** (deterministic, every frame). Compiled routines from the measured frame data: the punish, the anti-air, the meaty, the throw tech. They run whatever's on top of the stack. No model in the loop, ever. This is the [Legs](https://kohljary.substack.com/p/legs-you-bastards) principle: the reasoning compiles into routines, and the routines do the work.
-- **The stack** (a reasoning model, between exchanges). A ranked list of options built from the read on the opponent and the match state: *he jumps at three-quarter screen, so anti-air is up top. He mashes on wakeup, so meaty. Life lead and 20 seconds left, so run the clock.* The reasoner rewrites the stack while the hands keep playing off the current one, so the hands never wait on it. When a read stops paying off, it drops down the stack.
+- **The stack** (between exchanges). A ranked list of options built from the read on the opponent and the match state: *he jumps at three-quarter screen, so anti-air is up top. He mashes on wakeup, so meaty. Life lead and 20 seconds left, so run the clock.* The reasoner rewrites the stack while the hands keep playing off the current one, so the hands never wait on it. When a read stops paying off, it drops down the stack. *Today the list is built by counting: the read's
+tallies and each option's scored results reweight it at every decision, and the overlay shows it live. The reasoning
+model that rewrites it in words is the next layer up.*
 - **The mouth** (a frontier model, between rounds). It exists to talk mad shit. Also, sometimes, to tell you what to fix. Mostly the first one.
 
 So it isn't reacting faster than you, it's *reading* you, and the reads are legible. The stack is a plain list you can put on screen, in the arcade replay, next to the frame where it called it.
@@ -195,8 +198,14 @@ Built and checked so far, each with a bet filed before the check and receipts ke
   hid most of them; fixed, rerunning.
 - [ ] **Learns a game's menus.** Savestate exploration plus local OCR and a small local model. The first try missed
   (stuck on the boot screen); the fix is in test.
-- [ ] **Next:** meter, supers and EX; backdash; parry on a read; then live sets with people, and sensei v0 for feedback.
-- [ ] **Later:** the reasoning stack and the mouth, a second game, the robot stick.
+- [ ] **Knows which moves you use.** The eyes name each move from its animation id (lab-built table, 19
+  characters). Every move it named in the scored test matched the inputs (181/181), but it named only 71% of them:
+  throws, jump attacks and most command normals aren't labbed yet. Bet missed on coverage; filling the gaps.
+- [x] **Sensei v0.** Picks one habit, punishes only that, tells you between rounds. Built and self-tested; next is
+  feedback from people.
+- [ ] **Next:** move habits per character, counters from your moves' frame data; meter, supers and EX; backdash;
+  parry on a read; then live sets with people.
+- [ ] **Later:** the reasoning model on the stack and the mouth, a second game, the robot stick.
 
 [PLAN.md](PLAN.md) has the plan, and [docs/integration-spec.md](docs/integration-spec.md) the draft spec for games
 that want to build it in.

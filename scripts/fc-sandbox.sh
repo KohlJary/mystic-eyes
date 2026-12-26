@@ -8,6 +8,20 @@
 export XDG_CACHE_HOME="$HOME/.var/app/com.fightcade.Fightcade/cache"  # quiets fontconfig under flatpak enter
 export PATH="/app/bin:/usr/bin:$PATH"  # flatpak enter starts with a bare PATH (wine needs wineserver from /app/bin)
 W="bash /app/fightcade/Fightcade/wine.sh"
+# MYSTIC_WINE_SLOT=n (headless runs set it): a private wine prefix and wineserver for this run, copied once from
+# Fightcade's own. All instances in one prefix share one wineserver, which keeps one foreground window for
+# joystick input: a headless run took Kohl's stick away (2026-12-26). Joystick drivers are off in the private
+# prefix too, so a headless run can't see a stick at all.
+if [ -n "$MYSTIC_WINE_SLOT" ]; then
+  . /app/bin/get-wine-prefix                                   # sets WINEPREFIX to Fightcade's prefix
+  SRC="$WINEPREFIX"
+  export WINEPREFIX="/var/data/mystic-wine/slot$MYSTIC_WINE_SLOT"
+  if [ ! -d "$WINEPREFIX/drive_c" ]; then
+    mkdir -p /var/data/mystic-wine && cp -a --reflink=auto "$SRC" "$WINEPREFIX.tmp" && mv "$WINEPREFIX.tmp" "$WINEPREFIX"
+  fi
+  export WINEDLLOVERRIDES="winebus.sys=d;winehid.sys=d;winejoystick.drv=d;dinput8=b;${WINEDLLOVERRIDES:-}"
+  W="/app/bin/wine"
+fi
 REPO="$(cd "$(dirname "$0")/.." && pwd)"                       # wherever the repo was cloned
 WIN="Z:$(printf '%s' "$REPO" | tr '/' '\\')"                    # the same folder as wine sees it
 G="$WIN\\games\\sfiii3"
