@@ -115,6 +115,12 @@ blocked string", "DPs on wakeup in the corner"), so they mean the same thing in 
 isn't out yet. Your rival from one game already knows you in the next; it only has to learn how to answer you
 there. Profiles are opt-in, kept by the player, and deletable.
 
+**The spec:** [docs/integration-spec.md](docs/integration-spec.md) (draft 0.2) is the formal version, for studios
+building it in and for people adapting games that already shipped: the callbacks, four adoption levels, the shared
+formats (moves, intents, situations, the player-owned profile), the fairness rules and the conformance tests.
+[docs/adapter-spec.md](docs/adapter-spec.md) has how the 3rd Strike and Melty Blood adapters map onto it, and the
+memory-map format for community adapters.
+
 ## Whose hands these are
 
 **I wanted my daughter to be able to play fight mans. She doesn't have hands. So I'm building her hands, so she can throw them.**
