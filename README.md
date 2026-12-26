@@ -24,10 +24,12 @@ Then it leans on the hole in your game on purpose, and tells you about it betwee
 
 > You mash on wakeup 80% of the time. I'm going to meaty you until you stop.
 
-**And it plays fair, held to what a person could know.** It sees only what's on screen: positions, animations, life,
-whether you're attacking. It sees you 15 frames late, about human reaction time (the same number the FightingICE
-research competition uses). It never reads your inputs, the game's memory, its RNG or its hitboxes, so it can't
-react-block a 4-frame jab any more than you can. That isn't a promise. There's a test anyone can rerun: replay a real
+**And it plays fair, held to what a person could know.** Two parts, kept apart on purpose. The eyes read the game's
+memory every frame (that's how anything sees an emulated game) and boil it down to what's on screen: positions,
+animations, life, whether you're attacking. The brain gets only that list, and gets your half of it 15 frames late,
+about human reaction time (the same number the FightingICE research competition uses). The brain itself never
+touches memory, and never gets your inputs, the RNG or the hitboxes, so it can't react-block a 4-frame jab any more
+than you can. That isn't a promise. There's a test anyone can rerun: replay a real
 session through the brain, scramble everything you did in the 15 frames before each of its decisions, and check
 whether anything changes. On a 9,141-frame session, 0 of 94 decisions changed, and simulated cheaters (bots that
 claim 15 frames but see sooner) all got caught. It ships as `tools/audit_delay.lua`.
@@ -70,7 +72,7 @@ So it isn't reacting faster than you, it's *reading* you, and the reads are legi
 
 Underneath that:
 
-1. **Eyes.** It reads the game's memory every frame: positions, states, frame counters. Deterministic. No AI in the seeing.
+1. **Eyes.** They read the game's memory every frame and keep only what a person could see on screen: positions, animations, life, who's attacking. Deterministic. No AI in the seeing, and the brain gets nothing else (the lab and the logs use more, like hitboxes and frame counters; the brain never does).
 2. **Frame data by experiment.** Rollback netcode *is* savestates. Load a state, do the move, step a frame, write it down, do it ten thousand times. The game itself is the grader, and the community wiki is the held-out test. If we disagree with the wiki, somebody's wrong, and finding out is the fun part.
 3. **Matchups.** Self-play from savestates, one situation at a time. A trick only gets promoted if it holds up in situations it never trained on.
 4. **You.** It counts what you do, finds the habits that are frequent *and* punishable, and pushes on them until your numbers move. The proof is your own before/after table.

@@ -332,7 +332,8 @@ specials. A mechanic only gets a situation in §6.3 once it means the same thing
 
 - `me_hands_tick` is called before `advance_frame` for each player the core plays, and writes that player's input.
 - The hands MUST receive only `me_visible` for both players and `me_world`, delayed by the reaction time (§8). They MUST NOT
-  receive `me_internal`, the opponent's inputs, the game's RNG or memory.
+  receive `me_internal`, the opponent's inputs, the game's RNG or memory. (The adapter reads memory, or the game's own
+  structs, to fill `me_visible` and `me_world`; that's the eyes' job and stops at the boundary.)
 - The hands' own body MAY be current (a person knows what their own character is doing). Only the opponent is
   delayed.
 - Difficulty is expressed as reaction time and read strength, never as input reading.
