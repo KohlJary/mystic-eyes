@@ -333,3 +333,15 @@ generated file against the hand-made 3S one, field by field (3S first, as the kn
 - **Precedent and caution:** shipped learn-the-player AI exists (Killer Instinct Shadows, Tekken 8 Ghost Battle, GT
   Sophy). Fortnite's 2019 lobby bots drew heat largely because players weren't told: labelled and opt-in is the
   version people defend. The bot never passes as a person.
+
+## Moves learned by effect, inputs discovered (Kohl, 2026-12-25)
+
+"I want Woolie to be able to say 'okay but can it play Weaponlord though' and the program can learn Weaponlord and
+put up a real fight." Nothing in the brain or the regulars' styles names a move. Styles speak a game-neutral
+vocabulary (projectile, jump_approach, back_off, reversal_rate, preferred_range: regulars.json); each game maps it
+in knowledge/<game>/intents.json. The lab classifies what an input does by effect: contact from beyond normal
+reach with no travel = a ranged tool, with travel = a rush, fast startup with a high box = an anti-air reversal.
+- **Input discovery (maybe MVP):** instead of a fixed motion list, search motion shapes (quarter/half/full
+  circles, dp, charges, double motions, button combos) x buttons, keep inputs that make a new animation, dedupe,
+  classify by effect. Fills 3S's roster properly (the fixed list misses Urien's and Remy's real specials).
+- **Second game (post-MVP):** Weaponlord, lots of specials with long inputs: the stress test for discovery.
