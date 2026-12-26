@@ -237,3 +237,6 @@ Correction (Kohl): "room" was "ROM". Pop in your ROM and it learns the game in f
 "learn <game>" in the voice above (menus found and saved, memory values found by experiment, move list read, each
 move measured and checked); the game pack it writes is the receipt, and the next person with that ROM skips to
 playing. ROMs are always the player's own; packs never contain game files.
+Kohl: it ships with 3rd Strike support and finds your Fightcade romset. tools/find_romset.py: $MYSTIC_ROMS, then
+Fightcade's Flatpak data folder (ROMs/fbneo), plain Linux/Windows installs, then FBNeo's configured szAppRomPaths;
+reports only, never copies or downloads.
