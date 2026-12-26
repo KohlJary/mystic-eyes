@@ -581,7 +581,7 @@ def lobby(ui, ps, sets, st):
         i = min(i, len(rows) - 1)
 
         for e in ui.inputs():
-            key, _, vals, cur = rows[i]
+            key, label, vals, cur = rows[i]
             if e == "up":
                 i = (i - 1) % len(rows)
             elif e == "down":
@@ -606,12 +606,29 @@ def lobby(ui, ps, sets, st):
                         st.clear(); st.update(s2); M.save_settings(st)
                 elif key == "start":
                     return lobby_launch(pack, sel, regs, mains, st, random)
-                else:
-                    i = len(rows) - 1                       # confirm on a row jumps to START
+                elif vals:                                  # confirm on a row: pick from the whole list
+                    keys = [v[0] for v in vals]
+                    items = [(k, n, note or (char_card(pack, mains[sel["opp"]] if k == "auto" else k)
+                                             if key == "char" else "")) for k, n, note in vals]
+                    side = None
+                    if key == "opp":
+                        side = lambda k: (str(M.REPO / (regs[k].get("portrait") or regs[k].get("bio", {}).get("portrait", "")))
+                                          if k in regs else None)
+                    got = ui.menu(label, items, start=keys.index(cur) if cur in keys else 0, side=side)
+                    if got is not None:
+                        if key == "game":
+                            sel["game"] = int(got)
+                        elif key == "opp":
+                            sel["opp"] = got
+                            sel["char"] = "auto" if (fight and got in regs) else st.get("bot", "11")
+                        elif key in sel:
+                            sel[key] = got
+                        else:
+                            st[key] = got
             elif e == "back":
                 return None
 
-        ui.frame("Play", "stick up/down: pick    left/right: change    confirm: START    other buttons: back")
+        ui.frame("Play", "up/down: pick a row    left/right: change    confirm: open the list (or START)    other buttons: back")
         for r, (key, label, vals, cur) in enumerate(rows):
             y = 132 + r * 44
             on = r == i
