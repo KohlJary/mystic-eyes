@@ -434,15 +434,22 @@ local function mt(corner, kind, resp)
   measured[corner][kind][resp] = measured[corner][kind][resp] or {}
   return measured[corner][kind][resp]
 end
-local function record_measured(kind, resp, opt, score, corner)
+local function record_measured(kind, resp, opt, score, corner, move)
   bump(mt("all", kind, resp), opt, score)
   if corner then bump(mt(corner, kind, resp), opt, score) end
+  -- and against the move itself (Kohl: it showed which move it expected but never used it): what beats your cr.MK
+  if move and move ~= "?" then bump(mt("all", kind, "move:" .. move), opt, score) end
+end
+-- the move they answered with in this exchange, if their answer was an attack seen this window
+local function answer_move(kind, resp)
+  local lm = H.last_move
+  if (resp == "attack" or resp == "throw") and lm and lm.sit == kind and (H.seen_frame or 0) - lm.frame < 3 then return lm.move end
 end
 H.measured = measured
 local unlabeled = nil                                -- a trial settled before their answer was seen
 local function settle(score)
   bump(results[trial.kind], trial.opt, score)
-  if trial.resp then record_measured(trial.kind, trial.resp, trial.opt, score, trial.corner)
+  if trial.resp then record_measured(trial.kind, trial.resp, trial.opt, score, trial.corner, trial.move)
   else unlabeled = { kind = trial.kind, opt = trial.opt, score = score, corner = trial.corner } end
   if trial.corner then bump(results_c[trial.corner][trial.kind], trial.opt, score) end
   H.last_result = { kind = trial.kind, opt = trial.opt, score = score, corner = trial.corner, resp = trial.resp }
@@ -453,14 +460,15 @@ local function settle(score)
   trial = nil
 end
 label_trial = function(kind, resp)
-  if trial and trial.kind == kind and not trial.resp then trial.resp = resp
+  if trial and trial.kind == kind and not trial.resp then trial.resp = resp; trial.move = answer_move(kind, resp)
   elseif unlabeled and unlabeled.kind == kind then
-    record_measured(kind, resp, unlabeled.opt, unlabeled.score, unlabeled.corner)
+    record_measured(kind, resp, unlabeled.opt, unlabeled.score, unlabeled.corner, answer_move(kind, resp))
     H.last_label = { kind = kind, resp = resp, opt = unlabeled.opt, score = unlabeled.score }
     unlabeled = nil
   end
 end
 -- expected score of an option given what they did: measured, shrunk toward the typed prior
+local move_mhat
 local function mhat(kind, resp, opt, corner)
   local prior = (COUNTERS[kind][resp] and COUNTERS[kind][resp][opt]) and MPRIOR or 0
   local r = nil
@@ -477,6 +485,23 @@ local function mhat(kind, resp, opt, corner)
   return (r.s + prior * MPRIOR_N) / (r.n + MPRIOR_N)
 end
 H.mhat = mhat
+-- the move read: within "they attack", which move? Each expected move's own measured score for this option, shrunk
+-- toward the category's score (worth MPRIOR_N trials), weighted by how often they throw it here (decayed tally).
+H.move_read = true
+move_mhat = function(kind, resp, opt, cat)
+  local tally, tot, sum = reads.moves[kind] or {}, 0, 0
+  for name, c in pairs(tally) do
+    if name ~= "?" then
+      local r = measured.all and measured.all[kind] and measured.all[kind]["move:" .. name]
+      r = r and r[opt]
+      local v = r and (r.s + cat * MPRIOR_N) / (r.n + MPRIOR_N) or cat
+      sum, tot = sum + c * v, tot + c
+    end
+  end
+  if tot < 2 then return cat end                       -- no move read on less than two named moves
+  H.move_read_used = (H.move_read_used or 0) + 1
+  return sum / tot
+end
 function H.learned(kind, opt, corner)                  -- shrunk mean score in [-1, 1], or nil if never tried
   local rc = corner and results_c[corner] and results_c[corner][kind] and results_c[corner][kind][opt]
   if rc and rc.n >= 3 then return rc.s / (rc.n + 1) end   -- this corner's own record, once it has one
@@ -506,7 +531,11 @@ local function choose(kind)
     for k in pairs(opts) do
       local e = 0
       if total > 0 then
-        for resp, n in pairs(t) do e = e + (n / total) * mhat(kind, resp, k, H.corner_read and H.corner or nil) end
+        for resp, n in pairs(t) do
+          local v = mhat(kind, resp, k, H.corner_read and H.corner or nil)
+          if H.move_read and (resp == "attack" or resp == "throw") then v = move_mhat(kind, resp, k, v) end
+          e = e + (n / total) * v
+        end
       end
       w[k] = (DEFAULTS[kind][k] or 1) * math.exp(MGAIN * e)
     end

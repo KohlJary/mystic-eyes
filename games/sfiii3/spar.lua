@@ -55,6 +55,7 @@ brain.combos_on = os.getenv("MYSTIC_SPAR_COMBOS") == "1"
 brain.sensei = os.getenv("MYSTIC_SENSEI") == "1"     -- sensei v0: one habit at a time (rounds on)
 if brain.sensei then brain.learn = false end
 local PARTS = env("MYSTIC_SPAR_READ_PARTS")          -- "jumps" or "situations": use only that part of the read
+if env("MYSTIC_SPAR_MOVE_READ") == "0" then brain.move_read = false end   -- ablation: category read only
 if PARTS == "jumps" then brain.read_situations = false elseif PARTS == "situations" then brain.read_jumps = false end
 local DUMMY_NAME = SELFTEST and env("MYSTIC_SPAR_DUMMY")
 local DUMMIES = DUMMY_NAME and dofile(DIR .. "dummies.lua") or nil
@@ -344,6 +345,9 @@ local function count_game(frame, res)
   if SET_FT > 0 and games[w] >= SET_FT and not set_over then
     set_over = { winner = w, at = clock }
     event(frame, string.format("set_end_%s_won_you_%d_bot_%d", w, games.you, games.bot))
+    local mv = 0
+    for k in pairs((brain.measured.all or {}).after_block or {}) do if k:find("^move:") then mv = mv + 1 end end
+    event(frame, string.format("move_read_used_%d_moves_scored_after_block_%d", brain.move_read_used or 0, mv))
   end
 end
 local function round_end(frame)
