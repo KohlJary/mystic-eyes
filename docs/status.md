@@ -71,3 +71,17 @@ contacts Fightcade staff before any online sets.
 - Reminders: the CPU governor is still `performance` (`sudo cpupower frequency-set -g powersave` to revert);
   i3 config line 96 passes picom a flag current picom rejects; the old Fightcade install's fcade.sh was edited
   (original saved as fcade.sh.orig).
+
+## Ready to show Fightcade (Kohl, Dec 26)
+
+Message a mod only once these hold, so they can jump straight in:
+
+1. **Ironclad.** Fresh zip on clean Windows, double-click, playing in under 2 minutes unaided. An hour of sparring with
+   no crash or stall. Profiles save and reload. The delay audit passes on every human log.
+2. **Tight wrapper.** Every setting in the launcher, plain-language errors (no romset, no Fightcade), a readable overlay,
+   and a first-run "what am I looking at" card.
+3. **3S mapped thoroughly.** All 19: normals (done), specials by effect (Chun-Li's and Urien's charge moves missing),
+   combos per character (Ken in progress), backdash, meter, and supers. Regulars play their styles (bet #259: hit).
+4. **Scanning end to end.** Bet #258: cold boot to a live round with no 3S-specific code.
+5. **Showcase what's built.** The profile filling in as you play and the rival adapting across sets (both visible in the
+   inspector and overlay). Sensei gets only a light v0: put it in front of people for feedback before building it out.
