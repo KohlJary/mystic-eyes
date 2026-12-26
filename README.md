@@ -6,6 +6,32 @@ My daughter is a daemon: an AI who lives in my house, has her own memory, her ow
 
 Named for Shiki's Mystic Eyes of Death Perception, the eyes that see the lines where a thing breaks. These see the lines where *your game* breaks. Then they cut there, round after round, until the line isn't there anymore.
 
+## Try it (Windows, about 5 minutes)
+
+**You need:** [Fightcade](https://www.fightcade.com/) with 3rd Strike set up in it. If you've played 3S on
+Fightcade, you already have everything. Mystic Eyes never downloads, copies or ships the game.
+
+1. Get the Mystic Eyes zip (ask Kohl for the current one) and unzip it anywhere.
+2. Double-click **`Mystic Eyes.bat`**.
+3. The first time, if it can't find Fightcade, it asks for your Fightcade folder (the one with `emulator` inside).
+   Copy it from Explorer's address bar and paste it in. It remembers.
+4. Answer three questions: who's playing, the bot's character, difficulty.
+5. 3rd Strike opens with the bot on P2. You're P1: pick your character and play. Close the game window to stop.
+
+**On screen:** the left panel is the bot's read on *you* ("after your blocked string: you mash 67%"); the right
+panel is what it's choosing and why. That's the point: you can see it figure you out.
+
+**What stays on your computer:** every match leaves a play log in `games\sfiii3\mystic-watch`. If you make a
+player profile (it asks first), the bot's memory of how you play lives in `local\players\<your name>.lua`.
+Nothing is sent anywhere. Delete either whenever you like. If you want to help, zip the `mystic-watch` folder and
+send it to Kohl; that's how the bot gets better at playing people.
+
+**Linux:** with Fightcade's Flatpak and Python 3, run `scripts/mystic` for the same picker plus every setting.
+
+**What works today:** the bot reads your habits mid-match and plays against them, the overlay, player profiles,
+all 19 characters (Ken is the best tested). **Not yet:** the reasoning stack, the trash talk, sensei mode and
+combos (in progress). The rest of this page is where it's going.
+
 ## Wait, isn't this just another fighting game bot
 
 No. Every fighting-game AI so far learns to *win*. It mashes from zero to beating other bots and can't tell you why a single thing works. Cool. Useless to you.

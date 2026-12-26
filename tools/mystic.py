@@ -108,7 +108,7 @@ def knob_env(st):
 
 CONSENT = ("The bot will remember how you play (your habits per situation and what works against you) in a file on "
            "this machine, local/players/<name>.lua. Nothing leaves this machine. Delete it any time with "
-           "`mystic forget <name>`.")
+           "`mystic forget <name>`. Every match also leaves a play log in games/sfiii3/mystic-watch, on this machine only.")
 
 
 def safe_id(name):
@@ -133,7 +133,7 @@ def profile_sets(pid):
 def who_is_playing():
     """returns ("", "guest") for no profile, (id, label) for a profile, or None on q."""
     opts = [(p, p, f"profile, {profile_sets(p)} sets") for p in people()]
-    opts += [("__new", "New player", "make a profile (asks first)"), ("__guest", "Guest", "no profile: nothing kept"),
+    opts += [("__new", "New player", "make a profile (asks first)"), ("__guest", "Guest", "no profile (the match log stays on this machine)"),
              ("__forget", "Forget a player", "delete someone's profile")]
     while True:
         w = ask("who's playing", opts)

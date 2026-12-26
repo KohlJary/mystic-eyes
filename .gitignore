@@ -13,3 +13,4 @@ tools/*.exe
 
 # per-machine data: player profiles (consenting players only), never committed
 local/
+dist/
