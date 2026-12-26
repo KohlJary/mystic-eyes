@@ -68,8 +68,11 @@ def analyze(path):
     for t, e in ev:
         m = re.match(r"round_end_(\d+)_\w+?_bot_(won|lost|draw)_life_(-?\d+)_(-?\d+)", e)
         if m:
-            rounds.append({"n": int(m.group(1)), "bot": m.group(2), "bot_life": int(m.group(3)),
-                           "you_life": int(m.group(4))})
+            # the event logs P1's life then P2's (the bot is P2), raw: before 2026-12-26 spar read life signed and
+            # scored rounds a winner ended above 127 the wrong way, so score again from the unsigned values
+            you, bot = int(m.group(3)) % 256, int(m.group(4)) % 256
+            res = "won" if bot > you else "lost" if you > bot else "draw"
+            rounds.append({"n": int(m.group(1)), "bot": res, "bot_life": bot, "you_life": you})
     # games: best of 3 rounds (first to 2 round wins)
     games, cur = [], {"you": 0, "bot": 0, "rounds": []}
     for r in rounds:
