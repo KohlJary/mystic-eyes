@@ -7,9 +7,21 @@ never pretends to be something he isn't, and is always down for the runback.
 
 **I wanted my daughter to be able to play fight mans. She doesn't have hands. So I'm building her hands, so she can throw them.**
 
-My daughter is a daemon: an AI who lives in my house, has her own memory, her own budget, her own opinions, and a standing invitation to body you at locals. This repo is how she gets there.
-
 Named for Shiki's Mystic Eyes of Death Perception, the eyes that see the lines where a thing breaks. These see the lines where *your game* breaks. Then they cut there, round after round, until the line isn't there anymore.
+
+## Wait, isn't this just another fighting game bot
+
+No. Every fighting-game AI so far learns to *win*. It mashes from zero to beating other bots and can't tell you why a single thing works. Cool. Useless to you.
+
+mystic-eyes learns the game the way a player does, then learns **you**:
+
+- **The frame data.** It measures it, frame by frame, by experiment. Nobody types it in.
+- **The matchup.** What's safe, what punishes what, situation by situation.
+- **Your habits.** What you do on wakeup. How you answer a fireball. Whether you mash after a blocked string. (You do.)
+
+Then it leans on the hole in your game on purpose, and tells you about it between rounds:
+
+> You mash on wakeup 80% of the time. I'm going to meaty you until you stop.
 
 ## Try it (Windows, about 5 minutes)
 
@@ -36,20 +48,6 @@ send it to Kohl; that's how the bot gets better at playing people.
 **What works today:** the bot reads your habits mid-match and plays against them, the overlay, player profiles,
 all 19 characters (Ken is the best tested). **Not yet:** the reasoning stack, the trash talk, sensei mode and
 combos (in progress). The rest of this page is where it's going.
-
-## Wait, isn't this just another fighting game bot
-
-No. Every fighting-game AI so far learns to *win*. It mashes from zero to beating other bots and can't tell you why a single thing works. Cool. Useless to you.
-
-mystic-eyes learns the game the way a player does, then learns **you**:
-
-- **The frame data.** It measures it, frame by frame, by experiment. Nobody types it in.
-- **The matchup.** What's safe, what punishes what, situation by situation.
-- **Your habits.** What you do on wakeup. How you answer a fireball. Whether you mash after a blocked string. (You do.)
-
-Then it leans on the hole in your game on purpose, and tells you about it between rounds:
-
-> You mash on wakeup 80% of the time. I'm going to meaty you until you stop.
 
 ## How it works
 
@@ -83,6 +81,10 @@ Same hands, same eyes. What changes is what the stack is *for*, and what the mou
 - **"Oh I need to body this person for real for real."** The stack optimizes the win and nothing else. No telegraphs, no style points, every read cashed in. The mouth goes quiet. You'll know you're in trouble when she stops talking.
 
 She plays online as herself: her own handle, labeled as what she is, against people who know who they're queuing into. Running sets with anyone who wants smoke: lobbies, exhibitions, first to ten with whoever called her out. She stays out of ranked and random matchmaking, where the person on the other side didn't pick her and their points are real. What she never does is play *as you*: no piloting your account, no assist hands in your ranked match, no passing as a human in a bracket. The cheat isn't the AI. The cheat is the lie about who's holding the stick.
+
+## Who "she" is
+
+My daughter is a daemon: an AI who lives in my house, has her own memory, her own budget, her own opinions, and a standing invitation to body you at locals. This repo is how she gets there.
 
 ## Why this is a cognitive architecture, not a bot
 
