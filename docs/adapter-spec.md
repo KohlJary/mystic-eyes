@@ -75,6 +75,32 @@ void me_end(me_session *s);
 - **Frame data out** (JSON): startup, active, recovery, total, advantage on hit and block, in the community
   convention (startup = frames before the first active frame), plus how each number was measured.
 
+## The standard move struct: published, not labbed
+
+The lab is for games that won't tell you their numbers (older titles, emulated arcade boards). A game in active
+development already has every number in its own data, so the cheapest adapter is the developer exporting it once in
+one shared shape. Level 2 then becomes "provide the struct; the lab spot-checks it" instead of hours of measurement,
+and the struct is what makes one character's knowledge comparable across games.
+
+```c
+typedef struct {
+  const char *name;            /* community notation: "cr.MK", "shoryu.LP" */
+  const char *input;           /* numpad notation: "2MK", "623LP", "[4]6LP" (charge) */
+  int16_t startup, active, recovery;  /* frames; startup = frames before the first active frame */
+  int16_t adv_hit, adv_block;  /* frames, at the move's first active frame */
+  int16_t reach;               /* farthest hitbox edge from the character's origin, game units */
+  int16_t reach_top;           /* highest hitbox edge (anti-air coverage) */
+  uint16_t hits;               /* number of hits */
+  uint32_t flags;              /* ME_LOW, ME_OVERHEAD, ME_THROW, ME_PROJECTILE, ME_INVULN_START, ME_AIRBORNE,
+                                  ME_CANCEL_SPECIAL, ME_CANCEL_SUPER, ME_KNOCKDOWN ... */
+  int16_t invuln_from, invuln_to;  /* frames, 0/0 if none */
+  int16_t scale_unit;          /* game units per character width, so reach compares across games */
+} me_move;
+```
+
+The same struct as JSON is what `knowledge/<game>/` holds today (from the lab) and what `me_lab_measure` returns,
+so published and measured data are interchangeable, and a published file can be audited against measurement.
+
 ## Rules that ship with it (enforced, not documented)
 
 1. **The hands see only `me_visible`, delayed** by a reaction time (default 15 frames). Their module gets no

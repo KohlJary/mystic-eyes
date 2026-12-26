@@ -197,3 +197,6 @@ the same each time: readable); the lab tunes the piano (measures every key: star
 MIDI port (performance separate from instrument); the read is the learning (it listens to the person playing the
 duet and re-punches the roll between phrases); the 15-frame delay means it hears the room, never your sheet music.
 Sensei is the piano that slows down and plays your part back until you can play it yourself.
+Kohl, same night: a standardized move struct would drastically cut the manual labbing; the lab is mostly for older
+titles. Now in docs/adapter-spec.md ("The standard move struct: published, not labbed"): new games export once, the
+lab spot-checks, and published and measured data share one shape.
