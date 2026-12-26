@@ -409,6 +409,8 @@ def run():
                   "(checked frame by frame), then come back here."),
                  ("guide", "How it works", "What's different here: the eyes, the read, measured counters, the lab, "
                   "remembering you, and the open questions. With diagrams."),
+                 ("packs", "Game packs", "Games and what the lab knows about them (frame data, combos, the cast), "
+                  "versioned. See what's installed, get new games and updates."),
                  ("data", "Your data", "What the bot has learned about each player, and the full inspector. Delete a profile here too."),
                  ("quit", "Quit", "")]
         c = ui.menu("Mystic Eyes", items, start=i, panel=lambda key, t: ui.manifesto())
@@ -428,6 +430,9 @@ def run():
             if s2 is not None:
                 st = s2
                 M.save_settings(st)
+        elif c == "packs":
+            packs_menu(ui)
+            ps = M.packs()                       # a new or updated pack shows up in Play right away
         elif c == "data":
             data_menu(ui)
         elif c == "guide":
@@ -861,6 +866,39 @@ def guide_page(ui, entry):
             G.draw(pygame, ui.screen, kind, (770, 170, W - 840, 240), (pygame.time.get_ticks() - t0) / 1000, ui.small)
         pygame.display.flip()
         ui.clock.tick(60)
+
+
+def packs_menu(ui):
+    import packs as PK
+    while True:
+        rows, err = PK.status()
+        items = []
+        for r in rows:
+            have = f"version {r['have']} installed" if r["have"] else "not installed"
+            offer = (f"; {r['offer']} available" if r["action"] else "; up to date" if r["offer"] else "")
+            tag = {"install": "  [get]", "update": "  [update]"}.get(r["action"], "")
+            items.append((r["id"], r["title"] + tag, have + offer + "."))
+        if err:
+            items.append(("__none", "No pack index", f"{err.capitalize()}. Installed packs still work; "
+                          "check your connection, or set MYSTIC_PACK_INDEX."))
+        c = ui.menu("Game packs", items or [("__none", "No packs", "")])
+        if c is None:
+            return
+        r = next((r for r in rows if r["id"] == c), None)
+        if not r or not r["action"]:
+            continue
+        p = r["pack"]
+        verb = "Install" if r["action"] == "install" else "Update"
+        if not ui.confirm(f"{verb} {r['title']} {r['offer']}?",
+                          f"{p['size'] // 1024} KiB. The pack's checksums are checked before anything is written"
+                          + (f"; your {r['have']} is kept in local/pack-backup." if r["have"] else ".")):
+            continue
+        try:
+            man, old = PK.install(r["id"])
+            ui.page(verb + "ed", [f"{man['title']} {man['version']} is installed" +
+                                  (f" (was {old})." if old else "."), "Pick it under Play."], [("back", "Back", "")])
+        except Exception as e:
+            ui.page("Not installed", [f"{type(e).__name__}: {e}", "Nothing was written."], [("back", "Back", "")])
 
 
 def data_menu(ui):

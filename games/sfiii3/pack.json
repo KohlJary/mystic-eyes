@@ -1,6 +1,7 @@
 {
   "id": "sfiii3",
   "title": "Street Fighter III: 3rd Strike",
+  "version": "0.1.0",
   "emulator": "fightcade-fbneo",
   "romsets": ["sfiii3nr1"],
   "sandbox": "scripts/fc-sandbox.sh",
