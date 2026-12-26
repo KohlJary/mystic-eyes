@@ -16,27 +16,23 @@ WATCHER="$G\\watcher.lua"
 LAB="$G\\lab.lua"
 DRILL="$G\\drill.lua"
 SPAR="$G\\spar.lua"
+EMU="Z:\\app\\fightcade\\Fightcade\\emulator\\fbneo\\fcadefbneo.exe"   # full path: the loader starts it
 case "$1" in
   offline)
     cd /app/fightcade/Fightcade/emulator/fbneo || exit 1
-    $W fcadefbneo.exe sfiii3nr1 &
     if [ "${MYSTIC_NO_WATCH:-0}" != 1 ]; then
-      sleep 3
-      $W "$LOADER" "$WATCHER" 60 || echo "watcher didn't load; use Game > Lua Scripting" >&2
-    fi
-    wait ;;
+      $W "$LOADER" --launch "$EMU sfiii3nr1" "$WATCHER" 60 || echo "watcher didn't load; use Game > Lua Scripting" >&2
+    else
+      $W fcadefbneo.exe sfiii3nr1
+    fi ;;
   drill)
     cd /app/fightcade/Fightcade/emulator/fbneo || exit 1
-    $W fcadefbneo.exe sfiii3nr1 &
-    sleep 3
-    $W "$LOADER" "$DRILL" 60 || echo "drill didn't load; use Game > Lua Scripting > drill.lua" >&2
-    wait ;;
+    # the loader starts the emulator itself and binds to that process's windows, so instances can run side by side
+    $W "$LOADER" --launch "$EMU sfiii3nr1" "$DRILL" 60 || echo "drill didn't load; use Game > Lua Scripting > drill.lua" >&2 ;;
   spar)
     cd /app/fightcade/Fightcade/emulator/fbneo || exit 1
-    $W fcadefbneo.exe sfiii3nr1 &
-    sleep 3
-    $W "$LOADER" "$SPAR" 60 || echo "spar didn't load; use Game > Lua Scripting > spar.lua" >&2
-    wait ;;
+    # the loader starts the emulator itself and binds to that process's windows, so instances can run side by side
+    $W "$LOADER" --launch "$EMU sfiii3nr1" "$SPAR" 60 || echo "spar didn't load; use Game > Lua Scripting > spar.lua" >&2 ;;
   lab)
     exec $W "$LOADER" "$LAB" 30 ;;
   load)   # load any script from mystic-eyes/games/sfiii3 by file name: fc-sandbox.sh load lab_probe.lua
