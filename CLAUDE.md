@@ -229,5 +229,10 @@ You're building hands for a daemon so she can throw them: a fighting-game AI tha
 - Bets go in the ledger before the checks: `cd ~/robokohl && python -m robokohl.ledger add --by ... --prediction ... --falsifier ... --why ... --check-when ...`.
 - Every run that checks something gets receipts: raw data, the command and every output (failures included) in ~/house/repos/receipts/mystic-eyes/<YYYY-MM-DD>-<run>/, with a short README covering what ran, the commit, the result and which bet it settles. Scrub paths and keys.
 - Count in sessions and milestones, not calendar time.
-- The coach models only people who sat down and said yes. "For real" mode never passes as a human in a bracket.
+- Remembering how someone plays is just remembering (Kohl, 2026-12-26): the bot may keep a fading memory of any
+  opponent's habits (the read, the measured counters) keyed by their handle, with no personal information: no real
+  names, no messages or chat, no footage, nothing about them outside the game. It stays on this machine and is
+  deletable. Coaching someone (sensei, reports about them, their logs or replays shown or shared) needs their yes.
+  The population pool takes only aggregate scores, never one person's logs. Online play still waits for Fightcade
+  staff, and the bot is always labelled. "For real" mode never passes as a human in a bracket.
 - Holy shit first when presenting the work. The misses get one straight line.
