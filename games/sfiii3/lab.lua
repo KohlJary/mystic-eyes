@@ -155,6 +155,7 @@ local function run(btn, stance, p2mode, jump_at, frames, st)
     rec[f] = { box = box(P1), box2 = box(P2), reach = rch, top = top, anim = rw(P1 + 0x202), atk2 = rb(P2 + 0x428), y1 = y(P1), y2 = y(P2), h2 = rw(P2 + 0x33E), l2 = rb(P2 + 0x9F), stock = rb(0x020695BF),
                frz = rb(P1 + 0x45), blk = rb(P2 + 0x3D3), gap = math.abs(x(P1) - x(P2)) }
     if rec[f].h2 ~= h2_0 then hit_seen = true end
+    if jump_at and jump_at.stop_air_before and f < jump_at.stop_air_before and rec[f].y2 > 0 then break end   -- already no combo
   end
   return rec
 end
@@ -470,8 +471,9 @@ end
 local function chain_test(names, ks, p2mode)
   local mv = chain_mv(names, ks)
   if not mv then return false, 0 end
-  local F = ks[#ks] + 90
-  local rec = run(mv, nil, p2mode, { who = "p2", after_hit = true }, F)
+  local rec = run(mv, nil, p2mode, { who = "p2", after_hit = true, stop_air_before = ks[#ks] }, ks[#ks] + 100)
+  local F = #rec
+  if F < ks[#ks] then return false, 0 end
   local hitf = {}
   for f = 2, F do if rec[f].h2 > rec[f - 1].h2 then hitf[#hitf + 1] = f end end
   if #hitf < #names then return false, 0 end
@@ -500,18 +502,48 @@ local COMBO_METER = (os.getenv("MYSTIC_LAB_COMBO_METER") or "") ~= ""
 local combo_results = {}
 if COMBOS then
   if COMBO_METER then RUN_PRELUDE = fill_meter end
+  -- which supers and EX moves this character has on this art: each, from neutral with the meter full, must spend
+  -- stock; a chain that names any other is skipped untested
+  local real = {}
+  if COMBO_METER then
+    for _, e in ipairs(SUPERS) do
+      savestate.load(state); fill_meter()
+      local s0, spent = rb(STOCK), false
+      for _, c in ipairs(e[2].pre or {}) do press(c, {}) end
+      press(e[2].press, {})
+      for _ = 1, 150 do press({}, {}); if rb(STOCK) < s0 then spent = true; break end end   -- the super flash comes first
+      real[e[1]] = spent
+      log("metered " .. e[1] .. " " .. (spent and "yes" or "no"))
+    end
+  end
   for item in COMBOS:gmatch("[^;]+") do
     local ch = chain_parse(item)
     local tail = ch[#ch]
-    if #ch >= 2 and tail.lo then
+    local named_ok = true
+    for _, m in ipairs(ch) do if IS_METERED[m.name] and not real[m.name] then named_ok = false end end
+    if #ch >= 2 and tail.lo and named_ok then
       local names, ks = {}, {}
       for i, m in ipairs(ch) do names[i] = m.name; ks[i] = m.k end
-      local ok, dmg = {}, {}
-      for k = tail.lo, tail.hi do
-        ks[#ch] = k
-        local good, d = chain_test(names, ks, COMBO_P2)
-        if good then ok[#ok + 1] = k; dmg[#dmg + 1] = d end
+      -- every other frame, then outward from each frame that works until the window ends: the same windows,
+      -- half the runs where nothing combos (a 1-frame link can fall between samples)
+      local res = {}
+      local function at(k)
+        if k < tail.lo or k > tail.hi then return false end
+        if res[k] == nil then
+          ks[#ch] = k
+          local good, d = chain_test(names, ks, COMBO_P2)
+          res[k] = good and d or false
+        end
+        return res[k]
       end
+      for k = tail.lo, tail.hi, 2 do
+        if at(k) then
+          local j = k - 1; while at(j) do j = j - 1 end
+          j = k + 1; while at(j) do j = j + 1 end
+        end
+      end
+      local ok, dmg = {}, {}
+      for k = tail.lo, tail.hi do if res[k] then ok[#ok + 1] = k; dmg[#dmg + 1] = res[k] end end
       local prefix = item:match("^(.*)>[^>]*$")
       combo_results[#combo_results + 1] = { a = ch[1].name, b = tail.name, prefix = prefix, n = #ch, ok = ok, dmg = dmg }
       log("combo " .. prefix .. " > " .. tail.name .. " " .. table.concat(ok, ",") .. (#dmg > 0 and (" dmg " .. table.concat(dmg, ",")) or ""))

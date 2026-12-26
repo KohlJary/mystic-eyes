@@ -1,0 +1,157 @@
+"""A bare libretro front end: load an emulator core and a game, step frames with no display and no frame limit,
+read and write RAM, save and load states in memory. The core and the game are the user's own local files.
+
+    from retro import Core
+    c = Core(core_path, rom_path, workdir)
+    c.run(60); c.read(0x02068C6C, 2); s = c.save(); c.load(s)
+"""
+import ctypes as C
+import os
+
+ENV_GET_CAN_DUPE, ENV_SET_PIXEL_FORMAT, ENV_GET_SYSTEM_DIRECTORY = 3, 10, 9
+ENV_GET_VARIABLE, ENV_GET_SAVE_DIRECTORY, ENV_SET_MEMORY_MAPS = 15, 31, 36 | 0x10000
+ENV_GET_LOG_INTERFACE = 27
+
+
+class GameInfo(C.Structure):
+    _fields_ = [("path", C.c_char_p), ("data", C.c_void_p), ("size", C.c_size_t), ("meta", C.c_char_p)]
+
+
+class MemDesc(C.Structure):
+    _fields_ = [("flags", C.c_uint64), ("ptr", C.c_void_p), ("offset", C.c_size_t), ("start", C.c_size_t),
+                ("select", C.c_size_t), ("disconnect", C.c_size_t), ("len", C.c_size_t), ("addrspace", C.c_char_p)]
+
+
+class MemMap(C.Structure):
+    _fields_ = [("descriptors", C.POINTER(MemDesc)), ("num", C.c_uint)]
+
+
+class Variable(C.Structure):
+    _fields_ = [("key", C.c_char_p), ("value", C.c_char_p)]
+
+
+ENV_CB = C.CFUNCTYPE(C.c_bool, C.c_uint, C.c_void_p)
+VIDEO_CB = C.CFUNCTYPE(None, C.c_void_p, C.c_uint, C.c_uint, C.c_size_t)
+AUDIO_CB = C.CFUNCTYPE(None, C.c_int16, C.c_int16)
+AUDIO_BATCH_CB = C.CFUNCTYPE(C.c_size_t, C.c_void_p, C.c_size_t)
+POLL_CB = C.CFUNCTYPE(None)
+STATE_CB = C.CFUNCTYPE(C.c_int16, C.c_uint, C.c_uint, C.c_uint, C.c_uint)
+
+# RetroPad ids
+B, Y, SELECT, START, UP, DOWN, LEFT, RIGHT, A, X, L, R, L2, R2, L3, R3 = range(16)
+
+
+class Core:
+    def __init__(self, core_path, rom_path, workdir, options=None):
+        self.lib = C.CDLL(core_path)
+        self.workdir = os.path.abspath(workdir)
+        os.makedirs(self.workdir, exist_ok=True)
+        self._dir = C.c_char_p(self.workdir.encode())
+        self.maps = []
+        self.options = {k.encode(): C.c_char_p(v.encode()) for k, v in (options or {}).items()}
+        self.pad = [set(), set()]                     # held RetroPad ids, per port
+        self.frame_px = None
+        self._cbs = [ENV_CB(self._env), VIDEO_CB(self._video), AUDIO_CB(lambda l, r: None),
+                     AUDIO_BATCH_CB(lambda d, n: n), POLL_CB(lambda: None), STATE_CB(self._state)]
+        L = self.lib
+        L.retro_set_environment(self._cbs[0])
+        L.retro_set_video_refresh(self._cbs[1])
+        L.retro_set_audio_sample(self._cbs[2])
+        L.retro_set_audio_sample_batch(self._cbs[3])
+        L.retro_set_input_poll(self._cbs[4])
+        L.retro_set_input_state(self._cbs[5])
+        L.retro_init()
+        self._rom = rom_path.encode()
+        info = GameInfo(self._rom, None, 0, None)
+        if not L.retro_load_game(C.byref(info)):
+            raise RuntimeError("the core would not load the game")
+        L.retro_serialize_size.restype = C.c_size_t
+        L.retro_serialize.argtypes = [C.c_void_p, C.c_size_t]
+        L.retro_unserialize.argtypes = [C.c_void_p, C.c_size_t]
+        L.retro_serialize.restype = L.retro_unserialize.restype = C.c_bool
+
+    # ---- callbacks
+    def _env(self, cmd, data):
+        if cmd in (ENV_GET_SYSTEM_DIRECTORY, ENV_GET_SAVE_DIRECTORY):
+            C.cast(data, C.POINTER(C.c_char_p))[0] = self._dir.value
+            return True
+        if cmd == ENV_SET_PIXEL_FORMAT or cmd == ENV_GET_CAN_DUPE:
+            if cmd == ENV_GET_CAN_DUPE:
+                C.cast(data, C.POINTER(C.c_bool))[0] = True
+            return True
+        if cmd == ENV_GET_VARIABLE:
+            v = C.cast(data, C.POINTER(Variable))[0]
+            if v.key in self.options:
+                C.cast(data, C.POINTER(Variable))[0].value = self.options[v.key]
+                return True
+            return False
+        if cmd == ENV_SET_MEMORY_MAPS:
+            m = C.cast(data, C.POINTER(MemMap))[0]
+            self.maps = [(m.descriptors[i].start, m.descriptors[i].len, m.descriptors[i].ptr, m.descriptors[i].offset,
+                          m.descriptors[i].flags) for i in range(m.num)]
+            return True
+        return False
+
+    def _video(self, data, w, h, pitch):
+        self.frame_px = (w, h)
+
+    def _state(self, port, device, index, id_):
+        return 1 if port < 2 and id_ in self.pad[port] else 0
+
+    # ---- use
+    def run(self, n=1):
+        for _ in range(n):
+            self.lib.retro_run()
+
+    def save(self):
+        n = self.lib.retro_serialize_size()
+        buf = C.create_string_buffer(n)
+        if not self.lib.retro_serialize(buf, n):
+            raise RuntimeError("serialize failed")
+        return buf
+
+    def load(self, buf):
+        if not self.lib.retro_unserialize(buf, len(buf)):
+            raise RuntimeError("unserialize failed")
+
+
+class RAM:
+    """CPS3 main RAM (0x02000000, 512 KiB) as FBNeo serializes it: at RAM_AT in the state, as little-endian 32-bit
+    words (found by finding the frame counter at 0x02007F00 ticking once a frame). Reads come from one snapshot;
+    writes patch the snapshot and load it back."""
+    BASE, SIZE = 0x02000000, 0x80000
+
+    def __init__(self, core, at=0x204):
+        self.core, self.at = core, at
+        self.snap()
+
+    def snap(self):
+        self.buf = self.core.save()
+        self.mem = memoryview(self.buf).cast("B")      # no copy: reads and writes go straight to the buffer
+        return self
+
+    def _i(self, a):
+        return self.at + ((a - self.BASE) ^ 3)
+
+    def rb(self, a):
+        return self.mem[self._i(a)]
+
+    def rbs(self, a):
+        v = self.rb(a)
+        return v - 256 if v > 127 else v
+
+    def rw(self, a):
+        return (self.rb(a) << 8) | self.rb(a + 1)
+
+    def rws(self, a):
+        v = self.rw(a)
+        return v - 65536 if v > 32767 else v
+
+    def rd(self, a):
+        return (self.rw(a) << 16) | self.rw(a + 2)
+
+    def wb(self, a, v):
+        self.mem[self._i(a)] = v & 0xFF
+
+    def commit(self):
+        self.core.load(self.buf)
