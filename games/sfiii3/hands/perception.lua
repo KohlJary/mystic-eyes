@@ -32,17 +32,24 @@ function M.read_player(read, base)
   }
 end
 
--- A delay line: push the true visible frame each frame, get back the one from `delay` frames ago.
+-- A delay line for the opponent: push the true visible frame each frame; get back the opponent as they were
+-- `delay` frames ago, and yourself as you are now. A player knows their own body (where they stand, their life,
+-- that they're getting up) without reacting to it; only what the other player does arrives late. Kohl,
+-- 2026-12-25: reversals were 15 frames late when the brain watched itself on the same delay.
+-- seen.frame is the opponent's (delayed) frame; distance is between you now and them as last seen.
 function M.new(delay)
-  local buf, n = {}, 0
+  local buf, n, me_now = {}, 0, nil
   local self = { delay = delay }
   function self.push(frame, me, them)
     n = n + 1
-    buf[n] = { frame = frame, me = me, them = them, distance = math.abs(me.x - them.x) }
+    buf[n] = { frame = frame, them = them }
     buf[n - delay - 2] = nil
+    me_now = me
   end
   function self.get()
-    return buf[n - delay] -- nil until `delay` frames have passed
+    local b = buf[n - delay]  -- nil until `delay` frames have passed
+    if not b then return nil end
+    return { frame = b.frame, me = me_now, them = b.them, distance = math.abs(me_now.x - b.them.x) }
   end
   return self
 end

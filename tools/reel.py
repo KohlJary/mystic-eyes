@@ -210,9 +210,9 @@ def seg_over(take, start, lines, dur, out):
 
 
 INTRO = [
-    ("This is Mystic Eyes: a sparring partner for fighting games. It sees the game fifteen frames late, about "
+    ("This is Mystic Eyes: a sparring partner for fighting games. It sees you fifteen frames late, about "
      "human reaction time, and it learns your habits while you play.",
-     [("What it is", 64, INK), ("a sparring partner that sees the game 15 frames late, like you do", 40, INK),
+     [("What it is", 64, INK), ("a sparring partner that sees you 15 frames late, like a person would", 40, INK),
       ("and learns your habits while you play", 40, RED)]),
     ("It's for players who want practice that feels like a person, and tells you what it saw. And for developers "
      "who want an opponent that can explain why it did what it did.",
@@ -241,10 +241,32 @@ OUTRO = [
 ]
 
 
+# --short (~90 s): one intro beat, the demo, results, two "where it goes" beats. Kohl: where it goes stays in.
+INTRO_SHORT = [
+    ("This is Mystic Eyes, a sparring partner for fighting games. No input reading: it sees you fifteen frames "
+     "late, like you do, and it learns your habits while you play. Every decision it makes has a receipt.",
+     [("Mystic Eyes", 64, INK), ("no input reading: it sees you 15 frames late, like a person would", 40, INK),
+      ("it learns your habits, and every decision has a receipt", 40, RED)]),
+]
+OUTRO_SHORT = [
+    ("Where it goes: it already keeps score of its own choices. Next it remembers you between sets, if you've said "
+     "yes, and grows a style of its own. Then a sensei that teaches you to break your habits, and a rival that "
+     "follows you from game to game.",
+     [("Where it goes", 64, INK), ("now: keeps score of its own choices", 40, INK),
+      ("next: remembers you between sets (opt-in), grows its own style", 40, INK),
+      ("then: a sensei, and a rival that follows you from game to game", 40, BLUE)]),
+    ("And any game. Habits are situations, not buttons, so they carry. Like MIDI, for fighting game AI.",
+     [("Any game", 64, INK), ("habits are situations, not buttons, so they carry", 40, INK),
+      ("MIDI for fighting game AI", 44, RED)]),
+]
+
+
 def main(argv):
     take, log, out = argv[0], argv[1], argv[2]
     voice = argv[argv.index("--voice") + 1] if "--voice" in argv else VOICE
     results = [argv[i + 1] for i, a in enumerate(argv) if a == "--results"]
+    short = "--short" in argv
+    intro, outro = (INTRO_SHORT, OUTRO_SHORT) if short else (INTRO, OUTRO)
     clk = Clock(frame_map(take))
     m = pick_moments(load(log), clk)
     if not m:
@@ -265,7 +287,7 @@ def main(argv):
         ("card", "The computer doesn't read your inputs. It reads your habits.",
          [("MYSTIC EYES", 110, INK), ("The computer doesn't read your inputs.", 48, INK),
           ("It reads your habits.", 48, RED)]),
-        *[("over", line, (T(p["hit"]) + 5 + 13 * i, lines)) for i, (line, lines) in enumerate(INTRO)],
+        *[("over", line, (T(p["hit"]) + 5 + 13 * i, lines)) for i, (line, lines) in enumerate(intro)],
         ("play", "Here's how it looks. That's Ken on the right, played by the bot. It starts the set knowing nothing "
                  "about who it's fighting. On the left, a test dummy that changes its habits whenever it gets "
                  "punished for them.",
@@ -286,13 +308,14 @@ def main(argv):
     if "antiair" in m:
         beats.append(("play", "And it anti-airs a jump it saw fifteen frames late. No input reading.",
                       (T(m["antiair"]["t"]) - 1.4, 2.6, None, 0.5)))
-    beats.append(("card", "Every decision is logged: what it saw, what it chose, the odds, and why. The play by "
+    if not short:
+      beats.append(("card", "Every decision is logged: what it saw, what it chose, the odds, and why. The play by "
                           "play links each claim to the log line that backs it.",
                   [("Every decision has a receipt", 64, INK), ("what it saw · what it chose · the odds · why", 40, BLUE),
                    ("the play-by-play links each claim to its log line", 40, INK)]))
     if results:
         beats.append(("card", " ".join(results), [(r, 46, INK) for r in results]))
-    beats += [("over", line, (T(s["t"]) + 20 + 13 * i, lines)) for i, (line, lines) in enumerate(OUTRO)]
+    beats += [("over", line, (T(s["t"]) + 20 + 13 * i, lines)) for i, (line, lines) in enumerate(outro)]
     beats.append(("card", "Mystic Eyes. Offline. Consenting players only.",
                   [("MYSTIC EYES", 96, INK), ("offline · consenting players only", 44, BLUE)]))
 

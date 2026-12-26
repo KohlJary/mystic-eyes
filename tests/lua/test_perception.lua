@@ -17,6 +17,13 @@ ok(seen ~= nil, "seen exists after delay")
 ok(P.check(seen), "seen has only visible fields")
 -- 2. the delay holds: after 5 pushes with delay 3, seen is frame 2
 ok(seen.frame == 2, "seen is `delay` frames old (got " .. tostring(seen and seen.frame) .. ")")
+-- 2b. you see yourself now, the opponent `delay` frames late
+local eyes2 = P.new(3)
+for f = 1, 5 do eyes2.push(f, { x = f * 10 }, { x = 100 + f }) end
+local s2 = eyes2.get()
+ok(s2.me.x == 50, "me is current (got " .. tostring(s2.me.x) .. ")")
+ok(s2.them.x == 102, "them is 3 frames late (got " .. tostring(s2.them.x) .. ")")
+ok(s2.distance == 52, "distance: me now vs them as seen (got " .. tostring(s2.distance) .. ")")
 -- 3. a smuggled field is caught
 local bad = { me = { x = 1, inputs = 5 }, them = {}, distance = 0, frame = 1 }
 ok(not P.check(bad), "check rejects a non-visible field")

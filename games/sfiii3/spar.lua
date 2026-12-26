@@ -105,7 +105,7 @@ local last_event = ""
 -- same 15-frame delay), its own style and dice, playing its own character from the roster profiles.
 -- Set by tools/regulars.py: MYSTIC_P1_REGULAR (name), MYSTIC_P1_STYLE ("throw=2,jump_in=0.3,_reversal=1.5"),
 -- MYSTIC_P1_SEED, MYSTIC_P1_LEVEL, MYSTIC_P1_LEARN, MYSTIC_P1_CHARA.
-local regular, reg_eyes, reg_intent = nil, nil, nil
+local regular, reg_eyes, reg_intent, reg_decisions = nil, nil, nil, nil
 if SELFTEST and env("MYSTIC_P1_STYLE") then
   regular = perception.load_hands(DIR .. "hands\\spar_ken.lua")
   local st = {}
@@ -305,6 +305,10 @@ local function before()
     if rs then
       local ok, it = pcall(regular.step, rs)
       if ok then reg_intent = { it or {}, rs.me.facing == 1 } else print("regular brain error: " .. tostring(it)) end
+      if ok and log and regular.decisions ~= reg_decisions then      -- the regular's choices, to audit its style
+        reg_decisions = regular.decisions
+        log:write(string.format('{"t":%d,"p1_decision":{"routine":%s,"why":%s}}\n', frame, q(regular.current), q(regular.why)))
+      end
     end
   end
   last_seen = seen
