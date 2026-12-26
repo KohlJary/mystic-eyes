@@ -11,7 +11,23 @@ local NAME = { crmk = "cr.MK", crmk_fb = "cr.MK > fireball", stmk = "st.MK", crm
   crhp = "cr.HP anti-air", guard = "guard", block_low = "block low", block_high = "block high", walk_in = "walk in",
   walk_out = "back off", dash_in = "dash in", hadoken = "fireball", jump_in = "jump in", neutral_jmk = "neutral j.MK",
   wait = "wait" }
-local function nm(k) return NAME[k] or tostring(k) end
+-- the bot's character's own moves (Kohl: Alex showed "cr.MK > fireball", a Ken combo): a profile renames the options
+local prof = nil
+local function nm(k)
+  local p = prof
+  if p then
+    local poke = p.poke and p.poke.name
+    if k == "crmk" and poke then return poke end
+    if k == "crmk_fb" and poke then return p.fireball and (poke .. " > " .. p.fireball) or poke end
+    if k == "sweep" and p.sweep then return p.sweep.name end
+    if k == "crhp" and p.aa then return p.aa.name end
+    if k == "hadoken" and p.fireball then return p.fireball end
+    if k == "shoryu" then return p.dp or (p.aa and p.aa.name) or NAME[k] end
+    if k == "bait_dp" then return "bait, then " .. (p.dp or (p.aa and p.aa.name) or "reversal") end
+    if k == "grab" and p.grab then return "grab " .. p.grab end
+  end
+  return NAME[k] or tostring(k)
+end
 
 local RED, BLUE, WHITE, DIM = 0xFF5A44FF, 0x6F9BE0FF, 0xEFEAE0FF, 0x9AA0B8FF
 local PANEL, EDGE = 0x0B0F22A8, 0x2B3358FF
@@ -68,6 +84,7 @@ function M.ghost(seen, rws)
 end
 
 function M.draw(brain, seen, rws, reaction)
+  prof = brain.profile
   if MODE == "off" then return end
   local why = brain.why or ""
   if MODE == "light" then
