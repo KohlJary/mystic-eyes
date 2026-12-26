@@ -282,3 +282,18 @@ A bot on the owner's own machine, in their server:
   profiles people who opted in, and never posts about anyone who didn't.
 - Guardrails: only the owner (or roles they choose) can launch anything; nothing posts without the owner's setup.
 After the core loop (read, what works, memory across sets) is solid.
+
+## The core (Kohl, 2026-12-25)
+
+"That plus being able to develop combos and more complex routines ... and that's pretty much the core, well that and
+sensei." In build order:
+1. **The read**: habits per situation. Built; bets #249, #250, #251.
+2. **What works**: the bot scores its own options from visible life loss and leans on what pays. Built; #252
+   falsified (too weak), v2 in #253.
+3. **Player profiles**: per consenting person, the read and what-works scores carried between sets (slow decay),
+   session history with log links. Local files only (~/.local/share/mystic-eyes/players/), `mystic forget <name>`.
+   Non-consenting players get a set-only read, discarded after. Bet: warm start beats cold start in early rounds.
+4. **Combos and longer routines**: links from frame data (on-hit advantage >= next move's startup), windows verified
+   in the lab, compiled routines with hit-confirm; what-works scores them like any option.
+5. **Sensei**: picks one habit from the profile, drills it, grades by whether the rival's read stops paying there.
+Everything else (Discord, the arcade, other games) builds on these.
