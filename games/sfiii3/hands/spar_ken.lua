@@ -246,10 +246,32 @@ local function observe_move(sit, name)
 end
 local DECAY = 0.85                       -- recent habits count most: ~6-7 observations of memory
 local sensei_observe = nil               -- set below, once the lesson state exists
-local function observe(kind, resp)
-  local t = reads[kind]
+-- corners: the same person often plays differently with their back to the wall. The read keeps one tally per corner
+-- state as well as the overall one: "them" (they're cornered, I'm between them and the middle), "me", or "mid".
+-- The walls are where grounded positions pile up (x ~107 and ~924 in 3S); they widen if anyone goes past them.
+local WALL_L, WALL_R, NEAR_WALL = 107, 924, 90
+H.corner = "mid"
+H.corner_read = true                     -- use the corner's own tally once it has 2+ observations (experiments toggle it)
+local function corner_state(seen)
+  local m, t = seen.me.x, seen.them.x
+  if seen.me.y == 0 then WALL_L, WALL_R = math.min(WALL_L, m), math.max(WALL_R, m) end
+  if seen.them.y == 0 then WALL_L, WALL_R = math.min(WALL_L, t), math.max(WALL_R, t) end
+  if (t - WALL_L < NEAR_WALL and m > t) or (WALL_R - t < NEAR_WALL and m < t) then return "them" end
+  if (m - WALL_L < NEAR_WALL and t > m) or (WALL_R - m < NEAR_WALL and t < m) then return "me" end
+  return "mid"
+end
+local function blank_read()
+  return { after_block = { attack = 0, throw = 0, jump = 0, nothing = 0, back = 0 },
+           wakeup = { attack = 0, throw = 0, jump = 0, nothing = 0 } }
+end
+reads.corner = { them = blank_read(), me = blank_read(), mid = blank_read() }
+local function tally(t, resp)
   for k in pairs(t) do t[k] = t[k] * DECAY end
-  t[resp] = t[resp] + 1
+  t[resp] = (t[resp] or 0) + 1
+end
+local function observe(kind, resp, corner)
+  tally(reads[kind], resp)
+  if corner and reads.corner[corner] then tally(reads.corner[corner][kind], resp) end
   if sensei_observe then sensei_observe(kind, resp) end
 end
 local function jump_rate()               -- jumps per 10 s of mid-range time
@@ -369,18 +391,26 @@ H.results = results
 local RDECAY = 0.95                                  -- ~20 trials of memory: a counter needs a track record (0.85 was too forgetful, bet #252)
 local LEARN_GAIN = 3.0                                 -- weight x e^(3 x mean score): ~0.3x for a steady loser (1.5 barely moved choices, bet #252)
 local trial, now_seen = nil, nil
-local function settle(score)
-  local r = results[trial.kind][trial.opt] or { s = 0, n = 0 }
+local results_c = { them = { after_block = {}, wakeup = {} }, me = { after_block = {}, wakeup = {} },
+                    mid = { after_block = {}, wakeup = {} } }   -- the same tally per corner state
+local function bump(t, opt, score)
+  local r = t[opt] or { s = 0, n = 0 }
   r.s, r.n = r.s * RDECAY + score, r.n * RDECAY + 1
-  results[trial.kind][trial.opt] = r
-  H.last_result = { kind = trial.kind, opt = trial.opt, score = score }
+  t[opt] = r
+end
+local function settle(score)
+  bump(results[trial.kind], trial.opt, score)
+  if trial.corner then bump(results_c[trial.corner][trial.kind], trial.opt, score) end
+  H.last_result = { kind = trial.kind, opt = trial.opt, score = score, corner = trial.corner }
   if H.sensei and lesson and trial.kind == lesson.kind and trial.opt == lesson.counter and score > 0 then
     sround.punished = sround.punished + 1
   end
   H.results_n = (H.results_n or 0) + 1
   trial = nil
 end
-function H.learned(kind, opt)                          -- shrunk mean score in [-1, 1], or nil if never tried
+function H.learned(kind, opt, corner)                  -- shrunk mean score in [-1, 1], or nil if never tried
+  local rc = corner and results_c[corner] and results_c[corner][kind] and results_c[corner][kind][opt]
+  if rc and rc.n >= 3 then return rc.s / (rc.n + 1) end   -- this corner's own record, once it has one
   local r = results[kind] and results[kind][opt]
   return r and r.s / (r.n + 1) or nil
 end
@@ -392,6 +422,12 @@ local function choose(kind)
     if lesson and lesson.kind == kind then w = { [lesson.counter] = 1 } end
   elseif H.adaptive and H.read_situations then
     local t, total = reads[kind], 0
+    local c = H.corner_read and reads.corner[H.corner] and reads.corner[H.corner][kind]
+    if c then
+      local ct = 0
+      for _, v in pairs(c) do ct = ct + v end
+      if ct >= 2 then t = c end            -- the corner's own habit, once it has one
+    end
     for _, v in pairs(t) do total = total + v end
     if total >= 2 then                   -- no read on less than two observations
       for k in pairs(w) do w[k] = w[k] * 0.3 end
@@ -402,7 +438,7 @@ local function choose(kind)
   end
   if H.learn and not H.sensei then
     for k in pairs(w) do
-      local m = H.learned(kind, k)
+      local m = H.learned(kind, k, H.corner_read and H.corner or nil)
       if m then w[k] = w[k] * math.exp(LEARN_GAIN * m) end
     end
   end
@@ -414,7 +450,7 @@ local function choose(kind)
   H.last_choice = kind .. ":" .. c
   if trial then settle(0) end
   if now_seen then
-    trial = { kind = kind, opt = c, ml = now_seen.me.life, tl = now_seen.them.life, t0 = now_seen.frame }
+    trial = { kind = kind, opt = c, ml = now_seen.me.life, tl = now_seen.them.life, t0 = now_seen.frame, corner = H.corner }
   end
   return c
 end
@@ -441,6 +477,7 @@ function H.step(seen)
   local L = H.level
   now_seen = seen
   H.seen_frame = seen.frame
+  H.corner = corner_state(seen)
   if trial then                                        -- score the open trial from the life bars I can see
     if them.life > trial.tl then trial.tl = them.life end   -- refills between exchanges aren't results
     if me.life > trial.ml then trial.ml = me.life end
@@ -475,12 +512,12 @@ function H.step(seen)
     elseif liftoff and liftoff.clean and them.y > JUMP_HEIGHT then resp = "jump"   -- a real jump, not a launch or a hop
     elseif watch.kind == "after_block" and d > watch.d0 + 60 then resp = "back"   -- pushback alone is ~30
     elseif t > (watch.kind == "wakeup" and 25 or 30) then resp = "nothing" end
-    if resp then observe(watch.kind, resp); watch = nil end
+    if resp then observe(watch.kind, resp, watch.corner); watch = nil end
   end
   local string_ended = prev and prev.them.attacking and not them.attacking and d < 140 and guarding
   local woke = prev and prev.them.down and not them.down
-  if string_ended and not watch then watch = { kind = "after_block", t0 = seen.frame, d0 = d } end
-  if woke then watch = { kind = "wakeup", t0 = seen.frame, d0 = d } end
+  if string_ended and not watch then watch = { kind = "after_block", t0 = seen.frame, d0 = d, corner = H.corner } end
+  if woke then watch = { kind = "wakeup", t0 = seen.frame, d0 = d, corner = H.corner } end
   if liftoff and liftoff.clean and not liftoff.counted and them.y > JUMP_HEIGHT and liftoff.d < 230 then
     liftoff.counted = true
     reads.jumps = reads.jumps + 1

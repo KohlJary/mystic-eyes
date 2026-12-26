@@ -4,6 +4,9 @@
 --   jumper  : jumps in often from mid range
 --   wakeup  : mashes buttons when it gets up
 --   turtle  : (held out) blocks a lot, does nothing after its blocked strings, holds block on wakeup
+--   cornered: plays two people. Midscreen it sits in block after its blocked strings and on wakeup (a turtle);
+--             with its back to the wall it panics: mashes after its blocked strings and on wakeup. A read that
+--             pools the two sees a muddle; one split by corner sees two clean habits.
 --   switcher: changes its after-block habit when it gets punished for it. Starts by mashing after its blocked
 --             strings; after being hit 3 times in that window it switches to sitting in block there; after 3
 --             punishes for that (thrown, opened up) it switches back. M.phase / M.switches expose it for the log.
@@ -58,6 +61,8 @@ function M.new(habit, seed)
     end
     last_hits1 = hits1
 
+    local x1, x2 = rws(P1 + 0x64), rws(P2 + 0x64)
+    local my_back_to_wall = (x1 < 107 + 90 and x2 > x1) or (x1 > 924 - 90 and x2 < x1)
     local habit_plan = nil
     if habit == "masher" and after_block > 0 and after_block < 26 then
       habit_plan = { btn = (after_block % 6 < 3) and "Weak Punch" or "Medium Punch", mash = true }
@@ -66,6 +71,12 @@ function M.new(habit, seed)
     elseif habit == "switcher" and after_block > 0 and after_block < 26 then
       habit_plan = (M.phase == "mash") and { btn = (after_block % 6 < 3) and "Weak Punch" or "Medium Punch", mash = true }
                    or { back = true, down = true }
+    elseif habit == "cornered" and my_back_to_wall and after_block > 0 and after_block < 26 then
+      habit_plan = { btn = (after_block % 6 < 3) and "Weak Punch" or "Medium Punch", mash = true }
+    elseif habit == "cornered" and my_back_to_wall and wake_t > 0 then
+      habit_plan = { down = true, btn = "Weak Punch", mash = true }
+    elseif habit == "cornered" and (wake_t > 0 or after_block > 0) then
+      habit_plan = { back = true, down = true }
     elseif habit == "turtle" and (wake_t > 0 or after_block > 0) then
       habit_plan = { back = true, down = true }
     end

@@ -46,8 +46,8 @@ local replay_i = 0
 local REACTION = tonumber(os.getenv("MYSTIC_REACTION") or "") or 15
 brain.level = tonumber(os.getenv("MYSTIC_LEVEL") or "") or 0.6
 local EXP = os.getenv("MYSTIC_SPAR_EXPERIMENT") or ""
-local EXPERIMENT = EXP == "1" or EXP == "learn" or EXP == "combos" or EXP == "plan"  -- "1": read on/off by round (bet #249); "learn": read always on,
-local FACTOR = (EXP == "learn" or EXP == "combos" or EXP == "plan") and EXP or "read" -- what works on/off by round (bet #252); "combos": combos on/off
+local EXPERIMENT = EXP == "1" or EXP == "learn" or EXP == "combos" or EXP == "plan" or EXP == "corner"  -- "1": read on/off by round (bet #249); "learn": read always on,
+local FACTOR = (EXP == "learn" or EXP == "combos" or EXP == "plan" or EXP == "corner") and EXP or "read" -- what works on/off by round (bet #252); "combos": combos on/off
 local ROUNDS = os.getenv("MYSTIC_SPAR_ROUNDS") == "1" or EXPERIMENT or VS_CPU or os.getenv("MYSTIC_SENSEI") == "1"
 brain.adaptive = os.getenv("MYSTIC_SPAR_READ") == "1" or EXP == "learn"
 brain.learn = os.getenv("MYSTIC_SPAR_LEARN") == "1"
@@ -189,10 +189,10 @@ local function log_decision(frame, seen)
   for _, e in ipairs(brain.options or {}) do opts[#opts + 1] = string.format('[%s,%.2f]', q(e[1]), e[2]) end
   local r = brain.reads or {}
   log:write(string.format('{"t":%d,"decision":{"seen_frame":%d,"routine":%s,"why":%s,"options":[%s],"read_on":%s,"learn_on":%s,' ..
-    '"after_block":%s,"wakeup":%s,"jump_rate":%.2f,"distance":%d,"plan":%d}}\n', frame, seen.frame, q(brain.current), q(brain.why),
+    '"after_block":%s,"wakeup":%s,"jump_rate":%.2f,"distance":%d,"plan":%d,"corner":%s}}\n', frame, seen.frame, q(brain.current), q(brain.why),
     table.concat(opts, ","), tostring(brain.adaptive == true), tostring(brain.learn == true),
     tl(r.after_block, { "attack", "throw", "jump", "nothing", "back" }), tl(r.wakeup, { "attack", "throw", "jump", "nothing" }),
-    brain.jump_rate and brain.jump_rate() or 0, seen.distance, (brain.plan_on and brain.plan and brain.plan.id) or 0))
+    brain.jump_rate and brain.jump_rate() or 0, seen.distance, (brain.plan_on and brain.plan and brain.plan.id) or 0, q(brain.corner or "mid")))
   log:flush()
 end
 event(0, "p2_chara_" .. KEN .. "_profile_" .. PROFILE_STATUS)
@@ -276,6 +276,7 @@ local tally = { on = { won = 0, lost = 0, draw = 0 }, off = { won = 0, lost = 0,
 local function arm()
   if FACTOR == "learn" then return brain.learn and "on" or "off" end
   if FACTOR == "combos" then return brain.combos_on and "on" or "off" end
+  if FACTOR == "corner" then return brain.corner_read and "on" or "off" end
   if FACTOR == "plan" then return brain.plan_on and "plan" or (brain.adaptive and "adaptive" or "fixed") end
   return brain.adaptive and "on" or "off"
 end
@@ -300,6 +301,7 @@ local function round_start(frame)
   if EXPERIMENT then
     if FACTOR == "learn" then brain.learn = (round_no % 2 == 1)
     elseif FACTOR == "combos" then brain.combos_on = (round_no % 2 == 1); brain.adaptive = true
+    elseif FACTOR == "corner" then brain.corner_read = (round_no % 2 == 1); brain.adaptive = true; brain.learn = true
     elseif FACTOR == "plan" then                      -- bet #244 and #262: three arms in rotation
       local m = round_no % 3
       brain.adaptive, brain.learn, brain.plan_on = m ~= 1, m ~= 1, m == 0
@@ -418,9 +420,9 @@ local function before()
   if ok and log and brain.results_n and brain.results_n ~= last_results_n then   -- a trial was scored
     last_results_n = brain.results_n
     local lr = brain.last_result
-    log:write(string.format('{"t":%d,"outcome":{"kind":%s,"option":%s,"score":%d,"learned":%.2f,"learn_on":%s,"plan":%d}}\n',
+    log:write(string.format('{"t":%d,"outcome":{"kind":%s,"option":%s,"score":%d,"learned":%.2f,"learn_on":%s,"plan":%d,"corner":%s}}\n',
       frame, q(lr.kind), q(lr.opt), lr.score, brain.learned(lr.kind, lr.opt) or 0, tostring(brain.learn == true),
-      (brain.plan_on and brain.plan and brain.plan.id) or 0))
+      (brain.plan_on and brain.plan and brain.plan.id) or 0, q(lr.corner or "mid")))
   end
   if ok and log and type(brain.reads) == "table" then                -- every change to the read, so footage and log agree exactly
     local r = brain.reads
