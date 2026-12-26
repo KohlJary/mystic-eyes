@@ -84,9 +84,14 @@ function H.set_profile(p)
 end
 
 local cur, step, left = nil, 0, 0
-local function start(name)
+local pending_opts = nil   -- the weighted list behind the next start(), for the overlay
+local function start(name, why)
   cur, step, left = R[name], 1, R[name][1][1]
   H.current = name
+  H.why = why or ""          -- in the bot's own words, for the overlay and the log
+  H.options = pending_opts   -- nil when the choice wasn't a weighted pick (a reaction, a coin flip)
+  pending_opts = nil
+  H.decisions = (H.decisions or 0) + 1
 end
 local function busy() return cur ~= nil end
 local function advance()
@@ -101,6 +106,7 @@ end
 
 -- weighted pick: { {"name", weight}, ... }
 local function pick(list)
+  pending_opts = list
   local total = 0
   for _, e in ipairs(list) do total = total + e[2] end
   local r = rand(total)
@@ -128,6 +134,7 @@ end
 local function jump_rate()               -- jumps per 10 s of mid-range time
   return reads.jumps / (reads.neutral / 600 + 1)
 end
+function H.jump_rate() return jump_rate() end   -- for the overlay
 -- Choose from defaults, or (read on) defaults shifted toward the counter of what they tend to do.
 local COUNTERS = {
   after_block = { attack = { shoryu = 1 }, jump = { guard = 1 }, nothing = { throw = 0.6, chain_low = 0.4 },
@@ -199,7 +206,7 @@ function H.step(seen)
     local walking = cur == R.walk_in or cur == R.walk_out or cur == R.wait or cur == R.guard or cur == nil
     if walking and not me.airborne and not me.down and d < 170 and approaching ~= false
        and chance(0.25 + 0.6 * L + (jumpy and 0.3 or 0)) then
-      start(chance(0.55) and "shoryu" or "crhp")
+      start(chance(0.55) and "shoryu" or "crhp", "you jumped. anti-air")
     end
   end
   if not them.airborne then their_jump_seen = false end
@@ -207,7 +214,7 @@ function H.step(seen)
   -- an attack seen coming while I'm idle or walking: block it (crouching: most of what's coming is low/mid)
   if them.attacking and not (prev and prev.them.attacking) and d < 150 and not me.airborne then
     local walking = cur == R.walk_in or cur == R.walk_out or cur == R.wait or cur == R.guard or cur == nil
-    if walking and chance(0.35 + 0.55 * L) then start(them.airborne and "block_high" or "block_low") end
+    if walking and chance(0.35 + 0.55 * L) then start(them.airborne and "block_high" or "block_low", "saw your attack start. block") end
   end
 
   prev = seen
@@ -222,11 +229,11 @@ function H.step(seen)
   -- their string just ended against my guard, or they just got up: my turn to choose, from the read
   if string_ended and not me.airborne and not me.down and (cur == nil or guarding) then
     guarded = 0
-    start(choose("after_block"))
+    start(choose("after_block"), H.adaptive and "your string ended. my read on that picks" or "your string ended. my habits pick")
     return advance()
   end
   if woke and not me.airborne and not me.down and d < 160 and (cur == nil or guarding or cur == R.walk_in) then
-    start(choose("wakeup"))
+    start(choose("wakeup"), H.adaptive and "you're getting up. my read on that picks" or "you're getting up. my habits pick")
     return advance()
   end
   if busy() then return advance() end
@@ -234,9 +241,10 @@ function H.step(seen)
     guarded = guarded + 1
     if guarded > 20 and chance(0.04 + 0.06 * L) then
       guarded = 0
-      start(pick({ { "shoryu", 1 + L }, { "throw", 2 }, { "chain_low", 1.5 }, { "walk_out", 1 } }))
+      start(pick({ { "shoryu", 1 + L }, { "throw", 2 }, { "chain_low", 1.5 }, { "walk_out", 1 } }), "blocked long enough. taking a turn")
       return advance()
     end
+    H.current, H.why, H.options = "guard", "you're pressing me. holding down-back", nil
     return { back = true, down = true }
   end
   guarded = 0
@@ -246,32 +254,32 @@ function H.step(seen)
   if me.down then was_down = true; return {} end
   if was_down then
     was_down = false
-    start(chance(0.25 * L + 0.05) and "shoryu" or "block_low")
+    start(chance(0.25 * L + 0.05) and "shoryu" or "block_low", "I'm getting up. block, or gamble a reversal")
     return advance()
   end
 
   -- they're down: close in for their wakeup
-  if them.down and d > 80 then start("walk_in"); return advance() end
+  if them.down and d > 80 then start("walk_in", "you're down. walking in for your wakeup"); return advance() end
 
   -- whiff punish: they're mid-attack and out of reach of their own button, I'm in sweep range
   if them.attacking and d > 110 * S and d < 175 * S and chance(0.15 + 0.35 * L) then
-    start(chance(0.5) and "crmk" or "sweep")
+    start(chance(0.5) and "crmk" or "sweep", "you whiffed in my range. punish")
     return advance()
   end
 
   if d > 230 * S then
-    start(pick({ { "walk_in", 6 }, { "dash_in", 2 }, { "hadoken", 3 } }))
+    start(pick({ { "walk_in", 6 }, { "dash_in", 2 }, { "hadoken", 3 } }), "far away. close in or fireball")
   elseif d > 165 * S then
     start(pick({ { "walk_in", 6 }, { "dash_in", 1 }, { "hadoken", 2 }, { "guard", 3 + (jumpy and 6 or 0) },
-                 { "jump_in", jumpy and 0 or 0.5 + 0.5 * L } }))
+                 { "jump_in", jumpy and 0 or 0.5 + 0.5 * L } }), jumpy and "mid range. you jump a lot, so I wait" or "mid range")
   elseif d > 105 * S then                              -- footsie range: the poke's distance
     start(pick({ { "crmk", 1.5 + 1.5 * L }, { "crmk_fb", 1.5 * L }, { "stmk", 1 }, { "crmp", 1 },
                  { "walk_in", 2.5 }, { "walk_out", 2 }, { "guard", 5 + (jumpy and 5 or 0) },
                  { "jump_in", jumpy and 0 or 0.4 + 0.6 * L },
-                 { "neutral_jmk", 0.4 } }))
+                 { "neutral_jmk", 0.4 } }), jumpy and "footsies. you jump a lot, so I guard more" or "footsies")
   else                                                  -- close: throws, chains, frame traps, or get out
     start(pick({ { "throw", 1 + L }, { "chain_low", 1.5 }, { "clmp", 1 }, { "crmp", 0.8 },
-                 { "guard", 4 - L }, { "walk_out", 2 }, { "shoryu", 0.3 * L } }))
+                 { "guard", 4 - L }, { "walk_out", 2 }, { "shoryu", 0.3 * L } }), "close. throw, frame trap, or leave")
   end
   return advance()
 end

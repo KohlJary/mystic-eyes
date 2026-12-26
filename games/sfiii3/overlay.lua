@@ -1,0 +1,113 @@
+-- The readout: what the bot is picking, and what it has read on you, drawn over the game.
+-- overlay.draw(brain, seen, rb_word) each frame from gui.register. Density from MYSTIC_OVERLAY: full (default), light, off.
+-- Everything shown comes from the brain's own state (its options, its reason, its tallies) and from `seen`, the
+-- delayed frame it actually decided on. Nothing here feeds back into the brain.
+local M = {}
+local MODE = os.getenv("MYSTIC_OVERLAY") or "full"
+if MODE == "" then MODE = "full" end
+
+local NAME = { crmk = "cr.MK", crmk_fb = "cr.MK > fireball", stmk = "st.MK", crmp = "cr.MP", clmp = "cl.MP",
+  sweep = "sweep", chain_low = "low chain", throw = "throw", shoryu = "Dragon Punch", bait_dp = "bait, then DP",
+  crhp = "cr.HP anti-air", guard = "guard", block_low = "block low", block_high = "block high", walk_in = "walk in",
+  walk_out = "back off", dash_in = "dash in", hadoken = "fireball", jump_in = "jump in", neutral_jmk = "neutral j.MK",
+  wait = "wait" }
+local function nm(k) return NAME[k] or tostring(k) end
+
+local RED, BLUE, WHITE, DIM = 0xFF5A44FF, 0x6F9BE0FF, 0xEFEAE0FF, 0x9AA0B8FF
+local PANEL, EDGE = 0x0B0F22A8, 0x2B3358FF
+
+local function wrap(s, n)
+  local out, line = {}, ""
+  for w in tostring(s):gmatch("%S+") do
+    if #line + #w + 1 > n and line ~= "" then out[#out + 1] = line; line = w
+    else line = (line == "" and w) or (line .. " " .. w) end
+  end
+  if line ~= "" then out[#out + 1] = line end
+  return out
+end
+
+local function bar(x, y, w, frac, color)
+  gui.box(x, y, x + w, y + 3, 0x232A48FF, 0x232A48FF)
+  if frac > 0 then gui.box(x, y, x + math.max(1, math.floor(w * frac)), y + 3, color, color) end
+end
+
+-- tally rows: label, share bar, percent
+local function tally(x, y, title, t, order)
+  local total = 0
+  for _, k in ipairs(order) do total = total + (t[k] or 0) end
+  gui.text(x, y, title, WHITE)
+  y = y + 8
+  for _, k in ipairs(order) do
+    local f = total > 0 and (t[k] or 0) / total or 0
+    gui.text(x + 2, y, k, DIM)
+    bar(x + 38, y + 2, 60, f, RED)
+    gui.text(x + 102, y, total > 0 and string.format("%d%%", math.floor(f * 100 + 0.5)) or "-", WHITE)
+    y = y + 8
+  end
+  return y
+end
+
+-- game coordinates -> screen pixels (3S camera; checked on screenshots)
+local CAM_X, CAM_Y, GROUND = 0x02026CB0, 0x02026CB4, 23
+function M.ghost(seen, rws)
+  if not seen or not rws then return end
+  local sw, sh = emu.screenwidth and emu.screenwidth() or 384, emu.screenheight and emu.screenheight() or 224
+  local cx, cy = rws(CAM_X), rws(CAM_Y)
+  local px = seen.them.x - cx + sw / 2
+  local py = sh - (seen.them.y - cy) - GROUND
+  gui.box(px - 18, py - 92, px + 18, py, 0x6F9BE030, BLUE)
+  gui.text(px - 26, py - 101, "you, 15f ago", BLUE)
+end
+
+function M.draw(brain, seen, rws, reaction)
+  if MODE == "off" then return end
+  local why = brain.why or ""
+  if MODE == "light" then
+    gui.box(4, 206, 380, 218, PANEL, EDGE)
+    gui.text(8, 209, nm(brain.current) .. ": " .. why, WHITE)
+    return
+  end
+  M.ghost(seen, rws)
+  -- right: what I'm picking
+  local x, y = 238, 44
+  local lines = wrap(why, 34)
+  local nopt = 0
+  if brain.options then for _, e in ipairs(brain.options) do if e[2] > 0 then nopt = nopt + 1 end end end
+  gui.box(x - 4, y - 4, 380, y + 19 + 8 * #lines + (nopt > 0 and 2 + 8 * math.min(5, nopt) or 0) + 2, PANEL, EDGE)
+  gui.text(x, y, "WHAT I'M PICKING", RED)
+  y = y + 10
+  gui.text(x, y, nm(brain.current), WHITE)
+  y = y + 9
+  for _, l in ipairs(lines) do gui.text(x, y, l, DIM); y = y + 8 end
+  local opts = brain.options
+  if opts then
+    local list, total = {}, 0
+    for _, e in ipairs(opts) do if e[2] > 0 then list[#list + 1] = e; total = total + e[2] end end
+    table.sort(list, function(a, b) return a[2] > b[2] end)
+    y = y + 2
+    for i = 1, math.min(5, #list) do
+      local e, chosen = list[i], list[i][1] == brain.current
+      gui.text(x + 2, y, nm(e[1]), chosen and WHITE or DIM)
+      bar(x + 72, y + 2, 50, e[2] / total, chosen and RED or BLUE)
+      gui.text(x + 126, y, string.format("%d%%", math.floor(100 * e[2] / total + 0.5)), chosen and WHITE or DIM)
+      y = y + 8
+    end
+  end
+  -- left: my read on you
+  x, y = 8, 44
+  gui.box(x - 4, y - 4, 140, y + (brain.adaptive and 92 or 22), PANEL, EDGE)
+  gui.text(x, y, "MY READ ON YOU", RED)
+  y = y + 10
+  if not brain.adaptive then
+    gui.text(x, y, "read is off:", WHITE)
+    gui.text(x, y + 8, "playing fixed habits", DIM)
+    return
+  end
+  local r = brain.reads or {}
+  y = tally(x, y, "after your blocked string", r.after_block or {}, { "attack", "jump", "nothing", "back" })
+  y = tally(x, y + 1, "when you get up", r.wakeup or {}, { "attack", "jump", "nothing" })
+  local jr = brain.jump_rate and brain.jump_rate() or 0
+  gui.text(x, y + 1, string.format("jumps per 10s: %.1f%s", jr, jr > 1.0 and "  (a lot)" or ""), WHITE)
+end
+
+return M

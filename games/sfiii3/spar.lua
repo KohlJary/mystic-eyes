@@ -181,6 +181,8 @@ local function round_end(frame)
     round_no, arm(), res, l1, l2, tostring(DUMMY_NAME), ab.attack, ab.jump, ab.nothing, ab.back,
     wk.attack, wk.jump, wk.nothing, r.jumps / (r.neutral / 600 + 1)))
 end
+local last_seen = nil          -- the delayed frame the brain last decided on (the overlay's ghost)
+local overlay = dofile(DIR .. "overlay.lua")
 local function before()
   local inp = {}   -- only P2's keys (and P1's in a self-test): Kohl's own inputs pass through untouched
   for _, k in ipairs(KEYS) do
@@ -229,6 +231,7 @@ local function before()
 
   eyes.push(frame, perception.read_player(read, P2), perception.read_player(read, P1))
   local seen = eyes.get()
+  last_seen = seen
   if seen then
     brain.last_choice = nil
     local ok, intent = pcall(brain.step, seen)
@@ -259,7 +262,9 @@ end
 local function draw()
   gui.text(8, 30, string.format("SPAR  you hit it %d   it hit you %d (%d anti-airs on %d jumps)   reaction %df  level %.1f",
     score.you_hit, score.it_hit, score.anti_airs, score.your_jumps, REACTION, brain.level))
-  if last_event ~= "" then gui.text(8, 40, last_event) end
+  if os.getenv("MYSTIC_OVERLAY") ~= "off" then        -- full (default) or light
+    overlay.draw(brain, last_seen, rws, REACTION)
+  elseif last_event ~= "" then gui.text(8, 40, last_event) end
   if score.ken and score.ken ~= KEN then gui.text(8, 50, "P2 isn't Ken (chara " .. score.ken .. "): the brain plays Ken's moves") end
 end
 
