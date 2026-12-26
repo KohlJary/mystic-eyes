@@ -512,6 +512,21 @@ knowledge/. Agreement so far (Ken): every combo window identical frame for frame
 6. Other games: anything Fightcade runs on FBNeo is a fingerprint, a RAM offset and a menu route away. MBAACC is a
    native PC game, so it stays on the slow lab.
 
+## Rivals that lab it themselves (Kohl, 2026-12-26: "technically that's the fair way to do it")
+"having all the combos is a massive resource we should definitely keep, but the ultimate rivals and personas we
+should consider making them actually lab shit out. maybe an option, cause it is a lot slower and all."
+- The full combo book stays: it's sensei's syllabus, the viewer, and the answer key.
+- Fair mode (an option, per rival or regular): the persona starts knowing what a player would after picking the
+  character (the move list, no combos) and finds its own in the lab, on a budget of lab time. It plays only what it
+  has found and practised, so its game grows the way a player's does.
+- The budget gives a persona its history and its look: a fresh rival drops a few combos; one with 40 lab hours has the
+  bread-and-butters; what it labs first follows its personality (the brash one hunts damage, the turtle hunts
+  punishes). The answer key grades it ("found 31 of the 1,351") without ever being shown to it.
+- Lab time in the fast lab, not the Fightcade lab: the same search, run as the persona's own sessions between sets.
+  Its finds go through the same engine check before it uses them in a match.
+- Default for now: personas read the book (fast to build and test). Fair mode becomes an option once the lab search
+  can be run per persona with a budget and a priority.
+
 ## Ready to share when (Kohl, 2026-12-26)
 "if we have the whole game scanning thing implemented in the launcher, and we've seen it work on a game end to end,
 maybe like vampire saviors, and we see the results on the in game play stuff look dece, we're ready to share. Oh also
@@ -524,3 +539,5 @@ test the DL works on windows and all. So people can check it out on other games 
    the ROM search through VirtualQuery instead of /proc/self/maps, paths with backslashes. Needs a Windows machine
    or VM to test on: Kohl's call which.
 Sharing itself (where, when, footage) stays Kohl's.
+Order (Kohl, 2026-12-26): the release waits until the pack format and the scan are game-neutral, so the 3rd Strike
+pack doesn't ship in a shape that changes when the second game lands.
