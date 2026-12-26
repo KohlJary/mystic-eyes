@@ -19,6 +19,7 @@ import pathlib
 import re
 import time
 import urllib.request
+import urllib.error
 
 REPO = pathlib.Path(__file__).resolve().parent.parent
 WATCH = REPO / "games" / "sfiii3" / "mystic-watch"
@@ -317,15 +318,40 @@ def tactical_prompt(state, plans, notebook, live):
     return "\n".join(out)
 
 
+# When the GPU is full (another model holds it), Ollama can't load ours and answers HTTP 500. Then run on the CPU:
+# slower (20-30 s a call instead of ~2), but it keeps answering. Try the GPU again every few minutes.
+CPU_RETRY_S = 300
+_cpu_since = None
+
+
 def call(model, host, system, prompt, schema, num_predict=200):
-    body = {"model": model, "system": system, "prompt": prompt, "stream": False, "format": schema, "think": False,
-            "options": {"temperature": 0.2, "num_predict": num_predict}}   # no thinking: it can eat the whole budget
-    req = urllib.request.Request(host.rstrip("/") + "/api/generate", data=json.dumps(body).encode(),
-                                 headers={"Content-Type": "application/json"})
+    global _cpu_since
+    if _cpu_since and time.time() - _cpu_since > CPU_RETRY_S:
+        _cpu_since = None                                  # time to see whether the GPU is free again
+    def once(cpu):
+        opts = {"temperature": 0.2, "num_predict": num_predict}   # no thinking: it can eat the whole budget
+        if cpu:
+            opts["num_gpu"] = 0
+        body = {"model": model, "system": system, "prompt": prompt, "stream": False, "format": schema, "think": False,
+                "options": opts}
+        req = urllib.request.Request(host.rstrip("/") + "/api/generate", data=json.dumps(body).encode(),
+                                     headers={"Content-Type": "application/json"})
+        with urllib.request.urlopen(req, timeout=120 if cpu else 60) as r:
+            return json.loads(r.read())["response"]
     t0 = time.time()
-    with urllib.request.urlopen(req, timeout=60) as r:
-        raw = json.loads(r.read())["response"]
+    try:
+        raw = once(_cpu_since is not None)
+    except urllib.error.HTTPError as e:
+        if e.code != 500 or _cpu_since is not None:
+            raise
+        print("reasoner: the GPU is full (HTTP 500 loading the model); falling back to the CPU")
+        _cpu_since = time.time()
+        raw = once(True)
     return raw, time.time() - t0
+
+
+def on_cpu():
+    return _cpu_since is not None
 
 
 def tactical(model, host, prompt, state=None):

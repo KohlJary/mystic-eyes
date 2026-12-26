@@ -346,6 +346,120 @@ if COMBOS then
   end
   cf:write("]}\n"); cf:close()
 end
+-- ---- punish search (MYSTIC_LAB_PUNISH="X;X;..", MYSTIC_LAB_PUNISHERS="Y;Y;.."): game-neutral ----------------------
+-- P2 does X (one of its unsafe moves); P1 blocks it (crouching, or standing if X hits a crouch), then presses Y on
+-- frame k (frame 1 = P2's press of X). Y punishes when P2, holding block from X's end, takes a hit anyway, and does so
+-- both crouch-blocking and stand-blocking (an overhead or a low that only beats one guard is a mixup, not a punish).
+-- k0 = P1's first frame free to act (binary search with the fastest button); Y is tried at k0 .. k0+2 (with its own
+-- input lead-in before that). Needs only save/load, both players' inputs, a hit counter and the block flags.
+local PUNISH = os.getenv("MYSTIC_LAB_PUNISH")
+if PUNISH == "" then PUNISH = nil end
+if PUNISH then
+  ITEMS = {}
+  local SPECS = {}
+  for _, e in ipairs(EXTRA) do SPECS[e[1]] = e[2] end
+  for _, e in ipairs(GENERIC) do SPECS[e[1]] = e[2] end
+  for _, b in ipairs({ "LP", "MP", "HP", "LK", "MK", "HK" }) do
+    SPECS["f." .. b] = SPECS["f." .. b] or cmd("fwd", b); SPECS["b." .. b] = SPECS["b." .. b] or cmd("back", b)
+  end
+  SPECS["throw"] = { pre = { { fwd = true } }, press = { fwd = true, btn = "LP", btn2 = "LK" } }
+  local function move_spec(name)
+    if SPECS[name] then return SPECS[name] end
+    local st, b = name:match("^(%a%a)%.(%u%u)$")
+    if st then return spec(b, st == "cr" and "crouch" or "stand") end
+    return nil
+  end
+  local H1 = function() return rw(P1 + 0x33E) end
+  local H2 = function() return rw(P2 + 0x33E) end
+  local LIFE2 = function() return rbs(P2 + 0x9F) end
+  -- one exchange: returns { p1_hit = P1 got hit by X, blocked = P1 blocked X, acted = P1 had a box after k,
+  --                         hit = P2 got hit at/after k, dmg = P2 life lost }
+  local function exchange(X, guard, Y, k, p2guard, frames)
+    savestate.load(state)
+    local g1 = guard == "stand" and { back = true } or { back = true, down = true }
+    local g2 = p2guard == "stand" and { back = true } or { back = true, down = true }
+    for _, c in ipairs(X.pre or {}) do press(g1, c) end
+    local h1, h2, life = H1(), H2(), LIFE2()
+    local out = { p1_hit = false, blocked = false, acted = false, hit = false, dmg = 0 }
+    local ypre = Y and (Y.pre or {}) or {}
+    for f = 1, frames do
+      local c1 = g1
+      if Y then
+        local i = f - k + #ypre + 1                -- lead-in on frames k-#pre .. k-1, the press on k
+        if i >= 1 and i <= #ypre then c1 = ypre[i]
+        elseif f == k then c1 = Y.press
+        elseif f > k then c1 = Y.hold or {} end
+      end
+      local c2
+      if f == 1 then c2 = X.press elseif f <= 6 then c2 = X.hold or {} else c2 = g2 end
+      press(c1, c2)
+      if H1() ~= h1 and (not Y or f < k) then out.p1_hit = true end
+      if rb(P1 + 0x3D3) ~= 0 then out.blocked = true end
+      if Y and f >= k then
+        if rb(P1 + 0x428) ~= 0 then out.acted = true end   -- attacking flag: the box vanishes on contact up close
+        if H2() ~= h2 then out.hit = true end
+      end
+    end
+    out.dmg = life - LIFE2()
+    return out
+  end
+  local JAB = spec("LP", "crouch")
+  local Ys = {}
+  for y in (os.getenv("MYSTIC_LAB_PUNISHERS") or "cr.LP;st.LP;cr.MP;st.MP;cr.MK;st.MK;st.HP;cr.HP;st.HK;cr.HK;throw"):gmatch("[^;]+") do
+    if move_spec(y) then Ys[#Ys + 1] = { name = y, spec = move_spec(y) } end
+  end
+  local rows = {}
+  for xname in PUNISH:gmatch("[^;]+") do
+    local X = move_spec(xname)
+    local row = { x = xname, punishes = {} }
+    if X then
+      -- the guard that blocks X
+      local guard = "crouch"
+      local t = exchange(X, "crouch", nil, 0, "crouch", 90)
+      if t.p1_hit then guard = "stand"; t = exchange(X, "stand", nil, 0, "crouch", 90) end
+      row.guard, row.blocked = guard, t.blocked and not t.p1_hit
+      if row.blocked then
+        -- k0: the first frame a jab comes out (acting is monotonic in k once blockstun ends)
+        local lo, hi = 2, 120
+        local function acts(k) local e = exchange(X, guard, JAB, k, "crouch", k + 12); return e.acted end
+        if acts(hi) then
+          while lo < hi do local m = math.floor((lo + hi) / 2); if acts(m) then hi = m else lo = m + 1 end end
+          row.k0 = lo
+          for _, y in ipairs(Ys) do
+            for k = row.k0, row.k0 + 2 do
+              local a = exchange(X, guard, y.spec, k, "crouch", k + 50)
+              if a.hit then
+                local b = exchange(X, guard, y.spec, k, "stand", k + 50)
+                if b.hit then
+                  row.punishes[#row.punishes + 1] = { y = y.name, k = k, dmg = math.min(a.dmg, b.dmg) }
+                  break
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+    rows[#rows + 1] = row
+    local best = nil
+    for _, p in ipairs(row.punishes) do if not best or p.dmg > best.dmg then best = p end end
+    print(string.format("lab: punish %s (%s, k0 %s): %d punishes%s", xname, tostring(row.guard), tostring(row.k0),
+      #row.punishes, best and (", best " .. best.y .. " " .. best.dmg) or ""))
+    log("punish " .. xname)
+  end
+  local p2c = rw(P2 + 0x3C0)
+  local pf = io.open(DIR .. "mystic-watch\\punish-" .. chara .. "-vs-" .. p2c .. "-" .. os.date("%Y%m%d-%H%M%S") .. TAG .. ".json", "w")
+  pf:write(string.format('{"game":"sfiii3","punisher":%d,"attacker":%d,"method":%q,"rows":[\n', chara, p2c,
+    "P2 does X (frame 1 = its press); P1 holds the guard that blocks it and presses Y on frame k (k0 = first frame a jab comes out, Y tried at k0..k0+2); a punish hits P2 both crouch- and stand-blocking; dmg = the smaller life loss"))
+  for i, r in ipairs(rows) do
+    local ps = {}
+    for _, p in ipairs(r.punishes) do ps[#ps + 1] = string.format('{"y":"%s","k":%d,"dmg":%d}', p.y, p.k, p.dmg) end
+    pf:write(string.format('  {"x":"%s","guard":%s,"blocked":%s,"k0":%s,"punishes":[%s]}%s\n', r.x,
+      r.guard and ('"' .. r.guard .. '"') or "null", tostring(r.blocked or false), tostring(r.k0 or "null"),
+      table.concat(ps, ","), i < #rows and "," or ""))
+  end
+  pf:write("]}\n"); pf:close()
+end
 for _, item in ipairs(ITEMS) do
   do
     local name, btn, stance = item.name, item.btn, item.stance
