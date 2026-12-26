@@ -6,7 +6,13 @@ Xvfb $DPY -screen 0 1280x800x24 >/dev/null 2>&1 & XP=$!; sleep 2
 kill -0 $XP 2>/dev/null || { echo "Xvfb failed on $DPY"; exit 1; }
 BEFORE=" $(flatpak ps --columns=instance | tr '\n' ' ') "
 DISPLAY=$DPY MYSTIC_RUN_TAG=$TAG MYSTIC_WINE_SLOT=${MYSTIC_WINE_SLOT:-${DPY#:}} 3s-spar >/dev/null 2>&1 & SP=$!
-sleep $SECS
+# wait up to SECS, but stop early when the game closes itself (a set ended) or the job's done-file says done
+# (MYSTIC_DONE_FILE, e.g. the lab's progress file), instead of always waiting out the cap
+for ((w = 0; w < SECS; w += 2)); do
+  sleep 2
+  kill -0 $SP 2>/dev/null || break
+  [ -n "$MYSTIC_DONE_FILE" ] && [ "$(tail -n1 "$MYSTIC_DONE_FILE" 2>/dev/null)" = "done" ] && { sleep 3; break; }
+done
 import -display $DPY -window root "${MYSTIC_SHOT_DIR:-/tmp}/shot-$TAG.png" 2>/dev/null
 kill $(pstree -p $SP | grep -o "fcadefbneo.exe([0-9]*)" | tr -dc 0-9) 2>/dev/null
 sleep 4; kill $XP 2>/dev/null
