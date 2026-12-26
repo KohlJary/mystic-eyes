@@ -1,0 +1,11 @@
+{
+ "_about": "Maps the game-neutral style vocabulary (regulars.json styles) to this game's brain: option names it weights, scalars it reads, and range words in its distance units. Another game supplies its own file; the regulars don't change.",
+ "options": {
+  "projectile": ["hadoken"], "projectile_cancel": ["crmk_fb"], "poke": ["crmk", "crmp", "stmk"], "sweep": ["sweep"],
+  "guard": ["guard"], "back_off": ["walk_out"], "advance": ["walk_in"], "dash": ["dash_in"], "throw": ["throw"],
+  "low_pressure": ["chain_low"], "frame_trap": ["clmp"], "jump_approach": ["jump_in"], "neutral_jump": ["neutral_jmk"],
+  "reversal_move": ["shoryu"], "reversal_bait": ["bait_dp"]
+ },
+ "scalars": {"reversal_rate": "_reversal", "anti_air_rate": "_antiair", "range_pull": "_pull"},
+ "ranges": {"preferred_range": {"key": "_range", "close": 85, "footsie": 140, "mid": 190, "far": 230}}
+}

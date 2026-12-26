@@ -80,7 +80,7 @@ function H.set_profile(p)
   if p.sweep then R.sweep = normal_routine(p.sweep) end
   if p.aa then R.crhp = normal_routine(p.aa) end
   local fb = p.fireball and motion_routine(p.fireball, p.fireball:match("%+(%u%u)$") or "LP")
-  R.hadoken = fb or R.walk_in
+  R.hadoken = fb                                   -- nil when the lab found no ranged tool: the option drops out
   R.crmk_fb = fb and R.crmk_fb or R.crmk          -- the cancel stays qcf-shaped; no fireball, no cancel
   if p.fireball and not p.fireball:find("^qcf") then R.crmk_fb = R.crmk end
   local dpr = p.dp and motion_routine(p.dp, p.dp:match("%+(%u%u)$") or "LP")
@@ -111,12 +111,25 @@ local function advance()
 end
 
 -- weighted pick: { {"name", weight}, ... }
+-- Options this character doesn't have (no routine: e.g. no ranged special) are dropped, never swapped for
+-- another. A style multiplier above 1 lifts the option to at least STYLE_FLOOR first: the read bends a
+-- regular's habits (fewer jumps against an anti-air) but doesn't erase them (Pip still jumps).
+local STYLE_FLOOR = 0.3
 local function pick(list)
-  if H.style then
-    local styled = {}
-    for i, e in ipairs(list) do styled[i] = { e[1], e[2] * sty(e[1]) } end
-    list = styled
+  local kept = {}
+  for _, e in ipairs(list) do
+    if R[e[1]] then
+      local w = e[2]
+      if H.style then
+        local m = sty(e[1])
+        if m > 1 then w = math.max(w, STYLE_FLOOR) end
+        w = w * m
+      end
+      kept[#kept + 1] = { e[1], w }
+    end
   end
+  if #kept == 0 then kept = { { "guard", 1 } } end
+  list = kept
   pending_opts = list
   local total = 0
   for _, e in ipairs(list) do total = total + e[2] end
@@ -215,6 +228,7 @@ local last_attack = -999  -- frame (as seen) when they last were visibly attacki
 local guarded = 0         -- frames spent guarding under the current pressure
 local was_down = false
 local their_jump_seen = false
+local backing_x = nil     -- where I was when I last backed off for range (corner check)
 
 -- seen -> intent. Called once per frame.
 function H.step(seen)
@@ -315,6 +329,22 @@ function H.step(seen)
   if them.attacking and d > 110 * S and d < 175 * S and chance(0.15 + 0.35 * L) then
     start(chance(0.5) and "crmk" or "sweep", "you whiffed in my range. punish")
     return advance()
+  end
+
+  -- a regular's preferred range (style _range, in Ken's units; _pull = how hard they hold it). A zoner backs
+  -- off to fireball range, a rushdown player walks in. Against the wall, backing off does nothing: stop trying.
+  local pref = H.style and H.style._range
+  if pref and not them.down then
+    local P, pull = pref * S, H.style._pull or 0.5
+    local cornered = backing_x and math.abs(me.x - backing_x) < 2
+    if d < P - 30 * S and not cornered and chance(pull) then
+      backing_x = me.x
+      start("walk_out", "I like it at range. backing off"); return advance()
+    elseif d > P + 40 * S and chance(pull) then
+      backing_x = nil
+      start(chance(0.3) and "dash_in" or "walk_in", "closing to where I like it"); return advance()
+    end
+    if d >= P - 30 * S then backing_x = nil end
   end
 
   if d > 230 * S then

@@ -228,7 +228,7 @@ def regular_session(pack, st):
     if not warm:
         return None
     return {"MYSTIC_SPAR_SELFTEST": "1", "MYSTIC_P1_CHARA": str(chara), "MYSTIC_P1_REGULAR": name,
-            "MYSTIC_P1_STYLE": ",".join(f"{k}={v}" for k, v in reg["style"].items()),
+            "MYSTIC_P1_STYLE": R.style_env(reg, pack["id"]),
             "MYSTIC_P1_SEED": str(reg["seed"] + len(rstate["sets"])), "MYSTIC_P1_LEVEL": str(reg.get("level", 0.6)),
             "MYSTIC_PLAYER": f"regular-{name.lower()}", "MYSTIC_PLAYER_COLD": "1" if warm == "cold" else "",
             "MYSTIC_SPAR_P2": bot}
@@ -375,7 +375,7 @@ def inspect(open_it=True):
             stt = R.state(name)
             w = sum(x["won"] for x in stt["sets"])
             l = sum(x["lost"] for x in stt["sets"])
-            style = ", ".join(f"{k} x{v}" for k, v in reg["style"].items())
+            style = ", ".join(f"{k} {v}" if isinstance(v, str) else f"{k} x{v}" for k, v in reg["style"].items())
             bio = reg.get("bio", {})
             img = REPO / bio.get("portrait", "-")
             pic = (f"<img src='{img.as_uri()}' alt='{esc(name)}' style='width:96px;border-radius:8px;float:left;"

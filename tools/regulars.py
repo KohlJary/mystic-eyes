@@ -108,11 +108,29 @@ def pick(reg, bot, rost, z, st, rng):
     return main, ("main" if not st.get("swapped") else "switched to the other main after a losing streak")
 
 
+def style_env(reg, game="sfiii3"):
+    """the regular's game-neutral style, mapped through this game's intents.json into the brain's style string."""
+    m = json.loads((REPO / "knowledge" / game / "intents.json").read_text())
+    out = {}
+    for k, v in reg["style"].items():
+        if k in m["options"]:
+            for opt in m["options"][k]:
+                out[opt] = v
+        elif k in m["scalars"]:
+            out[m["scalars"][k]] = v
+        elif k in m["ranges"]:
+            r = m["ranges"][k]
+            out[r["key"]] = r[v] if isinstance(v, str) else v
+        else:
+            print(f"warning: {reg['name']}: style '{k}' has no meaning in {game} (intents.json)", file=sys.stderr)
+    return ",".join(f"{k}={v}" for k, v in out.items())
+
+
 def run_set(reg, chara, bot, secs, turbo, learn, cold=False):
     tag = f"reg-{reg['name'].lower()}-{int(time.time())}"
     env = dict(os.environ, MYSTIC_SPAR_SELFTEST="1", MYSTIC_SPAR_ROUNDS="1", MYSTIC_SPAR_READ="1",
                MYSTIC_SPAR_P2=str(bot), MYSTIC_P1_CHARA=str(chara), MYSTIC_P1_REGULAR=reg["name"],
-               MYSTIC_P1_STYLE=",".join(f"{k}={v}" for k, v in reg["style"].items()),
+               MYSTIC_P1_STYLE=style_env(reg),
                MYSTIC_P1_SEED=str(reg["seed"] + len(state(reg["name"])["sets"])),
                MYSTIC_P1_LEVEL=str(reg.get("level", 0.6)), MYSTIC_P1_LEARN="1" if learn else "",
                MYSTIC_TURBO="1" if turbo else "0",

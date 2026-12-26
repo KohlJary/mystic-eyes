@@ -1,5 +1,5 @@
 {
- "_about": "Sample players (the arcade's first regulars). Synthetic: nobody real is behind them. style multiplies the brain's option weights by name (_reversal, _antiair scale two reactions). prefers says how they pick mains from the roster profiles: tools/regulars.py scores every character on these traits and takes the best, with a little personal noise from the seed. counterpick: chance per set of picking whatever has done best against the bot's character in their own history. switch_after: losses in a row with a main before they try their second.",
+ "_about": "Sample players (the arcade's first regulars). Synthetic: nobody real is behind them. style is game-neutral: intents (projectile, jump_approach, back_off...), rates (reversal_rate, anti_air_rate) and preferred_range; each game's intents.json maps them onto its brain. prefers says how they pick mains from the roster profiles: tools/regulars.py scores every character on these traits and takes the best, with a little personal noise from the seed. counterpick: chance per set of picking whatever has done best against the bot's character in their own history. switch_after: losses in a row with a main before they try their second.",
  "regulars": [
   {
    "name": "Rook",
@@ -8,13 +8,15 @@
    "seed": 1101,
    "style": {
     "guard": 2.2,
-    "walk_out": 1.6,
-    "jump_in": 0.15,
-    "neutral_jmk": 0.3,
+    "back_off": 1.6,
+    "jump_approach": 0.15,
+    "neutral_jump": 0.3,
     "throw": 0.7,
-    "dash_in": 0.3,
-    "_antiair": 1.6,
-    "_reversal": 0.4
+    "dash": 0.3,
+    "anti_air_rate": 1.6,
+    "reversal_rate": 0.4,
+    "preferred_range": "mid",
+    "range_pull": 0.3
    },
    "prefers": {
     "antiair": 2,
@@ -46,15 +48,17 @@
    "level": 0.65,
    "seed": 2202,
    "style": {
-    "walk_in": 2.0,
-    "dash_in": 3.0,
+    "advance": 2.0,
+    "dash": 3.0,
     "throw": 2.2,
-    "chain_low": 1.8,
-    "clmp": 1.5,
+    "low_pressure": 1.8,
+    "frame_trap": 1.5,
     "guard": 0.4,
-    "walk_out": 0.3,
-    "hadoken": 0.3,
-    "_reversal": 1.2
+    "back_off": 0.3,
+    "projectile": 0.3,
+    "reversal_rate": 1.2,
+    "preferred_range": "close",
+    "range_pull": 0.6
    },
    "prefers": {
     "fast_poke": 2,
@@ -85,14 +89,16 @@
    "level": 0.6,
    "seed": 3303,
    "style": {
-    "hadoken": 4.0,
-    "crmk_fb": 2.5,
-    "walk_out": 2.0,
+    "projectile": 4.0,
+    "projectile_cancel": 2.5,
+    "back_off": 2.0,
     "guard": 1.3,
-    "walk_in": 0.5,
-    "dash_in": 0.3,
-    "jump_in": 0.4,
-    "_antiair": 1.4
+    "advance": 0.5,
+    "dash": 0.3,
+    "jump_approach": 0.4,
+    "anti_air_rate": 1.4,
+    "preferred_range": "far",
+    "range_pull": 0.6
    },
    "prefers": {
     "fireball": 3,
@@ -123,10 +129,12 @@
    "level": 0.5,
    "seed": 4404,
    "style": {
-    "jump_in": 6.0,
-    "neutral_jmk": 3.0,
+    "jump_approach": 8.0,
+    "neutral_jump": 4.0,
     "guard": 0.6,
-    "_antiair": 0.6
+    "anti_air_rate": 0.6,
+    "preferred_range": "mid",
+    "range_pull": 0.4
    },
    "prefers": {
     "poke_reach": 1,
@@ -157,11 +165,11 @@
    "level": 0.6,
    "seed": 5505,
    "style": {
-    "shoryu": 3.0,
-    "bait_dp": 2.0,
+    "reversal_move": 3.0,
+    "reversal_bait": 2.0,
     "throw": 1.4,
-    "_reversal": 4.0,
-    "_antiair": 1.2
+    "reversal_rate": 4.0,
+    "anti_air_rate": 1.2
    },
    "prefers": {
     "dp": 3,
@@ -192,14 +200,14 @@
    "level": 0.7,
    "seed": 6606,
    "style": {
-    "crmk": 2.5,
-    "stmk": 2.0,
-    "crmp": 2.0,
+    "poke": 2.5,
     "sweep": 1.6,
-    "walk_out": 1.5,
-    "jump_in": 0.3,
-    "neutral_jmk": 0.3,
-    "dash_in": 0.5
+    "back_off": 1.5,
+    "jump_approach": 0.1,
+    "neutral_jump": 0.3,
+    "dash": 0.5,
+    "preferred_range": "footsie",
+    "range_pull": 0.5
    },
    "prefers": {
     "poke_reach": 2,

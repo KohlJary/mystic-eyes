@@ -124,13 +124,14 @@ local function run(btn, stance, p2mode, jump_at, frames, st)
   savestate.load(st or state)
   local mv = spec(btn, stance)
   local hold = mv.hold or {}
-  local p2hold = (p2mode == "block") and { back = true, down = true } or {}
+  local p2hold = (p2mode == "block") and { back = true, down = true } or (p2mode == "standblock") and { back = true } or {}
   for _, c in ipairs(mv.pre or {}) do press(c, p2hold) end
   local rec = {}
   for f = 1, frames do
     local c1 = { down = hold.down, fwd = hold.fwd, back = hold.back }
     local c2 = { back = p2hold.back, down = p2hold.down }
     if f == 1 then c1 = mv.press end
+    if mv.script and mv.script[f] then c1 = mv.script[f] end   -- a second move's inputs (combo search)
     if jump_at and jump_at.jab and f == jump_at.k then
       c2 = { btn = "LP" }
     elseif jump_at and not jump_at.jab and f >= jump_at.k then
@@ -139,7 +140,7 @@ local function run(btn, stance, p2mode, jump_at, frames, st)
     press(c1, c2)
     local rch, top = box_geo(P1)
     rec[f] = { box = box(P1), box2 = box(P2), reach = rch, top = top, anim = rw(P1 + 0x202), atk2 = rb(P2 + 0x428), y1 = y(P1), y2 = y(P2), h2 = rw(P2 + 0x33E),
-               frz = rb(P1 + 0x45), blk = rb(P2 + 0x3D3) }
+               frz = rb(P1 + 0x45), blk = rb(P2 + 0x3D3), gap = math.abs(x(P1) - x(P2)) }
   end
   return rec
 end
@@ -241,7 +242,8 @@ local EXTRA = {
   { "shoryu.LP", dp("LP") }, { "shoryu.MP", dp("MP") }, { "shoryu.HP", dp("HP") },
   { "tatsu.LK", qcb("LK") }, { "tatsu.MK", qcb("MK") }, { "tatsu.HK", qcb("HK") },
 }
-if os.getenv("MYSTIC_LAB_SPECIALS_ONLY") then ITEMS = {} end
+local COMBOS = os.getenv("MYSTIC_LAB_COMBOS")
+if os.getenv("MYSTIC_LAB_SPECIALS_ONLY") or COMBOS then ITEMS = {} end
 local function charge(dir1, dir2, b)   -- hold dir1 for 50 frames, then dir2 + button
   local pre = {}
   for i = 1, 50 do pre[i] = { [dir1] = true } end
@@ -253,9 +255,61 @@ local GENERIC = {
   { "qcf+LP", qcf("LP") }, { "qcf+HP", qcf("HP") }, { "qcf+LK", qcf("LK") }, { "qcf+HK", qcf("HK") },
   { "qcb+LP", qcb("LP") }, { "qcb+LK", qcb("LK") }, { "qcb+HK", qcb("HK") },
   { "dp+LP", dp("LP") }, { "dp+LK", dp("LK") },
-  { "charge b,f+LP", charge("back", "fwd", "LP") }, { "charge d,u+LK", charge("down", "up", "LK") },
+  { "charge b,f+LP", charge("back", "fwd", "LP") }, { "charge b,f+LK", charge("back", "fwd", "LK") },
+  { "charge d,u+LK", charge("down", "up", "LK") }, { "charge d,u+LP", charge("down", "up", "LP") },
 }
 for _, e in ipairs(chara == 11 and EXTRA or GENERIC) do ITEMS[#ITEMS + 1] = { name = e[1], btn = e[2] } end
+if COMBOS then ITEMS = {} end
+
+-- ---- combo search (MYSTIC_LAB_COMBOS="A>B@lo-hi;..."): game-neutral test of "is it a combo" --------------
+-- From the close state, P1 does A on frame 1 and B pressed on frame k; P2 presses up every frame. It's a combo
+-- when both moves deal damage and P2 never leaves the ground before the last hit: if P2 had a free frame
+-- between the hits, they'd have jumped. Every k in lo..hi is tried; the frames that work are the window.
+local combo_results = {}
+if COMBOS then
+  local SPECS = {}
+  for _, e in ipairs(EXTRA) do SPECS[e[1]] = e[2] end
+  for _, e in ipairs(GENERIC) do SPECS[e[1]] = e[2] end
+  local function move_spec(name)
+    if SPECS[name] then return SPECS[name] end
+    local st, b = name:match("^(%a%a)%.(%u%u)$")
+    if st then return spec(b, st == "cr" and "crouch" or "stand") end
+    return nil
+  end
+  for item in COMBOS:gmatch("[^;]+") do
+    local a, b, lo, hi = item:match("^(.-)>(.-)@(%d+)%-(%d+)$")
+    local A, B = move_spec(a), move_spec(b)
+    if A and B then
+      local ok = {}
+      for k = tonumber(lo), tonumber(hi) do
+        local script = {}
+        local n = #(B.pre or {})
+        for i, c in ipairs(B.pre or {}) do script[k - n + i - 1] = c end
+        script[k] = B.press
+        if B.hold then for f = k + 1, k + 30 do script[f] = B.hold end end
+        local mv = { pre = A.pre, press = A.press, hold = A.hold, script = script }
+        local rec = run(mv, nil, "hit", { who = "p2", k = 1 }, 80)
+        local hits, last, air_before = 0, 0, false
+        for f = 2, 80 do
+          if rec[f].h2 > rec[f - 1].h2 then hits = hits + 1; last = f end
+        end
+        for f = 1, last do if rec[f].y2 > 0 then air_before = true end end
+        local first_hit
+        for f = 2, 80 do if rec[f].h2 > rec[f - 1].h2 then first_hit = f; break end end
+        if hits >= 2 and not air_before and first_hit and first_hit < k and last > k then ok[#ok + 1] = k end
+      end
+      combo_results[#combo_results + 1] = { a = a, b = b, ok = ok }
+      print(string.format("lab: combo %s > %s: %s", a, b, #ok > 0 and table.concat(ok, ",") or "no"))
+      log("combo " .. a .. " > " .. b .. " " .. table.concat(ok, ","))
+    end
+  end
+  local cf = io.open(DIR .. "mystic-watch\\combos-" .. chara .. "-" .. os.date("%Y%m%d-%H%M%S") .. TAG .. ".json", "w")
+  cf:write('{"game":"sfiii3","chara":' .. chara .. ',"method":"A on frame 1, B pressed on frame k, P2 presses up every frame; combo = 2+ damage events and P2 grounded until the last","combos":[\n')
+  for i, r in ipairs(combo_results) do
+    cf:write(string.format('  {"a":"%s","b":"%s","frames":[%s]}%s\n', r.a, r.b, table.concat(r.ok, ","), i < #combo_results and "," or ""))
+  end
+  cf:write("]}\n"); cf:close()
+end
 for _, item in ipairs(ITEMS) do
   do
     local name, btn, stance = item.name, item.btn, item.stance
@@ -274,12 +328,21 @@ for _, item in ipairs(ITEMS) do
         frames[#frames + 1] = net
       end
     end
+    -- effect probe (game-neutral): fired from out of reach at a standing-blocking P2 (high projectiles pass
+    -- over a crouch). Contact from there means a ranged tool or a rush; how far I traveled tells them apart.
+    local probe = run(btn, stance, "standblock", nil, RUN, far)
+    local far_contact, travel = nil, 0
+    for f = 1, RUN do
+      if not far_contact and (probe[f].blk ~= 0 or probe[f].h2 > probe[1].h2) then far_contact = f end
+      travel = math.max(travel, probe[1].gap - probe[f].gap)
+    end
     local close = run(btn, stance, "block", nil, 40)
     contact = nil
     for f = 1, 40 do
       if not contact and (close[f].blk ~= 0 or close[f].h2 > close[1].h2) then contact = f end
     end
     local r = { move = name, first_active = first, active = active, box_frames = frames, contact = contact,
+                far_contact = far_contact, travel = travel, far_gap = far_gap,
                 anim = rec[2] and rec[2].anim }
     for f = 1, RUN do
       if rec[f].reach then r.reach = math.max(r.reach or 0, rec[f].reach); r.top = math.max(r.top or -999, rec[f].top) end
@@ -315,14 +378,15 @@ local out = io.open(DIR .. "mystic-watch\\lab-" .. chara .. "-" .. os.date("%Y%m
 if not out then error("lab: can't write results to " .. DIR .. "mystic-watch") end
 out:write(string.format('{"game":"sfiii3","chara":%d,"gap":%d,"far_gap":%d,"jump_latency":[%s,%s],"jump_latency_crouch":[%s,%s],"jab_latency_p2":%s,"conventions":%q,"moves":[\n',
   chara, gap, far_gap, tostring(J1), tostring(J2), tostring(J1c), tostring(J2c), tostring(L2),
-  "press frame = 1; first_active, active, box_frames, total measured on whiff (far state); first_active = first frame with an attack box; total = frames before P1 can start a jump; contact = frame P2 first blocks at the close gap; adv = P2 earliest jump - P1 earliest jump at the close gap"))
+  "press frame = 1; first_active, active, box_frames, total measured on whiff (far state); first_active = first frame with an attack box; total = frames before P1 can start a jump; contact = frame P2 first blocks at the close gap; far_contact = frame P2 (standing block) is first touched from the far gap, travel = how much closer P1 got (ranged tool vs rush); adv = P2 earliest jump - P1 earliest jump at the close gap"))
 for i, r in ipairs(results) do
   local bf = table.concat(r.box_frames, ",")
-  out:write(string.format('  {"move":"%s","first_active":%s,"active":%d,"box_frames":[%s],"contact":%s,"hitstop":%s,"total":%s,"adv_block":%s,"adv_hit":%s,"adv_block_jab":%s,"adv_hit_jab":%s,"reach":%s,"top":%s,"anim":%s}%s\n',
+  out:write(string.format('  {"move":"%s","first_active":%s,"active":%d,"box_frames":[%s],"contact":%s,"hitstop":%s,"total":%s,"adv_block":%s,"adv_hit":%s,"adv_block_jab":%s,"adv_hit_jab":%s,"reach":%s,"top":%s,"anim":%s,"far_contact":%s,"travel":%s}%s\n',
     r.move, tostring(r.first_active or "null"), r.active, bf, tostring(r.contact or "null"), tostring(r.hitstop or "null"), tostring(r.total or "null"),
     tostring(r.adv_block or "null"), tostring(r.adv_hit or "null"),
     tostring(r.adv_block_jab or "null"), tostring(r.adv_hit_jab or "null"),
-    tostring(r.reach or "null"), tostring(r.top or "null"), tostring(r.anim or "null"), i < #results and "," or ""))
+    tostring(r.reach or "null"), tostring(r.top or "null"), tostring(r.anim or "null"),
+    tostring(r.far_contact or "null"), tostring(r.travel or 0), i < #results and "," or ""))
 end
 out:write("]}\n")
 out:close()
