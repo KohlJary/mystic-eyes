@@ -312,3 +312,20 @@ scripts or move lists. It must, on its own:
 A local model may reason about menus and screens; everything it learns is stored as deterministic data and routines.
 The demo: a fresh game, one command, the knowledge file at the end, then the bot sparring with it. The check: the
 generated file against the hand-made 3S one, field by field (3S first, as the known answer; then a second game).
+
+## Matchmaking backfill: the experiment to pitch developers (Kohl, 2026-12-25)
+
+"Matchmaking might be a better experience with this tech padding out when you can't find a good match."
+"And like, you could keep searching during the bot match."
+- **Opt-in toggle:** "if no good match comes up in N seconds, give me a Mystic Eyes bot while I wait." Labelled as a
+  bot in the lobby and on the results screen. No ranked points (or a separate bot ladder). Profiles only for
+  players who said yes.
+- **The human search never stops.** When a good match pops, the bot match ends at the next game or round break
+  (player's choice) and you go play the person. The wait becomes warm-up; SF6 already searches while you sit in
+  training mode, this is that with a partner who plays you.
+- **After the bot match:** what it read on you ("you DP'd on 4 of 5 wakeups"): a filler match becomes a lesson.
+- **The controlled experiment:** a test region or opt-in beta flag. Measure queue time, players' rating of bot
+  matches vs human ones, requeue rate after a bot match, dropouts, and how often a person gets matched mid-bot-match.
+- **Precedent and caution:** shipped learn-the-player AI exists (Killer Instinct Shadows, Tekken 8 Ghost Battle, GT
+  Sophy). Fortnite's 2019 lobby bots drew heat largely because players weren't told: labelled and opt-in is the
+  version people defend. The bot never passes as a person.
