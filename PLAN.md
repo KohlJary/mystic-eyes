@@ -269,3 +269,16 @@ DareFightingICE (Ritsumeikan): a 2D research fighter, Java 21 with a Python inte
 LUD, KFM, 15-frame delayed state by rule, a yearly competition. Use: the freely downloadable "try it, no ROM needed"
 demo, the second adapter implementation after 3S, and an outside benchmark against past competition bots. Check its
 license before bundling anything. 3S stays the showcase (video, pitch). Post-MVP.
+
+## Discord: the arcade lives in your server (Kohl, 2026-12-25)
+
+"If the system was also part of your discord server, and ideally you could launch games straight from there."
+A bot on the owner's own machine, in their server:
+- **After each set it posts** the summary play-by-play, the read it formed, and an auto-cut highlight clip
+  (tools/playbyplay.py --summary, tools/reel.py). Receipts land where people talk.
+- **Launch from chat:** `/spar ken level:0.6`, `/drill antiair`. The bot runs `mystic` on that machine; the game opens
+  on the owner's screen. Friends get a session to join online, never a process on their machine.
+- **Consent lives in the channel:** opting in (a reaction, a command) is how someone joins the arcade; the bot only
+  profiles people who opted in, and never posts about anyone who didn't.
+- Guardrails: only the owner (or roles they choose) can launch anything; nothing posts without the owner's setup.
+After the core loop (read, what works, memory across sets) is solid.
