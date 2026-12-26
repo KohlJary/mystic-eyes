@@ -27,6 +27,7 @@ local function env(k) local v = os.getenv(k); if v == "" then return nil end; re
 if not SELFTEST or env("MYSTIC_SPAR_WATCH") then dofile(DIR .. "watcher.lua") end   -- a person's play is logged; a self-test's only on request (demos)
 local perception = dofile(DIR .. "hands\\perception.lua")
 local brain = perception.load_hands(env("MYSTIC_SPAR_BRAIN") or (DIR .. "hands\\spar_ken.lua"))
+local overlay = dofile(DIR .. "overlay.lua")
 -- MYSTIC_SPAR_SEED: the bot's dice. Everything is deterministic, so repeat runs need different seeds to be
 -- independent (bet #253's "replicates" replayed identically without this).
 if env("MYSTIC_SPAR_SEED") and brain.seed then brain.seed(tonumber(env("MYSTIC_SPAR_SEED"))) end
@@ -46,8 +47,8 @@ local replay_i = 0
 local REACTION = tonumber(os.getenv("MYSTIC_REACTION") or "") or 15
 brain.level = tonumber(os.getenv("MYSTIC_LEVEL") or "") or 0.6
 local EXP = os.getenv("MYSTIC_SPAR_EXPERIMENT") or ""
-local EXPERIMENT = EXP == "1" or EXP == "learn" or EXP == "combos" or EXP == "plan" or EXP == "corner" or EXP == "counters"  -- "1": read on/off by round (bet #249); "learn": read always on,
-local FACTOR = (EXP == "learn" or EXP == "combos" or EXP == "plan" or EXP == "corner" or EXP == "counters") and EXP or "read" -- what works on/off by round (bet #252); "combos": combos on/off
+local EXPERIMENT = EXP == "punish" or EXP == "1" or EXP == "learn" or EXP == "combos" or EXP == "plan" or EXP == "corner" or EXP == "counters"  -- "1": read on/off by round (bet #249); "learn": read always on,
+local FACTOR = (EXP == "punish" or EXP == "learn" or EXP == "combos" or EXP == "plan" or EXP == "corner" or EXP == "counters") and EXP or "read" -- what works on/off by round (bet #252); "combos": combos on/off
 local ROUNDS = os.getenv("MYSTIC_SPAR_ROUNDS") == "1" or EXPERIMENT or VS_CPU or os.getenv("MYSTIC_SENSEI") == "1"
 brain.adaptive = os.getenv("MYSTIC_SPAR_READ") == "1" or EXP == "learn"
 brain.learn = os.getenv("MYSTIC_SPAR_LEARN") == "1"
@@ -55,6 +56,8 @@ brain.combos_on = os.getenv("MYSTIC_SPAR_COMBOS") == "1"
 brain.sensei = os.getenv("MYSTIC_SENSEI") == "1"     -- sensei v0: one habit at a time (rounds on)
 if brain.sensei then brain.learn = false end
 local PARTS = env("MYSTIC_SPAR_READ_PARTS")          -- "jumps" or "situations": use only that part of the read
+brain.REACTION = REACTION
+if env("MYSTIC_SPAR_PUNISH") == "0" then brain.punish_on = false end
 if env("MYSTIC_SPAR_MOVE_READ") == "0" then brain.move_read = false end   -- ablation: category read only
 if PARTS == "jumps" then brain.read_situations = false elseif PARTS == "situations" then brain.read_jumps = false end
 local DUMMY_NAME = SELFTEST and env("MYSTIC_SPAR_DUMMY")
@@ -76,6 +79,8 @@ do
   -- the eyes' move names (tools/moveids.py): which move the other player is doing, from its animation id
   local okm, names = pcall(dofile, DIR .. "..\\..\\knowledge\\sfiii3\\moves-anim.lua")
   if okm and names and brain.set_move_names then brain.set_move_names(names) end
+  local okp, pun = pcall(dofile, DIR .. "..\\..\\knowledge\\sfiii3\\punish.lua")   -- tools/punish.py
+  if okp and pun and pun[KEN] and brain.set_punish then brain.set_punish(pun[KEN]) end
   local okc, combos = pcall(dofile, DIR .. "..\\..\\knowledge\\sfiii3\\combos.lua")
   if okc and combos and combos[KEN] and brain.set_combos then brain.set_combos(combos[KEN]) end
 end
@@ -291,6 +296,7 @@ local tally = { on = { won = 0, lost = 0, draw = 0 }, off = { won = 0, lost = 0,
                 measured = { won = 0, lost = 0, draw = 0 } }
 local function arm()
   if FACTOR == "learn" then return brain.learn and "on" or "off" end
+  if FACTOR == "punish" then return brain.punish_on and "on" or "off" end
   if FACTOR == "combos" then return brain.combos_on and "on" or "off" end
   if FACTOR == "corner" then return brain.corner_read and "on" or "off" end
   if FACTOR == "counters" then return brain.counters end
@@ -316,7 +322,8 @@ local function round_start(frame)
   round_no = round_no + 1
   save_replay_state(frame, round_no)
   if EXPERIMENT then
-    if FACTOR == "learn" then brain.learn = (round_no % 2 == 1)
+    if FACTOR == "punish" then brain.punish_on = (round_no % 2 == 1); brain.adaptive = true; brain.learn = true
+    elseif FACTOR == "learn" then brain.learn = (round_no % 2 == 1)
     elseif FACTOR == "combos" then brain.combos_on = (round_no % 2 == 1); brain.adaptive = true
     elseif FACTOR == "counters" then                -- the typed counter table vs the measured one, same read
       brain.counters = (round_no % 2 == 1) and "measured" or "typed"; brain.adaptive = true; brain.learn = true
@@ -333,6 +340,43 @@ end
 local SET_FT = tonumber(env("MYSTIC_SPAR_FT") or "") or 0
 local games, game_rounds = { you = 0, bot = 0 }, { you = 0, bot = 0 }
 local set_over = nil                     -- { winner, at } once the set is decided
+-- the between-games card (Kohl: one habit, what it did about it): what it saw and picked this game
+local game_picks, game_punish, card = { after_block = {}, wakeup = {} }, 0, nil
+local RESP = { attack = "press a button", throw = "throw", jump = "jump", nothing = "wait", back = "back off" }
+local SIT = { after_block = "after your blocked strings", wakeup = "when you get up" }
+local function make_card(w)
+  local lines = { w == "bot" and "GAME TO THE BOT" or "GAME TO YOU" }
+  local best, bshare, bsit, btot = nil, 0, nil, 0
+  for _, sit in ipairs({ "after_block", "wakeup" }) do
+    local t, tot = (brain.reads or {})[sit] or {}, 0
+    for _, v in pairs(t) do tot = tot + v end
+    if tot >= 3 then
+      for resp, v in pairs(t) do
+        if RESP[resp] and v / tot > bshare then best, bshare, bsit, btot = resp, v / tot, sit, tot end
+      end
+    end
+  end
+  if best then
+    lines[#lines + 1] = string.format("It noticed: %s you %s (%d%%).", SIT[bsit], RESP[best], math.floor(bshare * 100 + 0.5))
+    local mv, mvn, mvt = nil, 0, 0
+    for k, v in pairs(((brain.reads or {}).moves or {})[bsit] or {}) do
+      if k ~= "?" then mvt = mvt + v; if v > mvn then mv, mvn = k, v end end
+    end
+    local pick, pn = nil, 0
+    for k, v in pairs(game_picks[bsit]) do if v > pn then pick, pn = k, v end end
+    if pick then
+      if best == "attack" and mv and mvn / math.max(mvt, 1) >= 0.4 then
+        lines[#lines] = lines[#lines]:gsub("%%%)%.$", "%%, mostly " .. mv .. ").")
+      end
+      lines[#lines + 1] = string.format("It answered with %s, %d time%s this game.", overlay.name(pick, brain), pn, pn == 1 and "" or "s")
+    end
+  end
+  if game_punish > 0 then
+    lines[#lines + 1] = string.format("It punished your unsafe moves %d time%s.", game_punish, game_punish == 1 and "" or "s")
+  end
+  if #lines == 1 then lines[2] = "Still reading you." end
+  return lines
+end
 local function count_game(frame, res)
   if res == "draw" then return end
   local w = (res == "won") and "bot" or "you"
@@ -341,6 +385,13 @@ local function count_game(frame, res)
   games[w] = games[w] + 1
   game_rounds = { you = 0, bot = 0 }
   event(frame, string.format("game_end_%s_won_games_you_%d_bot_%d", w, games.you, games.bot))
+  card = { lines = make_card(w), at = clock }
+  if log then
+    local qs = {}
+    for _, l in ipairs(card.lines) do qs[#qs + 1] = q(l) end
+    log:write(string.format('{"t":%d,"card":[%s]}\n', frame, table.concat(qs, ","))); log:flush()
+  end
+  game_picks, game_punish = { after_block = {}, wakeup = {} }, 0
   if prof_entry then prof_entry.games_you, prof_entry.games_bot = games.you, games.bot end
   if SET_FT > 0 and games[w] >= SET_FT and not set_over then
     set_over = { winner = w, at = clock }
@@ -366,7 +417,6 @@ local function round_end(frame)
   end
 end
 local last_seen = nil          -- the delayed frame the brain last decided on (the overlay's ghost)
-local overlay = dofile(DIR .. "overlay.lua")
 -- the reasoner's plan (tools/reasoner.py): a separate process reads this log and, at round breaks, writes a plan
 -- that reweights options the hands already have. Read here once a second; the brain applies it in pick().
 brain.plan_on = brain.plan_on or env("MYSTIC_REASONER") == "1"
@@ -472,7 +522,16 @@ local function before()
   if seen then
     brain.last_choice = nil
     local ok, intent = pcall(brain.step, seen)
-    if brain.last_choice then event(frame, "choice_" .. brain.last_choice .. "_read_" .. arm()) end
+    if brain.last_choice then
+      event(frame, "choice_" .. brain.last_choice .. "_read_" .. arm())
+      local kind, opt = tostring(brain.last_choice):match("^([%w_]+):?(.*)$")
+      local gp = game_picks[kind]
+      opt = (opt ~= "" and opt) or brain.current
+      if gp and opt then gp[opt] = (gp[opt] or 0) + 1 end
+    end
+    if ok and brain.decisions ~= last_decisions and type(brain.current) == "string" and brain.current:find("^punish:") then
+      game_punish = game_punish + 1
+    end
     if ok and brain.decisions ~= last_decisions then log_decision(frame, seen) end
   if ok and log and brain.results_n and brain.results_n ~= last_results_n then   -- a trial was scored
     last_results_n = brain.results_n
@@ -552,6 +611,12 @@ local function draw()
   -- the play overlay shows the plan in its strip; the bottom line is for the others
   if brain.plan_on and brain.plan and brain.plan.line and overlay.MODE ~= "play" then
     gui.text(8, 210, "plan: " .. brain.plan.line, 0x80FFFFFF)
+  end
+  if card and not set_over and clock - card.at < 360 then        -- the between-games card, 6 s
+    local n = #card.lines
+    gui.box(40, 70, 344, 78 + n * 11, 0x000000D8, 0xFF5A44FF)
+    gui.text(48, 74, card.lines[1], 0xFF5A44FF)
+    for i = 2, n do gui.text(48, 74 + (i - 1) * 11, card.lines[i], 0xEFEAE0FF) end
   end
   if set_over then
     gui.box(70, 80, 314, 150, 0x000000D0, 0xFFFFFFFF)

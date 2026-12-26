@@ -165,6 +165,38 @@ function H.set_combos(list)   -- list: { {a=, b=, k=, window=}, ... } verified f
   end
 end
 
+-- ---- the punish table (lab punish search, tools/punish.py): what lands after I block their unsafe move ----------
+-- [their chara][their move] = { y = my move, k = the frame to press it, counted from their move's first frame, dmg }.
+-- I see them REACTION frames late but know my own body now, so the press is scheduled, like a player who knows the
+-- matchup: see the move start, hold the guard, press on the measured frame.
+H.punish_on = true
+H.REACTION = 15
+local PUNISH = {}
+function H.set_punish(t) PUNISH = t or {} end
+local function routine_for(name)
+  if name == "throw" then return R.throw end
+  local st, b = name:match("^(%a%a)%.(%u%u)$")
+  if st then return normal_routine({ btn = b, down = st == "cr", total = 24 }) end
+  local nm, btn = name:match("^(.-)[%.%+](%u%u)$")
+  if not nm then return nil end
+  local input = ({ shoryu = "dp", tatsu = "qcb", hadoken = "qcf" })[nm] or nm
+  if input:find("^qcb") then
+    local bb = string.lower(btn)
+    return seq({ 1, { down = true } }, { 1, { down = true, back = true } }, { 1, { back = true, [bb] = true } }, { 40, {} })
+  end
+  return motion_routine(input, btn)
+end
+local BTN_KEYS = { lp = true, mp = true, hp = true, lk = true, mk = true, hk = true }
+local function lead_of(r)                 -- frames of lead-in before the routine's first button press
+  local n = 0
+  for _, e in ipairs(r) do
+    for k, v in pairs(e[2]) do if v and BTN_KEYS[k] then return n end end
+    n = n + e[1]
+  end
+  return 0
+end
+local pending_punish = nil
+
 local threw_at = -999      -- seen frame when I last started a throw (my own body: I know I threw)
 local function start(name, why, punish)
   if name == "throw" then threw_at = H.seen_frame or -999 end
@@ -632,6 +664,14 @@ function H.step(seen)
     local sit = (watch and watch.kind) or (them.airborne and "air") or "neutral"
     observe_move(sit, name)
     H.last_move = { sit = sit, move = name, frame = seen.frame }
+    local pt = H.punish_on and PUNISH[them.chara] and PUNISH[them.chara][name]
+    if pt and not me.airborne and not me.down then
+      local r = routine_for(pt.y)
+      if r then
+        pending_punish = { at = seen.frame + pt.k - 1 - lead_of(r) - H.REACTION, r = r, y = pt.y, x = name,
+                           dmg = pt.dmg, guard = pt.guard, life = me.life }
+      end
+    end
   end
   -- the read: open a watch when a situation starts, close it with their answer
   if watch then
@@ -687,6 +727,23 @@ function H.step(seen)
   end
 
   prev = seen
+  if pending_punish then
+    local pp = pending_punish
+    if me.life < pp.life or me.airborne or me.down then
+      pending_punish = nil                                -- it hit me, or I left the ground: no punish this time
+    elseif seen.frame >= pp.at then
+      pending_punish = nil
+      R.__punish = pp.r
+      start("__punish", string.format("you did %s, unsafe: blocked it, punishing with %s", pp.x, pp.y))
+      H.current = "punish:" .. pp.y
+      H.last_punish = { x = pp.x, y = pp.y, frame = seen.frame }
+      return advance()
+    else
+      cur = nil
+      H.current, H.why, H.options = "guard", "you did " .. pp.x .. ". blocking it, then punishing", nil
+      return { back = true, down = pp.guard ~= "stand" }
+    end
+  end
   if them.attacking then last_attack = seen.frame end
   local pressured = seen.frame - last_attack < 40 and d < 130 and not them.airborne
 

@@ -206,4 +206,6 @@ function M.draw(brain, seen, rws, reaction, games, set_ft)
   gui.text(x, y + 1, string.format("jumps per 10s: %.1f%s", jr, jr > (brain.JUMPY or 2.0) and "  (a lot)" or ""), WHITE)
 end
 
+function M.name(k, brain) if brain then prof = brain.profile end; return nm(k) end   -- the card uses the same names
+
 return M
