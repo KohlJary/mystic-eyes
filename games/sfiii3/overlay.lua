@@ -32,20 +32,28 @@ local function bar(x, y, w, frac, color)
 end
 
 -- tally rows: label, share bar, percent
-local function tally(x, y, title, t, order)
+-- state: "active" (the brain just used this tally: red title, outline), "idle" (dimmed), or nil (normal)
+local function tally(x, y, title, t, order, state)
   local total = 0
   for _, k in ipairs(order) do total = total + (t[k] or 0) end
-  gui.text(x, y, title, WHITE)
+  local y0 = y
+  local ink = state == "idle" and DIM or WHITE
+  gui.text(x, y, (state == "active" and "> " or "") .. title, state == "active" and RED or ink)
   y = y + 8
   for _, k in ipairs(order) do
     local f = total > 0 and (t[k] or 0) / total or 0
     gui.text(x + 2, y, k, DIM)
-    bar(x + 38, y + 2, 60, f, RED)
-    gui.text(x + 102, y, total > 0 and string.format("%d%%", math.floor(f * 100 + 0.5)) or "-", WHITE)
+    bar(x + 38, y + 2, 60, f, state == "idle" and 0x8A3A30FF or RED)
+    gui.text(x + 102, y, total > 0 and string.format("%d%%", math.floor(f * 100 + 0.5)) or "-", ink)
     y = y + 8
   end
+  if state == "active" then gui.box(x - 2, y0 - 2, x + 126, y - 1, 0x00000000, RED) end
   return y
 end
+
+-- which tally the brain is using: set when a read-driven decision starts, held ~1 s so a viewer can catch it
+local USING_HOLD = 60
+local using, using_left, seen_decisions = nil, 0, nil
 
 -- game coordinates -> screen pixels (3S camera; checked on screenshots)
 local CAM_X, CAM_Y, GROUND = 0x02026CB0, 0x02026CB4, 23
@@ -103,9 +111,17 @@ function M.draw(brain, seen, rws, reaction)
     gui.text(x, y + 8, "playing fixed habits", DIM)
     return
   end
+  if brain.decisions ~= seen_decisions then
+    seen_decisions = brain.decisions
+    local why = brain.why or ""
+    local now = (why:find("^your string ended") and "after_block") or (why:find("^you're getting up") and "wakeup") or nil
+    if now then using, using_left = now, USING_HOLD end
+  end
+  if using_left > 0 then using_left = using_left - 1 else using = nil end
+  local function st(k) return using and (using == k and "active" or "idle") or nil end
   local r = brain.reads or {}
-  y = tally(x, y, "after your blocked string", r.after_block or {}, { "attack", "jump", "nothing", "back" })
-  y = tally(x, y + 1, "when you get up", r.wakeup or {}, { "attack", "jump", "nothing" })
+  y = tally(x, y, "after your blocked string", r.after_block or {}, { "attack", "jump", "nothing", "back" }, st("after_block"))
+  y = tally(x, y + 1, "when you get up", r.wakeup or {}, { "attack", "jump", "nothing" }, st("wakeup"))
   local jr = brain.jump_rate and brain.jump_rate() or 0
   gui.text(x, y + 1, string.format("jumps per 10s: %.1f%s", jr, jr > 1.0 and "  (a lot)" or ""), WHITE)
 end
