@@ -412,3 +412,21 @@ First to 3 games, then the launcher's "Your set": the score, your habits against
 read and how it worked it into its stack (an option's share of its choices moving through the set), every set on
 your profile, your buttons, one takeaway, and "watch this round" once replays land. Built (tools/setreport.py);
 first to 3 waits on spar.lua being free.
+
+## The reasoner: round breaks now, a continuous loop later (Kohl, 2026-12-26)
+v0 rewrites the stack at round breaks (tools/reasoner.py, bets #244 and #262). The design already allows a
+continuous loop: the reasoner runs beside the game and the hands never wait for it, so going continuous only
+changes the trigger (every few seconds, or on events: a knockdown, a big shift in the read, a momentum swing).
+Fairness doesn't move: it only knows what the delayed eyes saw. Packaged build: llama.cpp's server (MIT) plus a
+small model with a redistributable license as an optional download, PowerShell glue on Windows, and the arithmetic
+stack as the fallback when there's no model. First result: qwen2.5 1.5B plans are mostly noise as free-form
+weights, qwen3 8B plans are sensible; next for the small model is multiple choice per situation.
+
+## More games, in order of difficulty (Kohl, 2026-12-26)
+- A second 2D game first (the spec's proving ground).
+- YOMI Hustle, down the line: turn-based, simultaneous decisions, pure reading, with sanctioned modding (the adapter
+  is a mod, no memory hunting). A different case, and the best showcase for the reasoning layer. Check how its
+  community treats bots before anything goes online.
+- Tekken as the ultimate stress test: 100+ moves per character, 3D (sidesteps and tracking add a direction to every
+  situation), and deep matchup knowledge. Offline only, older entries on emulators with savestates (Tekken Tag,
+  Tekken 5 on PS2); never near current Tekken's online anti-cheat.
