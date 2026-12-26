@@ -176,6 +176,9 @@ def follow(log, model, host):
 # scored exchanges; a strategic call at round breaks writes one hypothesis into a notebook the tactical calls see.
 # Every outcome carries the plan id that was live, so each tilt is graded and the grades go back into the prompt.
 LEAN, AVOID = 1.5, 0.67
+LOSER_N, LOSER_MEAN = 6, -0.15     # a record this bad (recent, in this situation) takes the option off the lean list
+HOLD_N = 4                         # a live nudge stays until it has 4+ exchanges and is net losing (or 12+ and even)
+STRATEGIC_EVERY = 3                # rounds between hypotheses
 SCORED = ("after_block", "wakeup")
 OPTS = {"after_block": ["guard", "throw", "chain_low", "shoryu", "walk_out", "crmk"],
         "wakeup": ["chain_low", "throw", "guard", "walk_out", "bait_dp"]}
@@ -239,6 +242,19 @@ def tilt_record(state, plans):
     return rec
 
 
+def recent_record(state, kind, n=60):
+    sc = collections.defaultdict(lambda: [0, 0])
+    for k, o, s, _ in state.outcomes[-n:]:
+        if k == kind:
+            sc[o][0] += s
+            sc[o][1] += 1
+    return sc
+
+
+def losers(state, kind):
+    return {o for o, (s, n) in recent_record(state, kind).items() if n >= LOSER_N and s / n <= LOSER_MEAN}
+
+
 def tactical_prompt(state, plans, notebook, live):
     out = [f"Rounds: the AI won {state.won}, lost {state.lost}."]
     recent = state.outcomes[-60:]
@@ -259,6 +275,9 @@ def tactical_prompt(state, plans, notebook, live):
             out.append("  AI options, net exchanges won over tries (recent): "
                        + ", ".join(f"{o} {v[0]:+d}/{v[1]}" for o, v in sorted(sc.items(), key=lambda kv: -kv[1][0])))
         out.append("  choices: " + ", ".join(f"{o} ({DESC.get(o, o)})" for o in OPTS[kind]))
+        bad = losers(state, kind)
+        if bad:
+            out.append("  losing here, whatever the theory (you can't lean on these): " + ", ".join(sorted(bad)))
         if live and live["picks"].get(kind):
             pk = live["picks"][kind]
             out.append(f"  current nudge: lean {pk.get('lean', 'none')}, avoid {pk.get('avoid', 'none')}")
@@ -283,8 +302,9 @@ def call(model, host, system, prompt, schema, num_predict=200):
     return raw, time.time() - t0
 
 
-def tactical(model, host, prompt):
-    sit = {k: {"type": "object", "properties": {"lean": {"enum": OPTS[k] + ["none"]},
+def tactical(model, host, prompt, state=None):
+    lean_ok = {k: [o for o in OPTS[k] if not (state and o in losers(state, k))] for k in SCORED}
+    sit = {k: {"type": "object", "properties": {"lean": {"enum": lean_ok[k] + ["none"]},
                                                  "avoid": {"enum": OPTS[k] + ["none"]}},
                "required": ["lean", "avoid"]} for k in SCORED}
     schema = {"type": "object", "properties": {"why": {"type": "string"}, "line": {"type": "string"}, **sit},
@@ -297,7 +317,7 @@ def tactical(model, host, prompt):
     picks, sit_w = {}, {}
     for k in SCORED:
         a = ans.get(k) or {}
-        lean = a.get("lean") if a.get("lean") in OPTS[k] else "none"
+        lean = a.get("lean") if a.get("lean") in lean_ok[k] else "none"
         avoid = a.get("avoid") if a.get("avoid") in OPTS[k] and a.get("avoid") != lean else "none"
         picks[k] = {"lean": lean, "avoid": avoid}
         w = {}
@@ -327,11 +347,12 @@ def follow_v1(log, model, host, every=4, min_gap=2.0):
     trace = PLANS / (log.stem + ".reasoner.jsonl")
     st, plans, notebook = State(), {}, []
     pid, live, at_n, last_call = 0, None, 0, 0.0
+    since = {k: 0 for k in SCORED}              # outcome index where each situation's live nudge started
     print(f"reasoner v1: following {log.name} with {model}")
     while True:
         ends = st.feed(log)
         rec = None
-        if ends:                                           # strategic: one hypothesis per round break
+        if ends and st.rounds % STRATEGIC_EVERY == 0:      # strategic: a hypothesis every few round breaks
             try:
                 raw, dt = call(model, host, STRATEGIC, tactical_prompt(st, plans, notebook, live) +
                                f"\nThe round that ended: {ends[-1]}",
@@ -348,12 +369,27 @@ def follow_v1(log, model, host, every=4, min_gap=2.0):
             at_n, last_call = n, time.time()
             prompt = tactical_prompt(st, plans, notebook, live)
             try:
-                plan, raw, dt = tactical(model, host, prompt)
+                plan, raw, dt = tactical(model, host, prompt, st)
             except Exception as e:
                 plan, raw, dt = None, f"error: {e}", 0
             with open(trace, "a") as f:
                 f.write(json.dumps({"kind": "tactical", "round": st.rounds, "outcomes": n, "prompt": prompt,
                                     "raw": raw, "latency_s": round(dt, 2), "plan": plan}) + "\n")
+            if plan and live:                             # hysteresis: a live nudge holds until it has lost
+                for k in SCORED:
+                    if plan["picks"][k] == live["picks"].get(k):
+                        continue
+                    rec = [s for kk, _, s, _ in st.outcomes[since[k]:] if kk == k]
+                    old = live["picks"].get(k) or {}
+                    still_ok = old.get("lean", "none") not in losers(st, k)
+                    if still_ok and (len(rec) < HOLD_N or (sum(rec) >= 0 and len(rec) < 12)):
+                        plan["picks"][k] = old            # keep it
+                        if k in live["sit"]:
+                            plan["sit"][k] = live["sit"][k]
+                        else:
+                            plan["sit"].pop(k, None)
+                    else:
+                        since[k] = n
             if plan:
                 if live and plan["picks"] == live["picks"]:
                     pass                                   # same nudges: keep the plan id, so its grade keeps adding up
