@@ -549,7 +549,10 @@ local function draw()
     end
   end
   if score.ken and score.ken ~= KEN then gui.text(8, 50, "P2 isn't Ken (chara " .. score.ken .. "): the brain plays Ken's moves") end
-  if brain.plan_on and brain.plan and brain.plan.line then gui.text(8, 210, "plan: " .. brain.plan.line, 0x80FFFFFF) end
+  -- the play overlay shows the plan in its strip; the bottom line is for the others
+  if brain.plan_on and brain.plan and brain.plan.line and overlay.MODE ~= "play" then
+    gui.text(8, 210, "plan: " .. brain.plan.line, 0x80FFFFFF)
+  end
   if set_over then
     gui.box(70, 80, 314, 150, 0x000000D0, 0xFFFFFFFF)
     gui.text(150, 92, "SET OVER", 0xFFFF40FF)
