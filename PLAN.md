@@ -353,3 +353,16 @@ reach with no travel = a ranged tool, with travel = a rush, fast startup with a 
   (B's startup inside A's on-hit advantage; fast normals into every discovered special); the lab's test (P2 tries
   to jump every frame; any escape = no combo) is the only judge; the brain uses them by principle (punish when
   the opponent's measured recovery exceeds the combo's startup; confirm only off strings long enough to see).
+
+## Exhibitions (Kohl, 2026-12-26): strictly for fun, no competition, no money matches
+
+- **"Beat the read" side station** at locals or majors: play the bot with the overlay on a second screen so the
+  crowd watches it figure you out; profile only on a yes, guests leave no trace.
+- **The habit report on a dot-matrix printer** (Kohl: "like sbemail"): sensei's report screeches out on
+  tractor-feed paper at the end of the set; guests' copies end with a DELETED line.
+- **The arcade of regulars** on a cabinet: their portraits and bios on the select screen.
+- **Stream segment:** a top player against the bot with the read overlay live. The Deep Blue moment, if it ever
+  comes, has to come up legit: opponent-delayed eyes proven by the delay audit on the match log (published after),
+  no input reading, code frozen and the bet in the ledger before the match, a consenting opponent who knows what
+  they're playing, the full logs up after. The road is measured: it beats Kohl, then strong locals, then takes
+  games off a known name, each a bet with receipts.
