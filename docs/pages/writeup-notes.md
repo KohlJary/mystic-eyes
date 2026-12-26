@@ -32,7 +32,7 @@ super Saiyan."
 - Bet #274 (punish table) +2.4 points, needed +8. Shoryu punishes measured at one spacing whiffed at others.
 - Bet #275 (spacing) +0.9 points, 2.6% fewer hits taken (needed 10%). Bet #276 (wakeup timing) -0.7 points.
 - Both labs threw away every super for a while: they gave up waiting after 40 frames, and the super flash comes first.
-- The life bar was read as a signed byte for weeks: 224 of 3,882 rounds were scored for the wrong side.
+- The life bar was read as a signed byte from the start: 224 of 3,882 logged rounds were scored for the wrong side.
 
 ## The crusty combo video
 KARNOV'S REVENGE COMBO EXHIBITION (the wrong game title is the bit), 320x240, Comic Sans, a spinning logo, every
