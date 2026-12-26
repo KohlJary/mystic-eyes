@@ -163,13 +163,15 @@ typedef struct me_game_callbacks {
 
 ### 5.3 Requirements on the game
 
-- `advance_frame` after `load_state` with the same inputs MUST produce the same `me_visible` and `me_internal`
-  values, frame for frame (determinism, §10). Rollback games already guarantee this.
+- `advance_frame` after `load_state` with the same inputs MUST produce the same `me_visible`, `me_world` and
+  `me_internal` values, frame for frame (determinism, §10). Rollback games already guarantee this.
 - `save_state`/`load_state` MUST be callable on any frame of a live round, and SHOULD cost under a millisecond:
   the lab calls them thousands of times per move.
 - All callbacks are called from the simulation thread, between frames. The core never calls them during a frame.
 - The core MUST NOT need rendering, audio or wall-clock time. A lab run SHOULD be able to step frames as fast as
   the simulation allows.
+- **ABI baseline.** 0.2 is the first ABI baseline: nothing was built against 0.1's layout, so 0.2 reorders freely
+  (`get_world` sits with the other level-1 getters). From 0.2 on, structs and the callback table are append-only.
 - **Struct versions.** The caller sets `size` before a `get_*` call to the size it compiled; the game fills at most
   that many bytes and writes back the size it filled. Fields past the smaller of the two are absent. New fields are
   only ever appended, so a 0.2 core and a 0.3 game (or the reverse) agree on everything they share.
@@ -268,7 +270,7 @@ the routines; the mapping is next).
 
 A **situation** is a moment, visible on screen, when a player's next choice says something about them. Situations
 are the profile's keys, so their definitions MUST be the same in every game. The core detects them from `me_visible`
-alone. A game supplies nothing extra unless it has a mechanic the vocabulary names (§6.5).
+and `me_world` alone. A game supplies nothing extra unless it has a mechanic the vocabulary names (§6.5).
 
 | Situation | Starts when | The answer recorded | Status |
 |---|---|---|---|
@@ -329,7 +331,7 @@ specials. A mechanic only gets a situation in §6.3 once it means the same thing
 ## 7. The hands: what an integration must guarantee
 
 - `me_hands_tick` is called before `advance_frame` for each player the core plays, and writes that player's input.
-- The hands MUST receive only `me_visible` for both players, delayed by the reaction time (§8). They MUST NOT
+- The hands MUST receive only `me_visible` for both players and `me_world`, delayed by the reaction time (§8). They MUST NOT
   receive `me_internal`, the opponent's inputs, the game's RNG or memory.
 - The hands' own body MAY be current (a person knows what their own character is doing). Only the opponent is
   delayed.
@@ -360,7 +362,7 @@ The reaction delay defaults to **15 frames** (250 ms at 60 Hz). FightingICE uses
 reason, and research on human-delayed Melee agents found performance falls sharply with it.
 
 The core enforces the boundary by construction: the hands run in a sandbox with no handle on the game, and the eyes
-hand them a queue of past `me_visible` frames. **The delay audit** proves it from a recorded session: replay the
+hand them a queue of past `me_visible` and `me_world` frames. **The delay audit** proves it from a recorded session: replay the
 log through the hands, scramble everything the opponent did in the last 15 frames before each decision, and require
 every output to come out identical. A control scrambles frames old enough to be seen and requires decisions to
 change. A cheating build (one that claims 15 frames but sees sooner) MUST fail. **Built**: on a real 9,141-frame
@@ -378,8 +380,9 @@ A delay alone isn't enough: exact numbers can carry more than a person can see. 
 - **Hidden values are never visible:** stun, guard meters, the game's RNG, frame counters and cooldowns, unless the
   game draws them on screen, in which case they're visible exactly as drawn (a bar's fill, not the integer behind it).
 - **Life and meter** reach the hands as fractions of a bar, rounded to 1/64.
-- Conformance (§10) includes a precision check: decisions must not change when every visible value is perturbed
-  within its rounding.
+- Conformance (§10) includes a precision check: raw game states whose visible values quantize to the same numbers
+  MUST produce the same decisions. (Crossing a rounding boundary may legitimately change a decision, so the test
+  never perturbs across one.)
 
 ---
 
@@ -408,12 +411,12 @@ An implementation conforms at a level when it passes that level's tests. The tes
 
 | Test | Level | Passes when |
 |---|---|---|
-| Determinism | 2 | save, advance 600 frames with recorded inputs, load, replay: every `me_visible` and `me_internal` field matches frame for frame |
+| Determinism | 2 | save, advance 600 frames with recorded inputs, load, replay: every `me_visible`, `me_world` and `me_internal` field matches frame for frame |
 | Known move | 2 | the lab measures one move whose data the developer states (a jab) exactly |
 | Published audit | 2 | if the game publishes move data, the lab agrees within 1 frame on 90% of normals |
-| Perception boundary | 3 | the hands' sandbox receives only `me_visible` fields, delayed |
+| Perception boundary | 3 | the hands' sandbox receives only `me_visible` and `me_world` fields, delayed and quantized |
 | Delay audit | 3 | §8.1, on a recorded human session |
-| Precision | 3 | §8.2: decisions unchanged when every visible value is perturbed within its rounding |
+| Precision | 3 | §8.2: raw states that quantize to identical visible values produce identical decisions |
 | Rollback | 3 | save core + game state, run 120 frames, load both, re-run: identical inputs from the hands |
 | ABI sizes | 1 | a core built against an older `size` reads a newer game's structs, and the reverse, without error |
 | Situation detectors | 4 | on a labelled recording, each §6.3 situation is detected within 2 frames of the label |
@@ -466,6 +469,8 @@ from boot to a match needs no per-game code (being tested). Contributions never 
 **0.2** (from review): struct sizes and buffer ownership (§5.3), `me_world` with walls and projectiles so `cornered`
 and `fireball_answer` are detectable (§5.1), rollback semantics for the core's own state (§7.1), visibility precision
 (§8.2), and a tournament policy that separates human brackets from sanctioned bot formats (§9).
+Follow-up nits from the same review: 0.2 declared the ABI baseline (§5.3), the precision test compares states that
+quantize identically instead of perturbing within a rounding (§8.2), and `me_world` named wherever the hands' input is.
 
 
 `ME_SPEC_VERSION` is major.minor in one 16-bit value. A minor version only adds fields and callbacks, and readers
