@@ -220,3 +220,16 @@ read by the model, becomes the lab's move specs (fixes generic-input misses like
 conformance tests and delay audit. Realistic first: emulated fighters (savestates make it exact). Modern PC titles
 (e.g. MK1): no savestates (training-mode reset/record, noisier), anti-cheat risk, moving addresses; prefer screen
 reading plus published structs there. 3D games need a 2D distance.
+
+## The experience and the voice (Kohl, 2026-12-25)
+"You just pop in your room and the system walks you through all of what it does, gives a detailed readout both in
+game and reviewing demos, all with style, in the lens of: hey, this autistic guy wants to participate in the scene,
+this is how they do it, cause they're kinda just like that bro."
+- Walkthrough on first sit-down: what it sees, the delay shown live (ghost), what it tallies, what it never does
+  (the consent page as an in-game moment).
+- In-game readout, density off / light (one call per exchange) / full (ghost, tally bars, reason for each choice).
+- Review: watcher log -> annotated timeline (frame-stamped moments, habit numbers, change since last set); sensei's
+  notes live here.
+- Voice: plain, literal, frame-nerdy, owns its quirks, never pretends. It's the honest description of the design
+  (delayed eyes, tallies, logged reasons) spoken as a person who is just like that. Same voice on the consent page,
+  the overlay and the review. Also the demo for a studio: running footage plus rerunnable tests, not slides.
