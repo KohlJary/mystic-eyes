@@ -326,6 +326,10 @@ generated file against the hand-made 3S one, field by field (3S first, as the kn
 - **After the bot match:** what it read on you ("you DP'd on 4 of 5 wakeups"): a filler match becomes a lesson.
 - **The controlled experiment:** a test region or opt-in beta flag. Measure queue time, players' rating of bot
   matches vs human ones, requeue rate after a bot match, dropouts, and how often a person gets matched mid-bot-match.
+- **Who it helps most: rural players** (Kohl: "transformative"). Thin player pools mean long queues and mismatches;
+  distance means lag that rollback only partly hides. A local bot has zero lag and is there at 3 a.m. or offline;
+  with a profile it learns you over weeks like a training partner, and the arcade of regulars stands in for the
+  local scene. A developer reaches players they serve badly today.
 - **Precedent and caution:** shipped learn-the-player AI exists (Killer Instinct Shadows, Tekken 8 Ghost Battle, GT
   Sophy). Fortnite's 2019 lobby bots drew heat largely because players weren't told: labelled and opt-in is the
   version people defend. The bot never passes as a person.
