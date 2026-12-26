@@ -98,6 +98,35 @@ local last_event = ""
 
 -- One line per decision: what it picked, why, the odds it rolled, and the read it had at that moment.
 -- The play-by-play (tools/playbyplay.py) is written from these lines plus the watcher log.
+-- ---- a regular on P1 (self-test only): a second, separately loaded brain with its own eyes (P1's side, the
+-- same 15-frame delay), its own style and dice, playing its own character from the roster profiles.
+-- Set by tools/regulars.py: MYSTIC_P1_REGULAR (name), MYSTIC_P1_STYLE ("throw=2,jump_in=0.3,_reversal=1.5"),
+-- MYSTIC_P1_SEED, MYSTIC_P1_LEVEL, MYSTIC_P1_LEARN, MYSTIC_P1_CHARA.
+local regular, reg_eyes, reg_intent = nil, nil, nil
+if SELFTEST and env("MYSTIC_P1_STYLE") then
+  regular = perception.load_hands(DIR .. "hands\\spar_ken.lua")
+  local st = {}
+  for k, v in env("MYSTIC_P1_STYLE"):gmatch("([%w_]+)=([%d%.]+)") do st[k] = tonumber(v) end
+  regular.style = st
+  regular.seed(tonumber(env("MYSTIC_P1_SEED") or "") or 777)
+  regular.level = tonumber(env("MYSTIC_P1_LEVEL") or "") or 0.6
+  regular.adaptive = true                         -- regulars read the bot too
+  regular.learn = env("MYSTIC_P1_LEARN") == "1"
+  local p1c = tonumber(env("MYSTIC_P1_CHARA") or "")
+  local ok, profiles = pcall(dofile, DIR .. "..\\..\\knowledge\\sfiii3\\profiles.lua")
+  if p1c and p1c ~= 11 and ok and profiles and profiles[p1c] then regular.set_profile(profiles[p1c]) end
+  reg_eyes = perception.new(REACTION)
+  event(0, "p1_regular_" .. tostring(env("MYSTIC_P1_REGULAR")) .. "_chara_" .. tostring(p1c) .. "_style_" ..
+    env("MYSTIC_P1_STYLE"):gsub("[^%w_=.,]", ""):gsub("[=,]", "-"))
+end
+local function regular_inputs(inp, intent, facing_right)
+  if intent.fwd then inp[facing_right and "P1 Right" or "P1 Left"] = true end
+  if intent.back then inp[facing_right and "P1 Left" or "P1 Right"] = true end
+  if intent.up then inp["P1 Up"] = true end
+  if intent.down then inp["P1 Down"] = true end
+  for b, name in pairs(BUTTON) do if intent[b] then inp["P1 " .. name] = true end end
+end
+
 local last_decisions = nil
 local last_read_sig = ""
 local last_results_n = nil
@@ -266,6 +295,15 @@ local function before()
 
   eyes.push(frame, perception.read_player(read, P2), perception.read_player(read, P1))
   local seen = eyes.get()
+  if regular then                                   -- the regular sees from P1's side, just as late
+    reg_eyes.push(frame, perception.read_player(read, P1), perception.read_player(read, P2))
+    local rs = reg_eyes.get()
+    reg_intent = nil
+    if rs then
+      local ok, it = pcall(regular.step, rs)
+      if ok then reg_intent = { it or {}, rs.me.facing == 1 } else print("regular brain error: " .. tostring(it)) end
+    end
+  end
   last_seen = seen
   if seen then
     brain.last_choice = nil
@@ -305,6 +343,8 @@ local function before()
     if dir <= 3 then inp["P1 Down"] = true end
     local names = { "Weak Punch", "Medium Punch", "Strong Punch", "Weak Kick", "Medium Kick", "Strong Kick" }
     for i, n in ipairs(names) do if math.floor(btn / 2 ^ (i - 1)) % 2 == 1 then inp["P1 " .. n] = true end end
+  elseif regular then
+    if reg_intent then regular_inputs(inp, reg_intent[1], reg_intent[2]) end
   elseif dummy then
     dummy(inp)
     if DUMMIES.switches ~= last_switches then        -- the switcher changed habits: mark it for the analysis

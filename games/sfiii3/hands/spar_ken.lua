@@ -16,6 +16,12 @@ local function rand(n)                       -- xorshift-ish LCG, no os/math.ran
   return rng % n
 end
 local function chance(p) return rand(1000) < p * 1000 end
+function H.seed(n) rng = n % 2147483648 end   -- each regular rolls its own dice
+
+-- a style (regulars): multipliers per option name, applied to every weighted pick, plus two scalars:
+-- _reversal (how often it gambles a DP getting up) and _antiair (how eagerly it answers jumps). nil = the bot.
+H.style = nil
+local function sty(name) return H.style and H.style[name] or 1 end
 
 -- ---- routines: lists of { frames, intent } ------------------------------------------------------------
 local function seq(...) return { ... } end
@@ -106,6 +112,11 @@ end
 
 -- weighted pick: { {"name", weight}, ... }
 local function pick(list)
+  if H.style then
+    local styled = {}
+    for i, e in ipairs(list) do styled[i] = { e[1], e[2] * sty(e[1]) } end
+    list = styled
+  end
   pending_opts = list
   local total = 0
   for _, e in ipairs(list) do total = total + e[2] end
@@ -244,7 +255,7 @@ function H.step(seen)
     their_jump_seen = true
     local walking = cur == R.walk_in or cur == R.walk_out or cur == R.wait or cur == R.guard or cur == nil
     if walking and not me.airborne and not me.down and d < 170 and approaching ~= false
-       and chance(0.25 + 0.6 * L + (jumpy and 0.3 or 0)) then
+       and chance((0.25 + 0.6 * L + (jumpy and 0.3 or 0)) * sty("_antiair")) then
       start(chance(0.55) and "shoryu" or "crhp", "you jumped. anti-air")
     end
   end
@@ -293,7 +304,7 @@ function H.step(seen)
   if me.down then was_down = true; return {} end
   if was_down then
     was_down = false
-    start(chance(0.25 * L + 0.05) and "shoryu" or "block_low", "I'm getting up. block, or gamble a reversal")
+    start(chance((0.25 * L + 0.05) * sty("_reversal")) and "shoryu" or "block_low", "I'm getting up. block, or gamble a reversal")
     return advance()
   end
 
