@@ -210,7 +210,7 @@ if __name__ == "__main__":
         print(f"{len(cs)} candidates", file=sys.stderr)
     elif a[0] == "run":
         jobs = int(a[a.index("--jobs") + 1]) if "--jobs" in a else 3
-        ids = [int(x) for x in a[1:] if x.isdigit() and (a.index(x) == 0 or a[a.index(x) - 1] != "--jobs")]
+        ids = [int(x) for i, x in enumerate(a) if i > 0 and x.isdigit() and a[i - 1] != "--jobs"]
         run_all(ids, jobs)
     elif a[0] == "build":
         build()
