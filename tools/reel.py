@@ -210,6 +210,9 @@ def seg_over(take, start, lines, dur, out):
 
 
 INTRO = [
+    ("Kohl never had an older brother to play fight mans with. So they're building one.",
+     [("\u201cI'm building the older brother who could play", 48, INK), ("fight mans with me I never had.\u201d", 48, INK),
+      ("Kohl", 40, RED)]),
     ("This is Mystic Eyes: a sparring partner for fighting games. It sees you fifteen frames late, about "
      "human reaction time, and it learns your habits while you play.",
      [("What it is", 64, INK), ("a sparring partner that sees you 15 frames late, like a person would", 40, INK),
@@ -226,10 +229,10 @@ INTRO = [
 
 
 OUTRO = [
-    ("Where it goes next. It already keeps score of its own choices and leans on what works. Next it remembers you "
-     "between sets, if you've said yes, and grows a style of its own.",
-     [("Where it goes", 64, INK), ("now: keeps score of its own choices, leans on what works", 40, INK),
-      ("next: remembers you between sets (opt-in), and grows its own style", 40, BLUE)]),
+    ("Where it goes next. It already keeps score of its own choices, remembers you between sets if you've said yes, "
+     "and finds its own combos in the lab. Next it tracks meter, spends it on supers, and parries on a read.",
+     [("Where it goes", 64, INK), ("now: scores its own choices, remembers you (opt-in), finds its own combos", 40, INK),
+      ("next: meter, supers, and parries on a read", 40, BLUE)]),
     ("Then, a sensei that grades you by whether its own read on you stops working. A rival that follows you from "
      "one game to the next. And an arcade full of regulars, each with their own habits and their own trash talk.",
      [("The roadmap", 64, INK), ("a sensei that teaches you to break your habits", 40, INK),
@@ -243,18 +246,21 @@ OUTRO = [
 
 # --short (~90 s): one intro beat, the demo, results, two "where it goes" beats. Kohl: where it goes stays in.
 INTRO_SHORT = [
+    ("Kohl never had an older brother to play fight mans with. So they're building one.",
+     [("\u201cI'm building the older brother who could play", 48, INK), ("fight mans with me I never had.\u201d", 48, INK),
+      ("Kohl", 40, RED)]),
     ("This is Mystic Eyes, a sparring partner for fighting games. No input reading: it sees you fifteen frames "
      "late, like you do, and it learns your habits while you play. Every decision it makes has a receipt.",
      [("Mystic Eyes", 64, INK), ("no input reading: it sees you 15 frames late, like a person would", 40, INK),
       ("it learns your habits, and every decision has a receipt", 40, RED)]),
 ]
 OUTRO_SHORT = [
-    ("Where it goes: it already keeps score of its own choices. Next it remembers you between sets, if you've said "
-     "yes, and grows a style of its own. Then a sensei that teaches you to break your habits, and a rival that "
-     "follows you from game to game.",
-     [("Where it goes", 64, INK), ("now: keeps score of its own choices", 40, INK),
-      ("next: remembers you between sets (opt-in), grows its own style", 40, INK),
-      ("then: a sensei, and a rival that follows you from game to game", 40, BLUE)]),
+    ("Where it goes: it already scores its own choices, remembers you between sets if you've said yes, and finds "
+     "its own combos. Then a sensei that teaches you to break your habits, and a rival who's honest about being a "
+     "bot and always down for the runback, in any game you love.",
+     [("Where it goes", 64, INK), ("now: scores its choices, remembers you (opt-in), finds its own combos", 40, INK),
+      ("then: a sensei, and a rival who says it's a bot", 40, INK),
+      ("and is always down for the runback", 40, BLUE)]),
     ("And any game. Habits are situations, not buttons, so they carry. Like MIDI, for fighting game AI.",
      [("Any game", 64, INK), ("habits are situations, not buttons, so they carry", 40, INK),
       ("MIDI for fighting game AI", 44, RED)]),
