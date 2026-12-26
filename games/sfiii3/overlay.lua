@@ -1,10 +1,15 @@
 -- The readout: what the bot is picking, and what it has read on you, drawn over the game.
--- overlay.draw(brain, seen, rb_word) each frame from gui.register. Density from MYSTIC_OVERLAY: full (default), light, off.
+-- overlay.draw(brain, seen, rws, reaction, games, set_ft) each frame. Density from MYSTIC_OVERLAY:
+--   play (default): a small strip under your life bar for regular play: the set score, what it expects from you
+--                   right now, and the reasoner's plan when that's on. Readable at a glance, nothing else.
+--   full: everything, for testing and debugging (its picks and their odds, its read on you, the 15f-ago ghost).
+--   light: one line at the bottom.  off: nothing.
 -- Everything shown comes from the brain's own state (its options, its reason, its tallies) and from `seen`, the
 -- delayed frame it actually decided on. Nothing here feeds back into the brain.
 local M = {}
-local MODE = os.getenv("MYSTIC_OVERLAY") or "full"
-if MODE == "" then MODE = "full" end
+local MODE = os.getenv("MYSTIC_OVERLAY") or "play"
+if MODE == "" then MODE = "play" end
+M.MODE = MODE
 
 local NAME = { crmk = "cr.MK", crmk_fb = "cr.MK > fireball", stmk = "st.MK", crmp = "cr.MP", clmp = "cl.MP",
   sweep = "sweep", chain_low = "low chain", throw = "throw", shoryu = "Dragon Punch", bait_dp = "bait, then DP",
@@ -83,9 +88,48 @@ function M.ghost(seen, rws)
   gui.text(px - 26, py - 101, "you, 15f ago", BLUE)
 end
 
-function M.draw(brain, seen, rws, reaction)
+-- the move it expects you to throw in situation sit (named moves it has seen, recent ones counting most)
+local function expected(r, sit)
+  local t, best, bv, tot = (r.moves or {})[sit] or {}, nil, 0, 0
+  for k, v in pairs(t) do
+    if k ~= "?" then tot = tot + v; if v > bv then best, bv = k, v end end
+  end
+  if best and tot > 0 then return best, math.floor(100 * bv / tot + 0.5) end
+end
+
+-- play mode: under the P1 life bar, clear of the timer, the super meters and (mostly) the characters
+local SIT_LABEL = { after_block = "after your blocked string", wakeup = "as you get up", air = "in the air",
+  neutral = "in neutral" }
+local function draw_play(brain, games, set_ft)
+  local x, y = 8, 40
+  local rows = {}
+  if games then
+    local ft = (set_ft and set_ft > 0) and string.format("  (first to %d)", set_ft) or ""
+    rows[#rows + 1] = { string.format("set: you %d - bot %d%s", games.you or 0, games.bot or 0, ft), WHITE }
+  end
+  if brain.adaptive then
+    local r = brain.reads or {}
+    local sit = brain.situation
+    if not (sit and (r.moves or {})[sit]) then sit = "neutral" end   -- far/mid/footsies/close are all neutral
+    local mv, pct = expected(r, sit)
+    if mv then rows[#rows + 1] = { string.format("expect %s %s (%d%%)", mv, SIT_LABEL[sit] or sit, pct), BLUE }
+    else rows[#rows + 1] = { "expect: still learning you " .. (SIT_LABEL[sit] or sit), DIM } end
+  end
+  if brain.plan_on and brain.plan and brain.plan.line then
+    local pl = wrap("plan: " .. brain.plan.line, 44)
+    for i = 1, math.min(2, #pl) do rows[#rows + 1] = { pl[i], RED } end
+  end
+  if #rows == 0 then return end
+  local w = 0
+  for _, r in ipairs(rows) do w = math.max(w, #r[1]) end
+  gui.box(x - 3, y - 2, x + 4 * w + 3, y + 8 * #rows, PANEL, EDGE)
+  for _, r in ipairs(rows) do gui.text(x, y, r[1], r[2]); y = y + 8 end
+end
+
+function M.draw(brain, seen, rws, reaction, games, set_ft)
   prof = brain.profile
   if MODE == "off" then return end
+  if MODE == "play" then return draw_play(brain, games, set_ft) end
   local why = brain.why or ""
   if MODE == "light" then
     gui.box(4, 206, 380, 218, PANEL, EDGE)
@@ -147,12 +191,9 @@ function M.draw(brain, seen, rws, reaction)
   local r = brain.reads or {}
   -- which move it expects you to throw there (the named moves it has seen, recent ones counting most)
   local function expect(sit)
-    local t, best, bv, tot = (r.moves or {})[sit] or {}, nil, 0, 0
-    for k, v in pairs(t) do
-      if k ~= "?" then tot = tot + v; if v > bv then best, bv = k, v end end
-    end
-    if best and tot > 0 then
-      gui.text(x + 2, y, string.format("expect %s (%d%%)", best, math.floor(100 * bv / tot + 0.5)), BLUE)
+    local best, pct = expected(r, sit)
+    if best then
+      gui.text(x + 2, y, string.format("expect %s (%d%%)", best, pct), BLUE)
     else gui.text(x + 2, y, "expect: still learning", DIM) end
     y = y + 8
   end

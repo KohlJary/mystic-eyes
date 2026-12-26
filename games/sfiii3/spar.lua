@@ -536,8 +536,8 @@ local function draw()
   if brain.sensei then
     gui.text(8, 206, clock < sensei_until and sensei_msg or brain.sensei_status(), clock < sensei_until and 0xFFFF40FF or 0xFFFFFFFF)
   end
-  if os.getenv("MYSTIC_OVERLAY") ~= "off" then        -- full (default) or light
-    overlay.draw(brain, last_seen, rws, REACTION)
+  if os.getenv("MYSTIC_OVERLAY") ~= "off" then
+    overlay.draw(brain, last_seen, rws, REACTION, games, SET_FT)   -- play (default), full or light
   elseif last_event ~= "" then gui.text(8, 40, last_event) end
   if os.getenv("MYSTIC_REC") == "1" then
     -- recording sync: the game frame number as 16 black/white 4x4 blocks along the top-left edge. tools/reel.py reads

@@ -71,8 +71,9 @@ KNOBS = [
                                         ("1.0", "1.0 max")], "0.6"),
     ("reaction", "reaction", "MYSTIC_REACTION", [("20", "20 frames: slower eyes"), ("15", "15 frames: human"),
                                                  ("12", "12 frames: sharp")], "15"),
-    ("overlay", "overlay", "MYSTIC_OVERLAY", [("full", "full: its picks and its read on you"),
-                                              ("light", "light: one line"), ("off", "off")], "full"),
+    ("overlay", "overlay", "MYSTIC_OVERLAY", [("play", "play: set score, what it expects from you, its plan"),
+                                              ("full", "full: everything, for testing (its picks, its read on you)"),
+                                              ("off", "off")], "play"),
 ]
 
 
