@@ -443,7 +443,7 @@ def run():
                 ui.pad.ok_buttons = {got[0]}
                 M.save_settings(st)
         elif c == "play":
-            out = play_menu(ui, ps, sets, st)
+            out = lobby(ui, ps, sets, st)
             if out:
                 pack, mode, env = out
                 M.save_settings(st)
@@ -500,6 +500,202 @@ def watch_menu(ui):
         i = next(k for k, it in enumerate(items) if it[0] == c)
         ui.play([sys.executable, str(pathlib.Path(__file__).with_name("replay.py")), "watch", str(log),
                  "--round", c], f"round {c}")
+
+
+# ---- the lobby: one screen to set up a match (every setting a row you flip left/right, a card for who you'll meet) ----
+def char_card(pack, cid):
+    """one line from the lab's profile: what this character's hands use."""
+    import re
+    f = M.REPO / "knowledge" / pack["id"] / "profiles.lua"
+    try:
+        line = next(l for l in f.read_text().splitlines() if re.match(rf"\s*\[{int(cid)}\] = ", l))
+    except (StopIteration, OSError, ValueError):
+        return ""
+    get = lambda k: (re.search(k + r' = \{ name = "([^"]+)"', line) or re.search(k + r' = "([^"]+)"', line))
+    bits = [f"{lab} {m.group(1)}" for k, lab in (("poke", "poke"), ("aa", "anti-air"), ("fireball", "fireball"),
+                                                ("dp", "reversal"), ("grab", "grab")) if (m := get(k))]
+    return "Its hands: " + ", ".join(bits) + "." if bits else ""
+
+
+def lobby(ui, ps, sets, st):
+    """returns (pack, mode, env) to launch, or None to go back."""
+    import random
+    import regulars as R
+    regs, rost = R.load_regulars(), R.roster()
+    z = R.zscores(rost)
+    mains = {n: R.ranked(r, rost, z)[0][1] for n, r in regs.items()}
+    pics = {}
+    def pic(path):
+        if path not in pics:
+            try:
+                im = pygame.image.load(str(M.REPO / path))
+                pics[path] = pygame.transform.smoothscale(im, (190, int(190 * im.get_height() / im.get_width())))
+            except (pygame.error, FileNotFoundError):
+                pics[path] = None
+        return pics[path]
+    games = [p for p in ps if any(s in sets for s in p["romsets"])]
+    if not games:
+        ui.page("Play", ["No game set up yet. Mystic Eyes never downloads games: set one up in Fightcade."],
+                [("back", "Back", "")])
+        return None
+    sel = {"game": 0, "mode": "fight", "opp": "rival", "char": st.get("bot", "11"), "who": st.get("player", "")}
+    i = 0
+    while True:
+        pack = games[sel["game"] % len(games)]
+        chars = sorted(pack["characters"].items(), key=lambda kv: kv[1])
+        modes = [("fight", "Fight", "You play. Pick who you're up against."),
+                 ("watch", "Watch a regular", "One of the arcade's regulars plays the rival; you watch.")]
+        modes += [(k, m["label"], m["note"]) for k, m in pack["modes"].items() if k != "play"]
+        if sel["mode"] not in [m[0] for m in modes]:
+            sel["mode"] = "fight"
+        fight, watch = sel["mode"] == "fight", sel["mode"] == "watch"
+        opps = ([("rival", "The rival", "Mystic Eyes at full strength: reads you, learns what beats you, and "
+                  "remembers you between sets if you said yes.")] if fight else [])
+        opps += [(n, n, r["blurb"]) for n, r in regs.items()] if (fight or watch) else []
+        if opps and sel["opp"] not in [o[0] for o in opps]:
+            sel["opp"] = opps[0][0]
+        reg = regs.get(sel["opp"]) if opps else None
+        vs_regular = fight and reg is not None
+        charvals = ([("auto", f"Their main: {rost[mains[sel['opp']]]['name']}", "What they'd pick.")] if vs_regular else [])
+        charvals += [(cid, name, "") for cid, name in chars]
+        if sel["char"] not in [c[0] for c in charvals]:          # e.g. "their main" after switching to watch
+            last = st.get("bot", "11")
+            sel["char"] = last if last in [c[0] for c in charvals] else charvals[0][0]
+        people = [("", "Guest", "No profile: nothing kept after the set.")] + \
+                 [(p, p, f"{M.profile_sets(p)} sets on file.") for p in M.people()]
+        if sel["who"] not in [x[0] for x in people]:
+            sel["who"] = ""
+        rows = [("game", "Game", [(str(k), g["title"], "") for k, g in enumerate(games)], str(sel["game"] % len(games)))]
+        rows.append(("mode", "Mode", modes, sel["mode"]))
+        if opps:
+            rows.append(("opp", "Against" if fight else "Watching", opps, sel["opp"]))
+            rows.append(("char", "Their character" if fight else "The rival plays", charvals, sel["char"]))
+        if fight and not vs_regular:
+            rows.append(("who", "You are", people, sel["who"]))
+        if fight or watch:
+            for key in ("set", "reasoner"):
+                k = next(x for x in M.KNOBS if x[0] == key)
+                rows.append((key, k[1].capitalize(), [(v, n.split(":")[0].split(" (")[0], "") for v, n in k[3]],
+                             st.get(key, k[4])))
+        rows += [("more", "More settings", [], ""), ("start", "START", [], "")]
+        i = min(i, len(rows) - 1)
+
+        for e in ui.inputs():
+            key, _, vals, cur = rows[i]
+            if e == "up":
+                i = (i - 1) % len(rows)
+            elif e == "down":
+                i = (i + 1) % len(rows)
+            elif e in ("left", "right") and vals:
+                keys = [v[0] for v in vals]
+                j = (keys.index(cur) if cur in keys else 0) + (1 if e == "right" else -1)
+                nv = keys[j % len(keys)]
+                if key == "game":
+                    sel["game"] = int(nv)
+                elif key == "opp":
+                    sel["opp"] = nv
+                    sel["char"] = "auto" if (fight and nv in regs) else st.get("bot", "11")
+                elif key in sel:
+                    sel[key] = nv
+                else:
+                    st[key] = nv
+            elif e == "ok":
+                if key == "more":
+                    s2 = ui.settings(dict(st))
+                    if s2 is not None:
+                        st.clear(); st.update(s2); M.save_settings(st)
+                elif key == "start":
+                    return lobby_launch(pack, sel, regs, mains, st, random)
+                else:
+                    i = len(rows) - 1                       # confirm on a row jumps to START
+            elif e == "back":
+                return None
+
+        ui.frame("Play", "stick up/down: pick    left/right: change    confirm: START    other buttons: back")
+        for r, (key, label, vals, cur) in enumerate(rows):
+            y = 132 + r * 44
+            on = r == i
+            if on:
+                pygame.draw.rect(ui.screen, PANEL, (30, y - 6, 720, 40), border_radius=6)
+                pygame.draw.rect(ui.screen, RED, (30, y - 6, 6, 40))
+            if key == "start":
+                ui.text("START", ui.mid, RED, 52, y)
+                continue
+            ui.text(label, ui.small if not on else ui.mid, INK if on else DIM, 52, y + (0 if on else 4))
+            if vals:
+                name = next((v[1] for v in vals if v[0] == cur), vals[0][1])
+                ui.text(("<  " if on else "") + name + ("  >" if on else ""), ui.small, INK if on else DIM, 300, y + 4)
+        # the card: who you'll meet
+        cx, cy, cw = 790, 132, W - 830
+        pygame.draw.rect(ui.screen, PANEL, (cx, cy - 6, cw, 520), border_radius=10)
+        if reg:
+            im = pic(reg.get("portrait") or reg.get("bio", {}).get("portrait", ""))
+            if im:
+                ui.screen.blit(im, (cx + 16, cy + 10))
+            tx = cx + 222
+            bio = reg.get("bio", {})
+            ui.text(reg["name"], ui.mid, INK, tx, cy + 10)
+            ui.text(bio.get("pronouns", ""), ui.small, DIM, tx, cy + 46)
+            yy = ui.wrap(bio.get("hook", reg["blurb"]), ui.small, INK, tx, cy + 74, cw - 238) + 6
+            ui.text(f"Mains {rost[mains[reg['name']]]['name']}", ui.small, RED, tx, yy)
+            yy = max(cy + 270, yy + 34)
+            yy = ui.wrap("Plays: " + bio.get("plays", ""), ui.small, INK, cx + 16, yy, cw - 32) + 8
+            yy = ui.wrap("Tells: " + bio.get("tells", ""), ui.small, DIM, cx + 16, yy, cw - 32) + 8
+            if bio.get("lines"):
+                ui.wrap("\u201c" + bio["lines"][0] + "\u201d", ui.small, INK, cx + 16, yy, cw - 32)
+        elif opps:
+            ui.text("The rival", ui.mid, INK, cx + 16, cy + 10)
+            yy = ui.wrap(opps[0][2], ui.small, INK, cx + 16, cy + 50, cw - 32) + 10
+            G.draw(pygame, ui.screen, "read", (cx + 16, yy, cw - 32, 200), pygame.time.get_ticks() / 1000, ui.small)
+        else:
+            m = next(x for x in modes if x[0] == sel["mode"])
+            ui.text(m[1], ui.mid, INK, cx + 16, cy + 10)
+            ui.wrap(m[2], ui.small, INK, cx + 16, cy + 50, cw - 32)
+        if opps:
+            shown = str(mains[sel["opp"]]) if sel["char"] == "auto" and reg else sel["char"]
+            ui.wrap(char_card(pack, shown), ui.small, DIM, cx + 16, cy + 470, cw - 32)
+        pygame.display.flip()
+        ui.clock.tick(60)
+
+
+def lobby_launch(pack, sel, regs, mains, st, random):
+    """(pack, mode, env) from the lobby's choices."""
+    import regulars as R
+    mode = sel["mode"]
+    if mode not in ("fight", "watch"):
+        return pack, mode, {}
+    env = M.knob_env(st)
+    env["MYSTIC_SENSEI"] = env.get("MYSTIC_SENSEI", "") if mode == "fight" and sel["opp"] == "rival" else ""
+    reg = regs.get(sel["opp"])
+    if mode == "watch":
+        st["bot"] = sel["char"]
+        rstate = R.state(reg["name"])
+        rost = R.roster()
+        chara, _ = R.pick(reg, int(sel["char"]), rost, R.zscores(rost), rstate,
+                          random.Random(reg["seed"] * 7919 + len(rstate["sets"])))
+        env.update({"MYSTIC_SPAR_SELFTEST": "1", "MYSTIC_P1_CHARA": str(chara), "MYSTIC_P1_REGULAR": reg["name"],
+                    "MYSTIC_P1_STYLE": R.style_env(reg, pack["id"]),
+                    "MYSTIC_P1_SEED": str(reg["seed"] + len(rstate["sets"])), "MYSTIC_P1_LEVEL": str(reg.get("level", 0.6)),
+                    "MYSTIC_PLAYER": f"regular-{reg['name'].lower()}", "MYSTIC_SPAR_P2": sel["char"]})
+    elif reg:                                       # you vs a regular: P2 wears their style; no profile, no reasoner
+        chara = mains[reg["name"]] if sel["char"] == "auto" else int(sel["char"])
+        rstate = R.state(reg["name"])
+        env.update({"MYSTIC_SPAR_P2": str(chara), "MYSTIC_P2_REGULAR": reg["name"],
+                    "MYSTIC_P2_STYLE": R.style_env(reg, pack["id"]),
+                    "MYSTIC_P2_SEED": str(reg["seed"] + len(rstate["sets"])), "MYSTIC_P2_LEVEL": str(reg.get("level", 0.6)),
+                    "MYSTIC_REASONER": ""})
+    else:                                           # you vs the rival
+        st["bot"] = sel["char"]
+        env["MYSTIC_SPAR_P2"] = sel["char"]
+        if sel["who"]:
+            env["MYSTIC_PLAYER"] = sel["who"]
+            st["player"] = sel["who"]
+        if env.get("MYSTIC_SPAR_READ") == "0":
+            env["MYSTIC_SPAR_LEARN"] = ""
+        if env.get("MYSTIC_SENSEI") == "1":
+            env["MYSTIC_SPAR_ROUNDS"] = "1"
+    M.save_settings(st)
+    return pack, "play", env
 
 
 def play_menu(ui, ps, sets, st):
@@ -709,7 +905,8 @@ def regular_menu(ui, pack, st):
     for name, reg in regs.items():
         main = R.ranked(reg, rost, z)[0][1]
         items.append((name, name, f"{reg['blurb']} Mains {rost[main]['name']}."))
-    pics = {name: str(M.REPO / reg["portrait"]) for name, reg in regs.items() if reg.get("portrait")}
+    pics = {name: str(M.REPO / (reg.get("portrait") or reg.get("bio", {}).get("portrait")))
+            for name, reg in regs.items() if reg.get("portrait") or reg.get("bio", {}).get("portrait")}
     name = ui.menu("Watch a regular", items, side=lambda k: pics.get(k))
     if not name:
         return None
