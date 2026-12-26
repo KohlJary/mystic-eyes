@@ -111,7 +111,7 @@ function M.draw(brain, seen, rws, reaction)
   end
   -- left: my read on you
   x, y = 8, 44
-  gui.box(x - 4, y - 4, 140, y + (brain.adaptive and 92 or 22), PANEL, EDGE)
+  gui.box(x - 4, y - 4, 140, y + (brain.adaptive and 126 or 22), PANEL, EDGE)
   gui.text(x, y, "MY READ ON YOU", RED)
   y = y + 10
   if not brain.adaptive then
@@ -128,8 +128,22 @@ function M.draw(brain, seen, rws, reaction)
   if using_left > 0 then using_left = using_left - 1 else using = nil end
   local function st(k) return using and (using == k and "active" or "idle") or nil end
   local r = brain.reads or {}
+  -- which move it expects you to throw there (the named moves it has seen, recent ones counting most)
+  local function expect(sit)
+    local t, best, bv, tot = (r.moves or {})[sit] or {}, nil, 0, 0
+    for k, v in pairs(t) do
+      if k ~= "?" then tot = tot + v; if v > bv then best, bv = k, v end end
+    end
+    if best and tot > 0 then
+      gui.text(x + 2, y, string.format("expect %s (%d%%)", best, math.floor(100 * bv / tot + 0.5)), BLUE)
+    else gui.text(x + 2, y, "expect: still learning", DIM) end
+    y = y + 8
+  end
   y = tally(x, y, "after your blocked string", r.after_block or {}, { "attack", "throw", "jump", "nothing", "back" }, st("after_block"))
+  expect("after_block")
   y = tally(x, y + 1, "when you get up", r.wakeup or {}, { "attack", "throw", "jump", "nothing" }, st("wakeup"))
+  expect("wakeup")
+  gui.text(x, y + 1, "in neutral:", DIM); y = y + 9; expect("neutral")
   local jr = brain.jump_rate and brain.jump_rate() or 0
   gui.text(x, y + 1, string.format("jumps per 10s: %.1f%s", jr, jr > 1.0 and "  (a lot)" or ""), WHITE)
 end

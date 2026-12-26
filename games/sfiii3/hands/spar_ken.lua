@@ -559,6 +559,8 @@ local liftoff = nil       -- { clean, d, counted } while they're off the ground
 -- (Ken's specials top out near 18) are not jumps, and neither is my throw lifting them (life drops on landing); real jumps peak near 80. Kohl, 2026-12-26: the rate read ~4
 -- per 10 s when they had jumped 6 times in 8 minutes.
 local JUMP_HEIGHT = 40
+local JUMP_WINDOW = 3600                    -- frames of neutral the jump read remembers (about a minute)
+local JUMP_FADE = 1 - 1 / JUMP_WINDOW
 local backing_x = nil     -- where I was when I last backed off for range (corner check)
 
 -- seen -> intent. Called once per frame.
@@ -621,7 +623,13 @@ function H.step(seen)
   end
   -- the time they could have jumped from: both grounded within jump range (close range too: those jumps count)
   if d < 230 and not them.airborne and not me.airborne then
-    reads.neutral = reads.neutral + 1
+    -- a rolling window, not all their history (Kohl): every neutral frame fades the old ones, so the read is about
+    -- the last minute or so of neutral (JUMP_WINDOW frames), and a profile's old habits wash out as they change
+    if reads.neutral > JUMP_WINDOW then                        -- a profile saved before the window: squash it once
+      reads.jumps = reads.jumps * JUMP_WINDOW / reads.neutral; reads.neutral = JUMP_WINDOW
+    end
+    reads.jumps = reads.jumps * JUMP_FADE
+    reads.neutral = reads.neutral * JUMP_FADE + 1
     if H.sensei then sround.neutral = sround.neutral + 1 end
   end
   local jumpy = H.adaptive and H.read_jumps and jump_rate() > 1.0
