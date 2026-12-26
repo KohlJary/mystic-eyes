@@ -210,7 +210,7 @@ def seg_over(take, start, lines, dur, out):
 
 
 INTRO = [
-    ("Kohl never had an older brother to play fight mans with. So they're building one.",
+    ("I'm building the older brother who could play fight mans with me, that I never had.",
      [("\u201cI'm building the older brother who could play", 48, INK), ("fight mans with me I never had.\u201d", 48, INK),
       ("Kohl", 40, RED)]),
     ("This is Mystic Eyes: a sparring partner for fighting games. It sees you fifteen frames late, about "
@@ -246,7 +246,7 @@ OUTRO = [
 
 # --short (~90 s): one intro beat, the demo, results, two "where it goes" beats. Kohl: where it goes stays in.
 INTRO_SHORT = [
-    ("Kohl never had an older brother to play fight mans with. So they're building one.",
+    ("I'm building the older brother who could play fight mans with me, that I never had.",
      [("\u201cI'm building the older brother who could play", 48, INK), ("fight mans with me I never had.\u201d", 48, INK),
       ("Kohl", 40, RED)]),
     ("This is Mystic Eyes, a sparring partner for fighting games. No input reading: it sees you fifteen frames "
