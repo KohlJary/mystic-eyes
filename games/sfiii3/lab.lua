@@ -127,6 +127,7 @@ local function run(btn, stance, p2mode, jump_at, frames, st)
   local p2hold = (p2mode == "block") and { back = true, down = true } or (p2mode == "standblock") and { back = true } or {}
   for _, c in ipairs(mv.pre or {}) do press(c, p2hold) end
   local rec = {}
+  local h2_0, hit_seen = rw(P2 + 0x33E), false
   for f = 1, frames do
     local c1 = { down = hold.down, fwd = hold.fwd, back = hold.back }
     local c2 = { back = p2hold.back, down = p2hold.down }
@@ -134,6 +135,9 @@ local function run(btn, stance, p2mode, jump_at, frames, st)
     if mv.script and mv.script[f] then c1 = mv.script[f] end   -- a second move's inputs (combo search)
     if jump_at and jump_at.jab and f == jump_at.k then
       c2 = { btn = "LP" }
+    elseif jump_at and jump_at.after_hit then
+      -- combo search: P2 holds up from the frame after the first hit lands, so any free frame lets them out
+      if hit_seen then c2 = { up = true } end
     elseif jump_at and not jump_at.jab and f >= jump_at.k then
       if jump_at.who == "p1" then c1 = { up = true } else c2 = { up = true } end
     end
@@ -141,6 +145,7 @@ local function run(btn, stance, p2mode, jump_at, frames, st)
     local rch, top = box_geo(P1)
     rec[f] = { box = box(P1), box2 = box(P2), reach = rch, top = top, anim = rw(P1 + 0x202), atk2 = rb(P2 + 0x428), y1 = y(P1), y2 = y(P2), h2 = rw(P2 + 0x33E),
                frz = rb(P1 + 0x45), blk = rb(P2 + 0x3D3), gap = math.abs(x(P1) - x(P2)) }
+    if rec[f].h2 ~= h2_0 then hit_seen = true end
   end
   return rec
 end
@@ -262,7 +267,7 @@ for _, e in ipairs(chara == 11 and EXTRA or GENERIC) do ITEMS[#ITEMS + 1] = { na
 if COMBOS then ITEMS = {} end
 
 -- ---- combo search (MYSTIC_LAB_COMBOS="A>B@lo-hi;..."): game-neutral test of "is it a combo" --------------
--- From the close state, P1 does A on frame 1 and B pressed on frame k; P2 presses up every frame. It's a combo
+-- From the close state, P1 does A on frame 1 and B pressed on frame k; P2 holds up from the first hit on. It's a combo
 -- when both moves deal damage and P2 never leaves the ground before the last hit: if P2 had a free frame
 -- between the hits, they'd have jumped. Every k in lo..hi is tried; the frames that work are the window.
 local combo_results = {}
@@ -288,7 +293,7 @@ if COMBOS then
         script[k] = B.press
         if B.hold then for f = k + 1, k + 30 do script[f] = B.hold end end
         local mv = { pre = A.pre, press = A.press, hold = A.hold, script = script }
-        local rec = run(mv, nil, "hit", { who = "p2", k = 1 }, 80)
+        local rec = run(mv, nil, "hit", { who = "p2", after_hit = true }, 80)
         local hits, last, air_before = 0, 0, false
         for f = 2, 80 do
           if rec[f].h2 > rec[f - 1].h2 then hits = hits + 1; last = f end
@@ -304,7 +309,7 @@ if COMBOS then
     end
   end
   local cf = io.open(DIR .. "mystic-watch\\combos-" .. chara .. "-" .. os.date("%Y%m%d-%H%M%S") .. TAG .. ".json", "w")
-  cf:write('{"game":"sfiii3","chara":' .. chara .. ',"method":"A on frame 1, B pressed on frame k, P2 presses up every frame; combo = 2+ damage events and P2 grounded until the last","combos":[\n')
+  cf:write('{"game":"sfiii3","chara":' .. chara .. ',"method":"A on frame 1, B pressed on frame k, P2 holds up from the first hit on; combo = 2+ damage events and P2 grounded until the last","combos":[\n')
   for i, r in ipairs(combo_results) do
     cf:write(string.format('  {"a":"%s","b":"%s","frames":[%s]}%s\n', r.a, r.b, table.concat(r.ok, ","), i < #combo_results and "," or ""))
   end
