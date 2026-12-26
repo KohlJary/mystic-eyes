@@ -19,6 +19,11 @@ super Saiyan."
   meter was found the same way, by experiment: do a special, see which byte rose; fill a bar, see which byte stepped.
 - Agreement (Ken): every combo window identical frame for frame between the two engines; damage identical except
   supers (2-3 points apart). 113 of 114 verdicts on the older pair search.
+- The check earned its keep: Ken's frame data came back identical on startup, active frames and reach, but every
+  recovery and advantage number was one frame off. A probe of four input sequences found it: the library build of the
+  emulator turns up+down (and a straight down-to-up flip) into a neutral frame (SOCD cleaning), the Fightcade build
+  doesn't. One setting later, every normal matches on every measure. The same check turned up a bug in the slow lab
+  instead (a blocked shoryu read +30).
 - What it opens: frame data for the whole cast in minutes, pushback and hitstun, every spacing, corner vs midscreen,
   juggles, execution difficulty for sensei's lessons, and other Fightcade games behind a fingerprint and a menu route.
 
