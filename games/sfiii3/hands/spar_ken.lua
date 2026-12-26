@@ -213,6 +213,24 @@ end
 local reads = { after_block = { attack = 0, jump = 0, nothing = 0, back = 0 },
                 wakeup = { attack = 0, jump = 0, nothing = 0 }, jumps = 0, neutral = 0 }
 H.reads = reads
+-- which moves they use, per situation: the eyes name a move from its animation id (what a person sees: which
+-- move it is), using the lab's table (knowledge/<game>/moves-anim.lua). Unknown ids count as "?".
+reads.moves = { after_block = {}, wakeup = {}, neutral = {}, air = {} }
+local MOVE_DECAY = 0.9
+local move_names = {}                    -- [chara][anim] = { move, kind, startup, adv_block, reach }
+function H.set_move_names(t) move_names = t or {} end
+function H.name_move(chara, anim)
+  local m = move_names[chara] and move_names[chara][anim]
+  return m and m.move or "?", m
+end
+local function observe_move(sit, name)
+  local t = reads.moves[sit]
+  for k, v in pairs(t) do
+    v = v * MOVE_DECAY
+    t[k] = v >= 0.05 and v or nil
+  end
+  t[name] = (t[name] or 0) + 1
+end
 local DECAY = 0.85                       -- recent habits count most: ~6-7 observations of memory
 local sensei_observe = nil               -- set below, once the lesson state exists
 local function observe(kind, resp)
@@ -416,6 +434,13 @@ function H.step(seen)
   local S = H.profile and H.profile.scale or 1     -- range bands scale with this character's poke reach
   local guarding = cur == R.guard or cur == R.block_low or cur == R.block_high or guarded > 0
 
+  -- the move they just started, named, tallied under the situation it answers (before the watch closes)
+  if them.attacking and not (prev and prev.them.attacking) then
+    local name = H.name_move(them.chara, them.anim)
+    local sit = (watch and watch.kind) or (them.airborne and "air") or "neutral"
+    observe_move(sit, name)
+    H.last_move = { sit = sit, move = name, frame = seen.frame }
+  end
   -- the read: open a watch when a situation starts, close it with their answer
   if watch then
     local t = seen.frame - watch.t0

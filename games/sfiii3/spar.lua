@@ -72,6 +72,9 @@ do
     else PROFILE_STATUS = "missing"; print("spar: no profile for chara " .. KEN .. "; the brain will press Ken's inputs") end
   end
   -- lab-verified combos for the bot's character (tools/combos.py)
+  -- the eyes' move names (tools/moveids.py): which move the other player is doing, from its animation id
+  local okm, names = pcall(dofile, DIR .. "..\\..\\knowledge\\sfiii3\\moves-anim.lua")
+  if okm and names and brain.set_move_names then brain.set_move_names(names) end
   local okc, combos = pcall(dofile, DIR .. "..\\..\\knowledge\\sfiii3\\combos.lua")
   if okc and combos and combos[KEN] and brain.set_combos then brain.set_combos(combos[KEN]) end
 end
@@ -170,6 +173,7 @@ local function regular_inputs(inp, intent, facing_right)
 end
 
 local last_decisions = nil
+local last_move_logged = nil
 local last_read_sig = ""
 local last_results_n = nil
 local function q(s) return '"' .. tostring(s):gsub('[%c"\\]', '') .. '"' end
@@ -379,6 +383,11 @@ local function before()
       log:write(string.format('{"t":%d,"read":{"after_block":%s,"wakeup":%s}}\n', frame,
         tl(r.after_block, { "attack", "jump", "nothing", "back" }), tl(r.wakeup, { "attack", "jump", "nothing" })))
     end
+  end
+  if ok and log and brain.last_move and brain.last_move ~= last_move_logged then  -- each move the eyes named
+    last_move_logged = brain.last_move
+    log:write(string.format('{"t":%d,"seen_move":{"sit":%s,"move":%s,"seen_frame":%d}}\n', frame,
+      q(brain.last_move.sit), q(brain.last_move.move), brain.last_move.frame))
   end
     if not ok then print("spar brain error: " .. tostring(intent)); event(frame, "brain_error"); intent = {} end
     intent = intent or {}

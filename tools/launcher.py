@@ -422,6 +422,7 @@ def read_profile(pid):
     t = t.strip()
     t = t[len("return"):] if t.startswith("return") else t
     t = re.sub(r"\[(\d+)\]\s*=", r'"\1":', t)
+    t = re.sub(r'\[("(?:[^"\\]|\\.)*")\]\s*=', r"\1:", t)
     t = re.sub(r"([A-Za-z_]\w*)\s*=", r'"\1":', t)
     t = re.sub(r",(\s*})", r"\1", t)
     try:
