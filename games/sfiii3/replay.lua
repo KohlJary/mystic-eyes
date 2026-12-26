@@ -43,7 +43,8 @@ for line in io.lines(LOGF) do
       local x, life, dir, btn = line:match('"' .. p .. '":{"chara":%d+,"x":(%-?%d+),"y":%-?%d+,"flip":%-?%d+,"life":(%d+).-"dir":(%d+),"btn":(%d+)}')
       r[p] = { x = tonumber(x), life = tonumber(life), dir = tonumber(dir), btn = tonumber(btn) }
     end
-    L[#L + 1] = r
+    -- a line cut off mid-write (the last one, when a set ends) has no inputs to feed: skip it
+    if r.p1.dir and r.p2.dir then L[#L + 1] = r end
   end
 end
 if #L < 2 then report("error: no frames in " .. LOGF); return end
@@ -88,6 +89,8 @@ local bad = differs(L[1])
 if bad then report(string.format("diverged at t=%d (the saved state itself): %s", L[1].t, bad)); return end
 if env("MYSTIC_TURBO") == "1" then emu.speedmode("turbo") end
 
+local CAPTION = env("MYSTIC_REPLAY_CAPTION")      -- e.g. "REPLAY  your set 06:07, round 3"
+if CAPTION then gui.register(function() gui.text(8, 8, CAPTION, 0xFFFF40FF) end) end
 local hold = tonumber(env("MYSTIC_REPLAY_HOLD") or "") or 0
 for _ = 1, hold do                         -- a still first frame while a recorder starts
   joypad.set(inputs(L[1]))
@@ -106,3 +109,5 @@ for i = 2, #L do
 end
 report(diverged or string.format("exact %d frames (t=%d..%d)", #L, L[1].t, L[#L].t))
 for _ = 1, tonumber(env("MYSTIC_REPLAY_TAIL") or "") or 120 do emu.frameadvance() end
+-- watching from the launcher: close when the round is over, so the launcher comes back on its own
+if env("MYSTIC_REPLAY_EXIT") == "1" then os.exit(0) end

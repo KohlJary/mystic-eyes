@@ -405,6 +405,8 @@ def run():
                   "what the bot learned and how it worked them into its choices, across your sets."),
                  ("buttons", "Buttons", f"Confirm is button {st.get('pad_ok', 0) + 1} on your stick or pad; every other "
                   "button goes back. Pick which button confirms."),
+                 ("watch", "Watch a round", "Replay a round from your last set in the game, exactly as it happened "
+                  "(checked frame by frame), then come back here."),
                  ("guide", "How it works", "What's different here: the eyes, the read, measured counters, the lab, "
                   "remembering you, and the open questions. With diagrams."),
                  ("data", "Your data", "What the bot has learned about each player, and the full inspector. Delete a profile here too."),
@@ -430,6 +432,8 @@ def run():
             data_menu(ui)
         elif c == "guide":
             guide_menu(ui)
+        elif c == "watch":
+            watch_menu(ui)
         elif c == "lastset":
             show_last_set(ui)
         elif c == "buttons":
@@ -462,6 +466,40 @@ def show_last_set(ui, since=None):
             ui.page("Last set", ["That set ended before a round finished."], [("back", "Back", "")])
         return
     ui.report("Your set", setreport.report(a))
+
+
+def watch_menu(ui):
+    """the rounds of the newest set that saved replays; pick one and it plays in the game window, then back here."""
+    import re
+    import shutil
+    import setreport
+    import replay
+    if not shutil.which("3s-spar"):
+        ui.page("Watch a round", ["Replays play on the Linux setup for now."], [("back", "Back", "")])
+        return
+    log = setreport.newest_log()
+    log = pathlib.Path(log) if log else None
+    rs = [r for r in replay.rounds(log) if r[2].exists() and r[3]] if log else []
+    if not rs:
+        ui.page("Watch a round", ["No replays from your last set. Rounds are saved as you play, so the next set you "
+                                  "play shows up here."], [("back", "Back", "")])
+        return
+    won = {int(m.group(1)): m.group(2) for m in
+           re.finditer(r'round_end_(\d+)_\w*?_(bot_won|bot_lost)', log.read_text(errors="ignore"))}
+    items = []
+    for n, t, st, rl in rs:
+        secs = (sum(1 for _ in open(rl)) - 1) / 60
+        who = {"bot_won": "the bot took it", "bot_lost": "you took it"}.get(won.get(n), "")
+        items.append((str(n), f"Round {n}", f"{secs:.0f} seconds{', ' + who if who else ''}. Plays at real speed "
+                      "with a REPLAY caption; the launcher comes back when the round ends."))
+    i = 0
+    while True:
+        c = ui.menu("Watch a round", items, start=i)
+        if c is None:
+            return
+        i = next(k for k, it in enumerate(items) if it[0] == c)
+        ui.play([sys.executable, str(pathlib.Path(__file__).with_name("replay.py")), "watch", str(log),
+                 "--round", c], f"round {c}")
 
 
 def play_menu(ui, ps, sets, st):

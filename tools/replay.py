@@ -8,6 +8,8 @@ stopped being.
 usage:
   python tools/replay.py list   [spar-log]                 rounds with a state and a round log (default: newest set)
   python tools/replay.py verify [spar-log] [--round N]     replay in turbo on a private display; exact or first divergence
+  python tools/replay.py watch  [spar-log] [--round N]     on your screen, real time, captioned; closes when the
+                                                           round ends (the launcher's "Watch a round")
   python tools/replay.py record [spar-log] [--round N] [--out FILE.mp4] [--seconds S]
                                                            real time, headless, captured with ffmpeg (default
                                                            ~/Videos/mystic-eyes/<set>-m<N>.mp4; never inside the repo)
@@ -68,9 +70,23 @@ def win(p):
     return WIN + "\\" + str(pathlib.Path(p).resolve().relative_to(REPO)).replace("/", "\\")
 
 
+def _held(n):
+    """is display :n in use? A lock left by a server that died doesn't count (Xvfb clears those itself)."""
+    lock = f"/tmp/.X{n}-lock"
+    if not os.path.exists(lock):
+        return os.path.exists(f"/tmp/.X11-unix/X{n}")
+    try:
+        os.kill(int(open(lock).read().strip() or 0), 0)
+        return True
+    except (ValueError, ProcessLookupError):
+        return False
+    except PermissionError:
+        return True
+
+
 def free_display():
     for n in range(90, 121):
-        if not os.path.exists(f"/tmp/.X11-unix/X{n}") and not os.path.exists(f"/tmp/.X{n}-lock"):
+        if not _held(n):
             return n
     sys.exit("no free display")
 
@@ -99,7 +115,8 @@ def stop(xvfb, sp):
         except OSError:
             pass
     time.sleep(3)
-    xvfb.terminate()
+    if xvfb:
+        xvfb.terminate()
 
 
 def result(tag, wait):
@@ -126,7 +143,7 @@ def pick(log, n):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=["list", "verify", "record"])
+    ap.add_argument("cmd", choices=["list", "verify", "record", "watch"])
     ap.add_argument("log", nargs="?")
     ap.add_argument("--round", type=int)
     ap.add_argument("--out")
@@ -143,6 +160,20 @@ def main():
     frames = sum(1 for _ in open(rl)) - 1
     tag = f"rp-{log.stem[5:]}-m{n}"
     (WATCH / f"replay-{tag}.txt").unlink(missing_ok=True)
+    if a.cmd == "watch":                        # on the real screen; its own wine slot, so it never touches a live game
+        when = re.search(r"spar-\d{8}-(\d\d)(\d\d)", log.name)
+        cap = f"REPLAY  your set {when.group(1)}:{when.group(2)}, round {n}" if when else f"REPLAY  round {n}"
+        env = dict(os.environ, MYSTIC_SCRIPT="games/sfiii3/replay.lua", MYSTIC_RUN_TAG=tag, MYSTIC_WINE_SLOT="89",
+                   MYSTIC_REPLAY_STATE=win(st), MYSTIC_REPLAY_LOG=win(rl), MYSTIC_REPLAY_HOLD="30",
+                   MYSTIC_REPLAY_TAIL="90", MYSTIC_REPLAY_EXIT="1", MYSTIC_REPLAY_CAPTION=cap, MYSTIC_TURBO="0")
+        sp = subprocess.Popen(["3s-spar"], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        end = time.time() + 90 + frames / 60           # wine's start, the round, the tail; past that it's stuck
+        while sp.poll() is None and time.time() < end:
+            time.sleep(1)
+        if sp.poll() is None:                           # a script error leaves the emulator open: close our own
+            stop(None, sp)
+        print(result(tag, 2))
+        return
     if a.cmd == "verify":
         d, xvfb, sp = launch(st, rl, tag, True, 0)
         print(result(tag, 30 + frames / 300))
