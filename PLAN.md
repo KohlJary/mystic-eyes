@@ -453,3 +453,12 @@ steadier, sticks to what works) or choke (slower, noisier, a panic option or a f
 after a run of hits and comfort with a lead as small traits of their own. A hard human floor (~12 frames) that
 pressure can never cross; the delay audit checks the floor, not the mean. Each regular gets a temperament; the style
 classifier should tell a clutch player from a choker by their match-point play, and the set report can say so.
+
+## IKEMEN GO: the MUGEN engine as the second target (Kohl, 2026-12-26)
+IKEMEN GO is the open-source (MIT, active, native Linux, Lua built in) engine that runs MUGEN characters and stages.
+With its source we add a real hook (state out, inputs in) instead of hunting memory: the integration spec's level-3
+contract in a real engine, its first reference implementation. One adapter, thousands of characters: the stress test
+for "learns any game" (lab, move table, measured counters across wildly different movesets). Content is the catch:
+much MUGEN content is ripped commercial art. Build and test locally against what's installed; ship or show only
+original characters whose authors allow it (also the source for guide art and footage); check the bundled default
+character's licence first. Ahead of FightingICE (its repo has no licence: art all rights reserved).
