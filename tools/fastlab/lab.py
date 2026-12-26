@@ -102,6 +102,7 @@ class Lab:
         self.btn = {k: PAD[v] for k, v in profile["buttons"].items()}
         m = profile.get("meter") or {}
         self.STOCK, self.STOCK_HUD, self.STOCK_MAX = m.get("stock"), m.get("stock_hud"), m.get("stock_max")
+        self._life_prev, self._hitcount = None, 0
 
     # ---- fields
     def f(self, base, name):
@@ -110,8 +111,31 @@ class Lab:
         return {"u8": r.rb, "s8": r.rbs, "u16": r.rw, "s16": r.rws, "u32": r.rd}[kind](base + off)
 
     def x(self, b): return self.f(b, "x")
-    def y(self, b): return self.f(b, "y")
-    def facing_right(self, base): return self.f(base, "facing") == 1
+
+    def y(self, b):
+        """height off the ground: 0 standing, > 0 airborne (a profile can give the rest value and which way is up)"""
+        spec = self.fields["y"]
+        v = self.f(b, "y")
+        return (v - spec[3]) * spec[4] if len(spec) >= 5 else v
+
+    def facing_right(self, base):
+        if "facing" in self.fields:
+            return self.f(base, "facing") == 1
+        other = self.P2 if base == self.P1 else self.P1          # no facing field: face the other player
+        return self.x(base) < self.x(other)
+
+    def hits(self, b):
+        """P2's hit count: the game's own counter if the profile has one, else a count of life drops"""
+        if "hits" in self.fields:
+            return self.f(b, "hits")
+        life = self.f(b, "life")
+        if self._life_prev is not None and life < self._life_prev:
+            self._hitcount += 1
+        self._life_prev = life
+        return self._hitcount
+
+    def damage(self, before, after):
+        return (before - after) % 256 if self.fields["life"][1] == "u8" else before - after
     def stock(self): return self.ram.rb(self.STOCK) if self.STOCK else 0
 
     # ---- inputs
@@ -165,7 +189,8 @@ class Lab:
         for c in mv.get("pre") or []:
             self.step(c, p2hold)
         rec = []
-        h2_0, hit_seen, last_hit = self.f(P2, "hits"), False, 0
+        self._life_prev, self._hitcount = None, 0
+        h2_0, hit_seen, last_hit = self.hits(P2), False, 0
         script = mv.get("script") or {}
         for f in range(1, frames + 1):
             c1 = {"down": hold.get("down"), "fwd": hold.get("fwd"), "back": hold.get("back")}
@@ -173,7 +198,7 @@ class Lab:
             if f in script: c1 = script[f]
             c2 = {"up": 1} if hit_seen else ({"down": 1} if p2mode == "crouchhit" else {})
             self.step(c1, c2)
-            row = (self.f(P2, "hits"), self.y(P2), self.f(P2, "life"), self.stock())
+            row = (self.hits(P2), self.y(P2), self.f(P2, "life"), self.stock())
             rec.append(row)
             if row[0] != h2_0: hit_seen = True
             if stop_air_before and f < stop_air_before and row[1] > 0:
@@ -217,7 +242,7 @@ class Lab:
             if names[i] in SUPERS:
                 s0 = at(max(ks[i] - 1, 1))[3]
                 if not any(at(f)[3] < s0 for f in range(ks[i], min(F, hi) + 1)): return False, 0
-        return True, (at(1)[2] - at(F)[2]) % 256
+        return True, self.damage(at(1)[2], at(F)[2])
 
     def real_metered(self):
         out = {}
@@ -233,6 +258,30 @@ class Lab:
                     break
             out[name] = spent
         return out
+
+
+class ReplayLab(Lab):
+    """A game whose route to a round is the scan's: the same mash, replayed frame for frame (emulation is
+    deterministic, so it lands in the same round every time), then walk in to the close spacing."""
+
+    def __init__(self, profile, workdir=None):
+        super().__init__(profile, workdir)
+        self.boot()
+
+    def boot(self):
+        b, c = self.P["boot"], self.core
+        hold = b.get("hold", 6)
+        for clock in range(b["frames"]):
+            t = clock % 90
+            for p in (0, 1):
+                c.pad[p].clear()
+                if 5 + p * 5 <= t < 5 + p * 5 + hold: c.pad[p].add(self.btn["coin"])
+                elif 50 + p * 5 <= t < 50 + p * 5 + hold: c.pad[p].add(self.btn["start"])
+                elif 30 + p * 10 <= t < 30 + p * 10 + 4 or 70 + p * 10 <= t < 70 + p * 10 + 4: c.pad[p].add(self.btn["LP"])
+            c.run(1)
+        for p in (0, 1): c.pad[p].clear()
+        c.run(b.get("settle", 300))
+        self.walk_in(b.get("close_gap", 60))
 
 
 def parse(item):

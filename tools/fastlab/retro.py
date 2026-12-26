@@ -51,6 +51,7 @@ class Core:
         self.options = {k.encode(): C.c_char_p(v.encode()) for k, v in (options or {}).items()}
         self.pad = [set(), set()]                     # held RetroPad ids, per port
         self.frame_px = None
+        self.keep_frame, self.frame, self.pixfmt = False, None, 0
         self._cbs = [ENV_CB(self._env), VIDEO_CB(self._video), AUDIO_CB(lambda l, r: None),
                      AUDIO_BATCH_CB(lambda d, n: n), POLL_CB(lambda: None), STATE_CB(self._state)]
         L = self.lib
@@ -75,7 +76,10 @@ class Core:
         if cmd in (ENV_GET_SYSTEM_DIRECTORY, ENV_GET_SAVE_DIRECTORY):
             C.cast(data, C.POINTER(C.c_char_p))[0] = self._dir.value
             return True
-        if cmd == ENV_SET_PIXEL_FORMAT or cmd == ENV_GET_CAN_DUPE:
+        if cmd == ENV_SET_PIXEL_FORMAT:
+            self.pixfmt = C.cast(data, C.POINTER(C.c_int))[0]
+            return True
+        if cmd == ENV_GET_CAN_DUPE:
             if cmd == ENV_GET_CAN_DUPE:
                 C.cast(data, C.POINTER(C.c_bool))[0] = True
             return True
@@ -94,6 +98,26 @@ class Core:
 
     def _video(self, data, w, h, pitch):
         self.frame_px = (w, h)
+        if self.keep_frame and data:
+            self.frame = (C.string_at(data, pitch * h), w, h, pitch)
+
+    def rgb(self):
+        """the last frame as (w, h, RGB bytes), when keep_frame is on: for the scan's local look, never kept"""
+        raw, w, h, pitch = self.frame
+        out = bytearray(w * h * 3)
+        for y in range(h):
+            for x in range(w):
+                o = y * pitch
+                if self.pixfmt == 1:                       # XRGB8888
+                    b, g, r = raw[o + x * 4], raw[o + x * 4 + 1], raw[o + x * 4 + 2]
+                else:
+                    v = raw[o + x * 2] | raw[o + x * 2 + 1] << 8
+                    if self.pixfmt == 2:                   # RGB565
+                        r, g, b = (v >> 11) << 3, ((v >> 5) & 63) << 2, (v & 31) << 3
+                    else:                                  # 0RGB1555
+                        r, g, b = ((v >> 10) & 31) << 3, ((v >> 5) & 31) << 3, (v & 31) << 3
+                out[(y * w + x) * 3:(y * w + x) * 3 + 3] = bytes((r, g, b))
+        return w, h, bytes(out)
 
     def _state(self, port, device, index, id_):
         return 1 if port < 2 and id_ in self.pad[port] else 0

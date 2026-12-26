@@ -1,0 +1,53 @@
+{
+  "game": "vsav",
+  "core": "fbneo",
+  "rom": "vsav.zip",
+  "_scan": "written by tools/fastlab/scan.py; boot: a round at frame 1200 (1s); byte order xor 1 | life: +0x50 (u16), full 288, two HPs took 13 and 14 (candidates ['0x50', '0x52']) | y: +0x14 rests at 40, jump peaks +76 (of 2 arcs: ['0x14', '0x16']) | players: P1 x at +0x8410, P2 x at +0x8810: structs at +0x8400 and +0x8800, x at +0x10",
+  "ram": {
+    "base": "0xff0000",
+    "xor": 1
+  },
+  "players": [
+    "0xff8400",
+    "0xff8800"
+  ],
+  "fields": {
+    "x": [
+      "0x10",
+      "s16"
+    ],
+    "y": [
+      "0x14",
+      "s16",
+      "airborne when it leaves its rest value",
+      40,
+      1
+    ],
+    "life": [
+      "0x50",
+      "u16",
+      "full 288"
+    ]
+  },
+  "derived": {
+    "hits": "counted from life drops",
+    "facing": "from x order"
+  },
+  "buttons": {
+    "LP": "Y",
+    "MP": "X",
+    "HP": "L",
+    "LK": "B",
+    "MK": "A",
+    "HK": "R",
+    "coin": "SELECT",
+    "start": "START"
+  },
+  "boot": {
+    "route": "mash",
+    "hold": 6,
+    "frames": 1200,
+    "settle": 300,
+    "close_gap": 60
+  }
+}
