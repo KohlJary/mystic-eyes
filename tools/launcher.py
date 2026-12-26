@@ -15,6 +15,7 @@ import pathlib
 import random
 import re
 import sys
+import time
 
 os.environ.setdefault("PYGAME_HIDE_SUPPORT_PROMPT", "1")
 import pygame  # noqa: E402
@@ -326,6 +327,38 @@ class UI:
         p.ok_buttons = ok
         return p
 
+    def report(self, title, sections):
+        """a scrolling analysis: [(heading, [lines])]. Stick up/down scrolls; any button closes it."""
+        lines = []
+        for h, ls in sections:
+            lines.append(("h", h))
+            for l in ls:
+                lines.append(("t", l))
+            lines.append(("gap", ""))
+        top = 0
+        while True:
+            for e in self.inputs():
+                if e == "down":
+                    top = min(top + 1, max(0, len(lines) - 5))
+                elif e == "up":
+                    top = max(top - 1, 0)
+                elif e in ("ok", "back"):
+                    return
+            self.frame(title, "stick up/down: scroll    any button: done")
+            y = 140
+            for kind, text in lines[top:]:
+                if y > H - 70:
+                    break
+                if kind == "h":
+                    self.text(text, self.mid, RED, 52, y)
+                    y += 44
+                elif kind == "t":
+                    y = self.wrap(text, self.small, INK, 72, y, W - 140) + 4
+                else:
+                    y += 14
+            pygame.display.flip()
+            self.clock.tick(60)
+
     def confirm(self, title, body):
         """a yes/no screen. Returns True for yes."""
         return self.menu(title, [("yes", "Yes", body), ("no", "No", body)]) == "yes"
@@ -347,6 +380,8 @@ def run():
                   (f"{who}: {M.profile_sets(who)} sets on file." if who else "Guest: no profile, nothing remembered.") +
                   " Pick someone else, make a profile, or play as a guest."),
                  ("settings", "Settings", "  ".join(f"{k}: {v.split(':')[0]}." for k, v in knobs.items())),
+                 ("lastset", "Last set", "The analysis of your most recent set: how it went, your habits, "
+                  "what the bot learned and how it worked them into its choices, across your sets."),
                  ("buttons", "Buttons", f"Confirm is button {st.get('pad_ok', 0) + 1} on your stick or pad; every other "
                   "button goes back. Pick which button confirms."),
                  ("data", "Your data", "What the bot has learned about each player, and the full inspector. Delete a profile here too."),
@@ -370,6 +405,8 @@ def run():
                 M.save_settings(st)
         elif c == "data":
             data_menu(ui)
+        elif c == "lastset":
+            show_last_set(ui)
         elif c == "buttons":
             got = ui.learn_buttons()
             if got:
@@ -381,7 +418,25 @@ def run():
             if out:
                 pack, mode, env = out
                 M.save_settings(st)
+                started = time.time()
                 ui.play(M.launch_cmd(pack, mode, env), pack["title"])   # back here when the game closes
+                show_last_set(ui, since=started)
+
+
+def show_last_set(ui, since=None):
+    """the after-set analysis (tools/setreport.py) of the newest set a person played; since: only one newer than that."""
+    import setreport
+    p = setreport.newest_log()
+    if not p or (since and os.path.getmtime(p) < since):
+        if since is None:
+            ui.page("Last set", ["No set on file yet. Spar the bot and it shows up here."], [("back", "Back", "")])
+        return
+    a = setreport.analyze(p)
+    if not a["rounds"]:
+        if since is None:
+            ui.page("Last set", ["That set ended before a round finished."], [("back", "Back", "")])
+        return
+    ui.report("Your set", setreport.report(a))
 
 
 def play_menu(ui, ps, sets, st):

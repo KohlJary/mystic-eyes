@@ -437,6 +437,13 @@ function H.step(seen)
   local S = H.profile and H.profile.scale or 1     -- range bands scale with this character's poke reach
   local guarding = cur == R.guard or cur == R.block_low or cur == R.block_high or guarded > 0
 
+  -- liftoffs first: the read below needs to know whether a liftoff was a jump
+  if prev and them.life < prev.them.life then their_hurt_at = seen.frame end
+  if them.airborne and not (prev and prev.them.airborne) then
+    liftoff = { clean = seen.frame - their_hurt_at > 30 and seen.frame - threw_at > 90 and not them.attacking
+                         and not (prev and prev.them.down), d = d }
+  end
+  if not them.airborne then liftoff = nil end
   -- the move they just started, named, tallied under the situation it answers (before the watch closes)
   if them.attacking and not (prev and prev.them.attacking) then
     local name = H.name_move(them.chara, them.anim)
@@ -451,7 +458,7 @@ function H.step(seen)
     if t > 0 and them.attacking then
       local _, mv = H.name_move(them.chara, them.anim)
       resp = (mv and mv.kind == "throw") and "throw" or "attack"   -- throws are beaten by different things than strikes
-    elseif them.airborne then resp = "jump"
+    elseif liftoff and liftoff.clean and them.y > JUMP_HEIGHT then resp = "jump"   -- a real jump, not a launch or a hop
     elseif watch.kind == "after_block" and d > watch.d0 + 60 then resp = "back"   -- pushback alone is ~30
     elseif t > (watch.kind == "wakeup" and 25 or 30) then resp = "nothing" end
     if resp then observe(watch.kind, resp); watch = nil end
@@ -460,12 +467,6 @@ function H.step(seen)
   local woke = prev and prev.them.down and not them.down
   if string_ended and not watch then watch = { kind = "after_block", t0 = seen.frame, d0 = d } end
   if woke then watch = { kind = "wakeup", t0 = seen.frame, d0 = d } end
-  if prev and them.life < prev.them.life then their_hurt_at = seen.frame end
-  if them.airborne and not (prev and prev.them.airborne) then
-    liftoff = { clean = seen.frame - their_hurt_at > 30 and seen.frame - threw_at > 90 and not them.attacking
-                         and not (prev and prev.them.down), d = d }
-  end
-  if not them.airborne then liftoff = nil end
   if liftoff and liftoff.clean and not liftoff.counted and them.y > JUMP_HEIGHT and liftoff.d < 230 then
     liftoff.counted = true
     reads.jumps = reads.jumps + 1
