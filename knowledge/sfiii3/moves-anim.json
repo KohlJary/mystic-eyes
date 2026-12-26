@@ -64,6 +64,15 @@
     "startup": 5,
     "top": 98
    },
+   "42644": {
+    "adv_block": -1,
+    "adv_hit": 0,
+    "kind": "command",
+    "move": "f.MP",
+    "reach": 91,
+    "startup": 8,
+    "top": 126
+   },
    "42972": {
     "adv_block": 3,
     "adv_hit": 1,
@@ -72,6 +81,24 @@
     "reach": 81,
     "startup": 15,
     "top": 96
+   },
+   "43516": {
+    "adv_block": -19,
+    "adv_hit": 1,
+    "kind": "command",
+    "move": "f.HP",
+    "reach": 93,
+    "startup": 10,
+    "top": 120
+   },
+   "44292": {
+    "adv_block": -27,
+    "adv_hit": 1,
+    "kind": "command",
+    "move": "b.HP",
+    "reach": null,
+    "startup": null,
+    "top": null
    },
    "44644": {
     "adv_block": 0,
@@ -153,6 +180,69 @@
     "reach": 108,
     "startup": 12,
     "top": 24
+   },
+   "48140": {
+    "adv_block": -28,
+    "adv_hit": -28,
+    "kind": "air",
+    "move": "j.LP",
+    "reach": 77,
+    "startup": 5,
+    "top": 75
+   },
+   "48492": {
+    "adv_block": -29,
+    "adv_hit": -29,
+    "kind": "air",
+    "move": "j.MP",
+    "reach": 90,
+    "startup": 6,
+    "top": 105
+   },
+   "48764": {
+    "adv_block": -28,
+    "adv_hit": -28,
+    "kind": "air",
+    "move": "j.HP",
+    "reach": 86,
+    "startup": 9,
+    "top": 115
+   },
+   "49044": {
+    "adv_block": 21,
+    "adv_hit": 21,
+    "kind": "air",
+    "move": "j.LK",
+    "reach": 46,
+    "startup": 5,
+    "top": 62
+   },
+   "49380": {
+    "adv_block": -28,
+    "adv_hit": -28,
+    "kind": "air",
+    "move": "j.MK",
+    "reach": 111,
+    "startup": 10,
+    "top": 86
+   },
+   "49604": {
+    "adv_block": -28,
+    "adv_hit": -28,
+    "kind": "air",
+    "move": "j.HK",
+    "reach": 106,
+    "startup": 9,
+    "top": 86
+   },
+   "51692": {
+    "adv_block": null,
+    "adv_hit": null,
+    "kind": "throw",
+    "move": "throw",
+    "reach": null,
+    "startup": null,
+    "top": null
    }
   },
   "10": {
@@ -246,6 +336,15 @@
     "startup": 10,
     "top": 89
    },
+   "51876": {
+    "adv_block": 1,
+    "adv_hit": 0,
+    "kind": "command",
+    "move": "f.MK",
+    "reach": 70,
+    "startup": 20,
+    "top": 65
+   },
    "52820": {
     "adv_block": -8,
     "adv_hit": -6,
@@ -309,11 +408,83 @@
     "startup": 11,
     "top": 19
    },
+   "55468": {
+    "adv_block": 5,
+    "adv_hit": 1,
+    "kind": "air",
+    "move": "j.LP",
+    "reach": 37,
+    "startup": 3,
+    "top": 93
+   },
+   "55708": {
+    "adv_block": -28,
+    "adv_hit": -28,
+    "kind": "air",
+    "move": "j.MP",
+    "reach": 50,
+    "startup": 4,
+    "top": 78
+   },
+   "55948": {
+    "adv_block": -28,
+    "adv_hit": -28,
+    "kind": "air",
+    "move": "j.HP",
+    "reach": 89,
+    "startup": 9,
+    "top": 94
+   },
+   "56316": {
+    "adv_block": -28,
+    "adv_hit": -28,
+    "kind": "air",
+    "move": "j.LK",
+    "reach": 71,
+    "startup": 4,
+    "top": 94
+   },
+   "56636": {
+    "adv_block": -28,
+    "adv_hit": -28,
+    "kind": "air",
+    "move": "j.MK",
+    "reach": 82,
+    "startup": 7,
+    "top": 65
+   },
+   "56972": {
+    "adv_block": -28,
+    "adv_hit": -28,
+    "kind": "air",
+    "move": "j.HK",
+    "reach": 67,
+    "startup": 6,
+    "top": 110
+   },
+   "60628": {
+    "adv_block": null,
+    "adv_hit": null,
+    "kind": "throw",
+    "move": "b.throw",
+    "reach": null,
+    "startup": null,
+    "top": null
+   },
    "63096": {
     "adv_block": -24,
     "adv_hit": -30,
     "kind": "special",
     "move": "dp+LK",
+    "reach": null,
+    "startup": null,
+    "top": null
+   },
+   "7220": {
+    "adv_block": null,
+    "adv_hit": null,
+    "kind": "throw",
+    "move": "throw",
     "reach": null,
     "startup": null,
     "top": null
@@ -526,6 +697,69 @@
     "reach": 84,
     "startup": 7,
     "top": 12
+   },
+   "45736": {
+    "adv_block": 7,
+    "adv_hit": 3,
+    "kind": "air",
+    "move": "j.LP",
+    "reach": 52,
+    "startup": 6,
+    "top": 72
+   },
+   "45960": {
+    "adv_block": -29,
+    "adv_hit": -29,
+    "kind": "air",
+    "move": "j.MP",
+    "reach": 76,
+    "startup": 7,
+    "top": 86
+   },
+   "46184": {
+    "adv_block": -29,
+    "adv_hit": -29,
+    "kind": "air",
+    "move": "j.HP",
+    "reach": 84,
+    "startup": 8,
+    "top": 100
+   },
+   "46376": {
+    "adv_block": 20,
+    "adv_hit": -2,
+    "kind": "air",
+    "move": "j.LK",
+    "reach": 46,
+    "startup": 6,
+    "top": 50
+   },
+   "46648": {
+    "adv_block": -29,
+    "adv_hit": -29,
+    "kind": "air",
+    "move": "j.MK",
+    "reach": 88,
+    "startup": 6,
+    "top": 70
+   },
+   "46856": {
+    "adv_block": -29,
+    "adv_hit": -29,
+    "kind": "air",
+    "move": "j.HK",
+    "reach": 82,
+    "startup": 8,
+    "top": 100
+   },
+   "49144": {
+    "adv_block": null,
+    "adv_hit": null,
+    "kind": "throw",
+    "move": "throw",
+    "reach": null,
+    "startup": null,
+    "top": null
    }
   },
   "12": {
@@ -619,6 +853,15 @@
     "startup": 8,
     "top": 96
    },
+   "50924": {
+    "adv_block": -31,
+    "adv_hit": 8,
+    "kind": "command",
+    "move": "f.HK",
+    "reach": 78,
+    "startup": 16,
+    "top": 74
+   },
    "51180": {
     "adv_block": 3,
     "adv_hit": 3,
@@ -672,6 +915,69 @@
     "reach": 82,
     "startup": 9,
     "top": 12
+   },
+   "52380": {
+    "adv_block": 7,
+    "adv_hit": 4,
+    "kind": "air",
+    "move": "j.LP",
+    "reach": 52,
+    "startup": 6,
+    "top": 72
+   },
+   "52604": {
+    "adv_block": -27,
+    "adv_hit": -28,
+    "kind": "air",
+    "move": "j.MP",
+    "reach": 76,
+    "startup": 7,
+    "top": 86
+   },
+   "52828": {
+    "adv_block": -27,
+    "adv_hit": -28,
+    "kind": "air",
+    "move": "j.HP",
+    "reach": 86,
+    "startup": 8,
+    "top": 96
+   },
+   "53020": {
+    "adv_block": 20,
+    "adv_hit": -3,
+    "kind": "air",
+    "move": "j.LK",
+    "reach": 46,
+    "startup": 6,
+    "top": 50
+   },
+   "53292": {
+    "adv_block": -27,
+    "adv_hit": -28,
+    "kind": "air",
+    "move": "j.MK",
+    "reach": 88,
+    "startup": 6,
+    "top": 68
+   },
+   "53500": {
+    "adv_block": -27,
+    "adv_hit": -28,
+    "kind": "air",
+    "move": "j.HK",
+    "reach": 82,
+    "startup": 8,
+    "top": 100
+   },
+   "55788": {
+    "adv_block": null,
+    "adv_hit": null,
+    "kind": "throw",
+    "move": "throw",
+    "reach": null,
+    "startup": null,
+    "top": null
    },
    "8976": {
     "adv_block": -7,
@@ -756,6 +1062,15 @@
     "startup": 6,
     "top": 94
    },
+   "55700": {
+    "adv_block": -17,
+    "adv_hit": -2,
+    "kind": "command",
+    "move": "f.MP",
+    "reach": 101,
+    "startup": 10,
+    "top": 122
+   },
    "55972": {
     "adv_block": -3,
     "adv_hit": -1,
@@ -764,6 +1079,15 @@
     "reach": 90,
     "startup": 11,
     "top": 94
+   },
+   "56348": {
+    "adv_block": -2,
+    "adv_hit": -4,
+    "kind": "command",
+    "move": "f.HP",
+    "reach": 84,
+    "startup": 15,
+    "top": 63
    },
    "56572": {
     "adv_block": 2,
@@ -782,6 +1106,15 @@
     "reach": 112,
     "startup": 9,
     "top": 82
+   },
+   "57100": {
+    "adv_block": -2,
+    "adv_hit": -1,
+    "kind": "command",
+    "move": "f.MK",
+    "reach": 112,
+    "startup": 17,
+    "top": 76
    },
    "57524": {
     "adv_block": -3,
@@ -845,9 +1178,81 @@
     "reach": 116,
     "startup": 13,
     "top": 16
+   },
+   "60948": {
+    "adv_block": -2,
+    "adv_hit": 4,
+    "kind": "air",
+    "move": "j.LP",
+    "reach": 56,
+    "startup": 5,
+    "top": 80
+   },
+   "61108": {
+    "adv_block": -28,
+    "adv_hit": -28,
+    "kind": "air",
+    "move": "j.MP",
+    "reach": 110,
+    "startup": 7,
+    "top": 100
+   },
+   "61332": {
+    "adv_block": -28,
+    "adv_hit": -28,
+    "kind": "air",
+    "move": "j.HP",
+    "reach": 88,
+    "startup": 8,
+    "top": 112
+   },
+   "61556": {
+    "adv_block": -28,
+    "adv_hit": -28,
+    "kind": "air",
+    "move": "j.LK",
+    "reach": 48,
+    "startup": 5,
+    "top": 74
+   },
+   "61716": {
+    "adv_block": -28,
+    "adv_hit": -28,
+    "kind": "air",
+    "move": "j.MK",
+    "reach": 104,
+    "startup": 7,
+    "top": 92
+   },
+   "61940": {
+    "adv_block": -28,
+    "adv_hit": -19,
+    "kind": "air",
+    "move": "j.HK",
+    "reach": 107,
+    "startup": 11,
+    "top": 74
+   },
+   "63332": {
+    "adv_block": null,
+    "adv_hit": null,
+    "kind": "throw",
+    "move": "throw",
+    "reach": null,
+    "startup": null,
+    "top": null
    }
   },
   "14": {
+   "14184": {
+    "adv_block": null,
+    "adv_hit": null,
+    "kind": "throw",
+    "move": "throw",
+    "reach": null,
+    "startup": null,
+    "top": null
+   },
    "33296": {
     "adv_block": -11,
     "adv_hit": -10,
@@ -919,6 +1324,15 @@
     "reach": 80,
     "startup": 6,
     "top": 80
+   },
+   "5688": {
+    "adv_block": 3,
+    "adv_hit": 1,
+    "kind": "command",
+    "move": "f.MP",
+    "reach": 80,
+    "startup": 15,
+    "top": 72
    },
    "6168": {
     "adv_block": -4,
@@ -1009,6 +1423,60 @@
     "reach": 90,
     "startup": 8,
     "top": 12
+   },
+   "8648": {
+    "adv_block": 7,
+    "adv_hit": 3,
+    "kind": "air",
+    "move": "j.LP",
+    "reach": 52,
+    "startup": 5,
+    "top": 72
+   },
+   "8872": {
+    "adv_block": -29,
+    "adv_hit": -29,
+    "kind": "air",
+    "move": "j.MP",
+    "reach": 76,
+    "startup": 6,
+    "top": 86
+   },
+   "9096": {
+    "adv_block": -29,
+    "adv_hit": -29,
+    "kind": "air",
+    "move": "j.HP",
+    "reach": 84,
+    "startup": 7,
+    "top": 100
+   },
+   "9288": {
+    "adv_block": -6,
+    "adv_hit": -2,
+    "kind": "air",
+    "move": "j.LK",
+    "reach": 46,
+    "startup": 5,
+    "top": 50
+   },
+   "9560": {
+    "adv_block": -29,
+    "adv_hit": -29,
+    "kind": "air",
+    "move": "j.MK",
+    "reach": 88,
+    "startup": 6,
+    "top": 70
+   },
+   "9768": {
+    "adv_block": -29,
+    "adv_hit": -29,
+    "kind": "air",
+    "move": "j.HK",
+    "reach": 82,
+    "startup": 7,
+    "top": 100
    }
   },
   "16": {
@@ -1039,6 +1507,15 @@
     "startup": 7,
     "top": 78
    },
+   "47292": {
+    "adv_block": -26,
+    "adv_hit": 0,
+    "kind": "command",
+    "move": "b.MP",
+    "reach": 71,
+    "startup": 6,
+    "top": 96
+   },
    "47788": {
     "adv_block": -2,
     "adv_hit": 0,
@@ -1047,6 +1524,15 @@
     "reach": 99,
     "startup": 9,
     "top": 73
+   },
+   "48236": {
+    "adv_block": -1,
+    "adv_hit": 1,
+    "kind": "command",
+    "move": "b.HP",
+    "reach": 73,
+    "startup": 8,
+    "top": 71
    },
    "48636": {
     "adv_block": 1,
@@ -1065,6 +1551,15 @@
     "reach": 88,
     "startup": 8,
     "top": 112
+   },
+   "50100": {
+    "adv_block": 0,
+    "adv_hit": 1,
+    "kind": "command",
+    "move": "f.MK",
+    "reach": 87,
+    "startup": 12,
+    "top": 67
    },
    "50804": {
     "adv_block": -3,
@@ -1128,9 +1623,81 @@
     "reach": 113,
     "startup": 8,
     "top": 81
+   },
+   "53212": {
+    "adv_block": -31,
+    "adv_hit": -38,
+    "kind": "air",
+    "move": "j.LP",
+    "reach": 64,
+    "startup": 5,
+    "top": 97
+   },
+   "53484": {
+    "adv_block": -31,
+    "adv_hit": 9,
+    "kind": "air",
+    "move": "j.MP",
+    "reach": 68,
+    "startup": 7,
+    "top": 99
+   },
+   "53756": {
+    "adv_block": -31,
+    "adv_hit": -31,
+    "kind": "air",
+    "move": "j.HP",
+    "reach": 63,
+    "startup": 11,
+    "top": 99
+   },
+   "54156": {
+    "adv_block": -32,
+    "adv_hit": -32,
+    "kind": "air",
+    "move": "j.LK",
+    "reach": 57,
+    "startup": 6,
+    "top": 140
+   },
+   "54428": {
+    "adv_block": -32,
+    "adv_hit": -32,
+    "kind": "air",
+    "move": "j.MK",
+    "reach": 64,
+    "startup": 7,
+    "top": 128
+   },
+   "54700": {
+    "adv_block": -31,
+    "adv_hit": -31,
+    "kind": "air",
+    "move": "j.HK",
+    "reach": 98,
+    "startup": 9,
+    "top": 75
+   },
+   "58500": {
+    "adv_block": null,
+    "adv_hit": null,
+    "kind": "throw",
+    "move": "throw",
+    "reach": null,
+    "startup": null,
+    "top": null
    }
   },
   "17": {
+   "10016": {
+    "adv_block": -5,
+    "adv_hit": -3,
+    "kind": "command",
+    "move": "f.MK",
+    "reach": 85,
+    "startup": 18,
+    "top": 86
+   },
    "10432": {
     "adv_block": 0,
     "adv_hit": 2,
@@ -1203,6 +1770,69 @@
     "startup": 11,
     "top": 100
    },
+   "12768": {
+    "adv_block": -29,
+    "adv_hit": -36,
+    "kind": "air",
+    "move": "j.LP",
+    "reach": 91,
+    "startup": 10,
+    "top": 97
+   },
+   "12992": {
+    "adv_block": -29,
+    "adv_hit": -20,
+    "kind": "air",
+    "move": "j.MP",
+    "reach": 91,
+    "startup": 12,
+    "top": 93
+   },
+   "13184": {
+    "adv_block": -29,
+    "adv_hit": -20,
+    "kind": "air",
+    "move": "j.HP",
+    "reach": 90,
+    "startup": 14,
+    "top": 103
+   },
+   "13408": {
+    "adv_block": -29,
+    "adv_hit": -29,
+    "kind": "air",
+    "move": "j.LK",
+    "reach": 49,
+    "startup": 3,
+    "top": 91
+   },
+   "13600": {
+    "adv_block": -29,
+    "adv_hit": 24,
+    "kind": "air",
+    "move": "j.MK",
+    "reach": 100,
+    "startup": 8,
+    "top": 66
+   },
+   "13840": {
+    "adv_block": -29,
+    "adv_hit": -29,
+    "kind": "air",
+    "move": "j.HK",
+    "reach": 105,
+    "startup": 7,
+    "top": 89
+   },
+   "18200": {
+    "adv_block": null,
+    "adv_hit": null,
+    "kind": "throw",
+    "move": "throw",
+    "reach": null,
+    "startup": null,
+    "top": null
+   },
    "57104": {
     "adv_block": -12,
     "adv_hit": 2,
@@ -1257,6 +1887,15 @@
     "startup": 9,
     "top": 80
    },
+   "8128": {
+    "adv_block": 2,
+    "adv_hit": 3,
+    "kind": "command",
+    "move": "f.MP",
+    "reach": 53,
+    "startup": 10,
+    "top": 67
+   },
    "8448": {
     "adv_block": -22,
     "adv_hit": -3,
@@ -1265,6 +1904,15 @@
     "reach": 82,
     "startup": 9,
     "top": 87
+   },
+   "8736": {
+    "adv_block": -4,
+    "adv_hit": -2,
+    "kind": "command",
+    "move": "f.HP",
+    "reach": 89,
+    "startup": 17,
+    "top": 69
    },
    "9168": {
     "adv_block": -2,
@@ -1340,6 +1988,15 @@
     "startup": 13,
     "top": 99
    },
+   "54564": {
+    "adv_block": -2,
+    "adv_hit": 0,
+    "kind": "command",
+    "move": "b.MP",
+    "reach": 61,
+    "startup": 9,
+    "top": 145
+   },
    "55084": {
     "adv_block": -48,
     "adv_hit": null,
@@ -1347,6 +2004,15 @@
     "move": "st.HP",
     "reach": 79,
     "startup": 19,
+    "top": 92
+   },
+   "55844": {
+    "adv_block": -15,
+    "adv_hit": 1,
+    "kind": "command",
+    "move": "b.HP",
+    "reach": 79,
+    "startup": 14,
     "top": 92
    },
    "56604": {
@@ -1438,6 +2104,78 @@
     "reach": 101,
     "startup": 13,
     "top": 55
+   },
+   "60420": {
+    "adv_block": -31,
+    "adv_hit": 7,
+    "kind": "air",
+    "move": "j.LP",
+    "reach": 101,
+    "startup": 3,
+    "top": 99
+   },
+   "60580": {
+    "adv_block": -31,
+    "adv_hit": -31,
+    "kind": "air",
+    "move": "j.MP",
+    "reach": 95,
+    "startup": 8,
+    "top": 123
+   },
+   "60836": {
+    "adv_block": -31,
+    "adv_hit": -31,
+    "kind": "air",
+    "move": "j.HP",
+    "reach": 94,
+    "startup": 11,
+    "top": 84
+   },
+   "61092": {
+    "adv_block": 22,
+    "adv_hit": 22,
+    "kind": "air",
+    "move": "j.LK",
+    "reach": 78,
+    "startup": 5,
+    "top": 55
+   },
+   "61332": {
+    "adv_block": -32,
+    "adv_hit": -32,
+    "kind": "air",
+    "move": "j.MK",
+    "reach": 119,
+    "startup": 10,
+    "top": 73
+   },
+   "61556": {
+    "adv_block": -31,
+    "adv_hit": -31,
+    "kind": "air",
+    "move": "j.HK",
+    "reach": 103,
+    "startup": 18,
+    "top": 70
+   },
+   "64244": {
+    "adv_block": null,
+    "adv_hit": null,
+    "kind": "throw",
+    "move": "throw",
+    "reach": null,
+    "startup": null,
+    "top": null
+   },
+   "64572": {
+    "adv_block": null,
+    "adv_hit": null,
+    "kind": "throw",
+    "move": "b.throw",
+    "reach": null,
+    "startup": null,
+    "top": null
    }
   },
   "19": {
@@ -1485,6 +2223,15 @@
     "reach": 81,
     "startup": 7,
     "top": 101
+   },
+   "14644": {
+    "adv_block": -2,
+    "adv_hit": -1,
+    "kind": "command",
+    "move": "b.MK",
+    "reach": 75,
+    "startup": 6,
+    "top": 124
    },
    "14948": {
     "adv_block": -11,
@@ -1549,6 +2296,69 @@
     "startup": 14,
     "top": 31
    },
+   "18988": {
+    "adv_block": -32,
+    "adv_hit": -19,
+    "kind": "air",
+    "move": "j.LP",
+    "reach": 67,
+    "startup": 4,
+    "top": 51
+   },
+   "19180": {
+    "adv_block": -32,
+    "adv_hit": -32,
+    "kind": "air",
+    "move": "j.MP",
+    "reach": 100,
+    "startup": 6,
+    "top": 114
+   },
+   "19372": {
+    "adv_block": -31,
+    "adv_hit": -12,
+    "kind": "air",
+    "move": "j.HP",
+    "reach": 137,
+    "startup": 13,
+    "top": 76
+   },
+   "19660": {
+    "adv_block": -32,
+    "adv_hit": -2,
+    "kind": "air",
+    "move": "j.LK",
+    "reach": 49,
+    "startup": 3,
+    "top": 74
+   },
+   "19868": {
+    "adv_block": -32,
+    "adv_hit": -32,
+    "kind": "air",
+    "move": "j.MK",
+    "reach": 97,
+    "startup": 10,
+    "top": 128
+   },
+   "20124": {
+    "adv_block": -31,
+    "adv_hit": 22,
+    "kind": "air",
+    "move": "j.HK",
+    "reach": 36,
+    "startup": 15,
+    "top": 63
+   },
+   "22748": {
+    "adv_block": null,
+    "adv_hit": null,
+    "kind": "throw",
+    "move": "throw",
+    "reach": null,
+    "startup": null,
+    "top": null
+   },
    "46452": {
     "adv_block": -5,
     "adv_hit": -1,
@@ -1578,6 +2388,51 @@
    }
   },
   "2": {
+   "10020": {
+    "adv_block": -29,
+    "adv_hit": -29,
+    "kind": "air",
+    "move": "j.HP",
+    "reach": 86,
+    "startup": 7,
+    "top": 96
+   },
+   "10212": {
+    "adv_block": -6,
+    "adv_hit": -2,
+    "kind": "air",
+    "move": "j.LK",
+    "reach": 46,
+    "startup": 5,
+    "top": 50
+   },
+   "10484": {
+    "adv_block": -29,
+    "adv_hit": -29,
+    "kind": "air",
+    "move": "j.MK",
+    "reach": 88,
+    "startup": 6,
+    "top": 68
+   },
+   "10692": {
+    "adv_block": -29,
+    "adv_hit": -29,
+    "kind": "air",
+    "move": "j.HK",
+    "reach": 82,
+    "startup": 7,
+    "top": 100
+   },
+   "13092": {
+    "adv_block": null,
+    "adv_hit": null,
+    "kind": "throw",
+    "move": "throw",
+    "reach": null,
+    "startup": null,
+    "top": null
+   },
    "27044": {
     "adv_block": -9,
     "adv_hit": -8,
@@ -1641,6 +2496,15 @@
     "startup": 6,
     "top": 80
    },
+   "6532": {
+    "adv_block": 3,
+    "adv_hit": 1,
+    "kind": "command",
+    "move": "f.MP",
+    "reach": 68,
+    "startup": 15,
+    "top": 72
+   },
    "6980": {
     "adv_block": -4,
     "adv_hit": -2,
@@ -1649,6 +2513,15 @@
     "reach": 76,
     "startup": 12,
     "top": 100
+   },
+   "7220": {
+    "adv_block": 2,
+    "adv_hit": 4,
+    "kind": "command",
+    "move": "f.HP",
+    "reach": 76,
+    "startup": 19,
+    "top": 64
    },
    "7556": {
     "adv_block": 2,
@@ -1730,6 +2603,24 @@
     "reach": 88,
     "startup": 8,
     "top": 12
+   },
+   "9572": {
+    "adv_block": 7,
+    "adv_hit": 3,
+    "kind": "air",
+    "move": "j.LP",
+    "reach": 52,
+    "startup": 5,
+    "top": 72
+   },
+   "9796": {
+    "adv_block": -29,
+    "adv_hit": -29,
+    "kind": "air",
+    "move": "j.MP",
+    "reach": 76,
+    "startup": 6,
+    "top": 86
    }
   },
   "20": {
@@ -1814,6 +2705,15 @@
     "startup": 9,
     "top": 62
    },
+   "42160": {
+    "adv_block": -5,
+    "adv_hit": -6,
+    "kind": "command",
+    "move": "f.MK",
+    "reach": 76,
+    "startup": 19,
+    "top": 56
+   },
    "42688": {
     "adv_block": -13,
     "adv_hit": 5,
@@ -1877,6 +2777,78 @@
     "startup": 10,
     "top": 33
    },
+   "44864": {
+    "adv_block": -30,
+    "adv_hit": 0,
+    "kind": "air",
+    "move": "j.LP",
+    "reach": 73,
+    "startup": 5,
+    "top": 86
+   },
+   "45120": {
+    "adv_block": -30,
+    "adv_hit": -30,
+    "kind": "air",
+    "move": "j.MP",
+    "reach": 73,
+    "startup": 6,
+    "top": 86
+   },
+   "45376": {
+    "adv_block": -30,
+    "adv_hit": -30,
+    "kind": "air",
+    "move": "j.HP",
+    "reach": 61,
+    "startup": 10,
+    "top": 90
+   },
+   "45680": {
+    "adv_block": -30,
+    "adv_hit": -30,
+    "kind": "air",
+    "move": "j.LK",
+    "reach": 44,
+    "startup": 5,
+    "top": 72
+   },
+   "45936": {
+    "adv_block": -30,
+    "adv_hit": -30,
+    "kind": "air",
+    "move": "j.MK",
+    "reach": 101,
+    "startup": 7,
+    "top": 78
+   },
+   "46160": {
+    "adv_block": -30,
+    "adv_hit": -30,
+    "kind": "air",
+    "move": "j.HK",
+    "reach": 79,
+    "startup": 11,
+    "top": 61
+   },
+   "47424": {
+    "adv_block": null,
+    "adv_hit": null,
+    "kind": "throw",
+    "move": "throw",
+    "reach": null,
+    "startup": null,
+    "top": null
+   },
+   "47536": {
+    "adv_block": null,
+    "adv_hit": null,
+    "kind": "throw",
+    "move": "b.throw",
+    "reach": null,
+    "startup": null,
+    "top": null
+   },
    "63752": {
     "adv_block": -17,
     "adv_hit": null,
@@ -1924,6 +2896,15 @@
     "startup": 10,
     "top": 70
    },
+   "18004": {
+    "adv_block": -7,
+    "adv_hit": null,
+    "kind": "command",
+    "move": "f.HP",
+    "reach": 95,
+    "startup": 18,
+    "top": 68
+   },
    "18620": {
     "adv_block": 2,
     "adv_hit": 2,
@@ -1941,6 +2922,15 @@
     "reach": 102,
     "startup": 10,
     "top": 89
+   },
+   "19756": {
+    "adv_block": 1,
+    "adv_hit": 0,
+    "kind": "command",
+    "move": "f.MK",
+    "reach": 70,
+    "startup": 20,
+    "top": 65
    },
    "20180": {
     "adv_block": -5,
@@ -1996,6 +2986,60 @@
     "startup": 7,
     "top": 8
    },
+   "22540": {
+    "adv_block": 5,
+    "adv_hit": 1,
+    "kind": "air",
+    "move": "j.LP",
+    "reach": 37,
+    "startup": 3,
+    "top": 93
+   },
+   "22796": {
+    "adv_block": -28,
+    "adv_hit": -28,
+    "kind": "air",
+    "move": "j.MP",
+    "reach": 50,
+    "startup": 4,
+    "top": 78
+   },
+   "23036": {
+    "adv_block": -29,
+    "adv_hit": -29,
+    "kind": "air",
+    "move": "j.HP",
+    "reach": 89,
+    "startup": 9,
+    "top": 94
+   },
+   "23404": {
+    "adv_block": -28,
+    "adv_hit": -28,
+    "kind": "air",
+    "move": "j.LK",
+    "reach": 71,
+    "startup": 4,
+    "top": 94
+   },
+   "23724": {
+    "adv_block": -28,
+    "adv_hit": -28,
+    "kind": "air",
+    "move": "j.MK",
+    "reach": 82,
+    "startup": 7,
+    "top": 65
+   },
+   "24060": {
+    "adv_block": -28,
+    "adv_hit": -28,
+    "kind": "air",
+    "move": "j.HK",
+    "reach": 67,
+    "startup": 6,
+    "top": 110
+   },
    "26640": {
     "adv_block": -1,
     "adv_hit": 1,
@@ -2031,6 +3075,24 @@
     "reach": 80,
     "startup": 5,
     "top": 70
+   },
+   "42508": {
+    "adv_block": null,
+    "adv_hit": null,
+    "kind": "throw",
+    "move": "throw",
+    "reach": null,
+    "startup": null,
+    "top": null
+   },
+   "42604": {
+    "adv_block": null,
+    "adv_hit": null,
+    "kind": "throw",
+    "move": "b.throw",
+    "reach": null,
+    "startup": null,
+    "top": null
    },
    "7720": {
     "adv_block": 0,
@@ -2070,6 +3132,15 @@
     "startup": 4,
     "top": 92
    },
+   "14804": {
+    "adv_block": -1,
+    "adv_hit": 0,
+    "kind": "command",
+    "move": "f.MP",
+    "reach": 87,
+    "startup": 9,
+    "top": 70
+   },
    "15108": {
     "adv_block": -1,
     "adv_hit": 1,
@@ -2105,6 +3176,15 @@
     "reach": 74,
     "startup": 6,
     "top": 128
+   },
+   "16676": {
+    "adv_block": 2,
+    "adv_hit": 3,
+    "kind": "command",
+    "move": "f.MK",
+    "reach": 84,
+    "startup": 6,
+    "top": 79
    },
    "16980": {
     "adv_block": 4,
@@ -2178,6 +3258,69 @@
     "startup": 16,
     "top": 30
    },
+   "20180": {
+    "adv_block": -28,
+    "adv_hit": -28,
+    "kind": "air",
+    "move": "j.LP",
+    "reach": 69,
+    "startup": 4,
+    "top": 104
+   },
+   "20404": {
+    "adv_block": -28,
+    "adv_hit": -28,
+    "kind": "air",
+    "move": "j.MP",
+    "reach": 80,
+    "startup": 5,
+    "top": 111
+   },
+   "20660": {
+    "adv_block": -28,
+    "adv_hit": -28,
+    "kind": "air",
+    "move": "j.HP",
+    "reach": 79,
+    "startup": 8,
+    "top": 97
+   },
+   "20948": {
+    "adv_block": -28,
+    "adv_hit": -28,
+    "kind": "air",
+    "move": "j.LK",
+    "reach": 47,
+    "startup": 4,
+    "top": 110
+   },
+   "21268": {
+    "adv_block": -28,
+    "adv_hit": -28,
+    "kind": "air",
+    "move": "j.MK",
+    "reach": 53,
+    "startup": 5,
+    "top": 95
+   },
+   "21588": {
+    "adv_block": -28,
+    "adv_hit": -28,
+    "kind": "air",
+    "move": "j.HK",
+    "reach": 65,
+    "startup": 11,
+    "top": 66
+   },
+   "24372": {
+    "adv_block": null,
+    "adv_hit": null,
+    "kind": "throw",
+    "move": "throw",
+    "reach": null,
+    "startup": null,
+    "top": null
+   },
    "43424": {
     "adv_block": -23,
     "adv_hit": null,
@@ -2234,6 +3377,15 @@
     "startup": 6,
     "top": 75
    },
+   "51828": {
+    "adv_block": 3,
+    "adv_hit": 3,
+    "kind": "command",
+    "move": "b.LP",
+    "reach": 82,
+    "startup": 4,
+    "top": 63
+   },
    "52252": {
     "adv_block": 0,
     "adv_hit": 1,
@@ -2242,6 +3394,15 @@
     "reach": 102,
     "startup": 9,
     "top": 85
+   },
+   "52676": {
+    "adv_block": 1,
+    "adv_hit": 2,
+    "kind": "command",
+    "move": "b.MP",
+    "reach": 92,
+    "startup": 5,
+    "top": 70
    },
    "53124": {
     "adv_block": -13,
@@ -2252,6 +3413,15 @@
     "startup": 16,
     "top": 73
    },
+   "53668": {
+    "adv_block": -3,
+    "adv_hit": null,
+    "kind": "command",
+    "move": "b.HP",
+    "reach": 53,
+    "startup": 12,
+    "top": 171
+   },
    "54284": {
     "adv_block": 1,
     "adv_hit": 1,
@@ -2260,6 +3430,15 @@
     "reach": 87,
     "startup": 5,
     "top": 63
+   },
+   "54508": {
+    "adv_block": 3,
+    "adv_hit": 3,
+    "kind": "command",
+    "move": "b.LK",
+    "reach": 72,
+    "startup": 4,
+    "top": 45
    },
    "54732": {
     "adv_block": -1,
@@ -2270,6 +3449,15 @@
     "startup": 10,
     "top": 42
    },
+   "55036": {
+    "adv_block": 3,
+    "adv_hit": 4,
+    "kind": "command",
+    "move": "b.MK",
+    "reach": 73,
+    "startup": 6,
+    "top": 83
+   },
    "55388": {
     "adv_block": -34,
     "adv_hit": -6,
@@ -2278,6 +3466,15 @@
     "reach": 171,
     "startup": 19,
     "top": 122
+   },
+   "56028": {
+    "adv_block": 10,
+    "adv_hit": 12,
+    "kind": "command",
+    "move": "b.HK",
+    "reach": 71,
+    "startup": 13,
+    "top": 133
    },
    "56524": {
     "adv_block": 5,
@@ -2332,6 +3529,69 @@
     "reach": 146,
     "startup": 14,
     "top": 24
+   },
+   "58852": {
+    "adv_block": -38,
+    "adv_hit": -38,
+    "kind": "air",
+    "move": "j.LP",
+    "reach": 121,
+    "startup": 6,
+    "top": 120
+   },
+   "59060": {
+    "adv_block": -38,
+    "adv_hit": -38,
+    "kind": "air",
+    "move": "j.MP",
+    "reach": 169,
+    "startup": 9,
+    "top": 101
+   },
+   "59300": {
+    "adv_block": -38,
+    "adv_hit": -38,
+    "kind": "air",
+    "move": "j.HP",
+    "reach": 135,
+    "startup": 14,
+    "top": 80
+   },
+   "59732": {
+    "adv_block": -38,
+    "adv_hit": -38,
+    "kind": "air",
+    "move": "j.LK",
+    "reach": 47,
+    "startup": 3,
+    "top": 76
+   },
+   "60468": {
+    "adv_block": -38,
+    "adv_hit": -38,
+    "kind": "air",
+    "move": "j.MK",
+    "reach": 139,
+    "startup": 11,
+    "top": 124
+   },
+   "60788": {
+    "adv_block": -38,
+    "adv_hit": -38,
+    "kind": "air",
+    "move": "j.HK",
+    "reach": 136,
+    "startup": 16,
+    "top": 93
+   },
+   "64444": {
+    "adv_block": null,
+    "adv_hit": null,
+    "kind": "throw",
+    "move": "throw",
+    "reach": null,
+    "startup": null,
+    "top": null
    }
   },
   "6": {
@@ -2452,6 +3712,69 @@
     "startup": 12,
     "top": 68
    },
+   "21152": {
+    "adv_block": -33,
+    "adv_hit": -33,
+    "kind": "air",
+    "move": "j.LP",
+    "reach": 106,
+    "startup": 4,
+    "top": 118
+   },
+   "21360": {
+    "adv_block": -33,
+    "adv_hit": -33,
+    "kind": "air",
+    "move": "j.MP",
+    "reach": 120,
+    "startup": 7,
+    "top": 121
+   },
+   "21568": {
+    "adv_block": -34,
+    "adv_hit": -34,
+    "kind": "air",
+    "move": "j.HP",
+    "reach": 121,
+    "startup": 12,
+    "top": 121
+   },
+   "22000": {
+    "adv_block": -33,
+    "adv_hit": -33,
+    "kind": "air",
+    "move": "j.LK",
+    "reach": 63,
+    "startup": 4,
+    "top": 89
+   },
+   "22208": {
+    "adv_block": -33,
+    "adv_hit": -33,
+    "kind": "air",
+    "move": "j.MK",
+    "reach": 60,
+    "startup": 6,
+    "top": 86
+   },
+   "22416": {
+    "adv_block": -33,
+    "adv_hit": -33,
+    "kind": "air",
+    "move": "j.HK",
+    "reach": 96,
+    "startup": 12,
+    "top": 94
+   },
+   "23976": {
+    "adv_block": null,
+    "adv_hit": null,
+    "kind": "throw",
+    "move": "throw",
+    "reach": null,
+    "startup": null,
+    "top": null
+   },
    "2412": {
     "adv_block": -39,
     "adv_hit": -45,
@@ -2490,6 +3813,15 @@
    }
   },
   "7": {
+   "11960": {
+    "adv_block": null,
+    "adv_hit": null,
+    "kind": "throw",
+    "move": "throw",
+    "reach": null,
+    "startup": null,
+    "top": null
+   },
    "1488": {
     "adv_block": 1,
     "adv_hit": 2,
@@ -2498,6 +3830,15 @@
     "reach": 46,
     "startup": 6,
     "top": 88
+   },
+   "1864": {
+    "adv_block": -23,
+    "adv_hit": 23,
+    "kind": "command",
+    "move": "f.MK",
+    "reach": 87,
+    "startup": 28,
+    "top": 65
    },
    "24": {
     "adv_block": 1,
@@ -2525,6 +3866,15 @@
     "reach": 91,
     "startup": 5,
     "top": 133
+   },
+   "3472": {
+    "adv_block": 1,
+    "adv_hit": 31,
+    "kind": "command",
+    "move": "f.HK",
+    "reach": 106,
+    "startup": 13,
+    "top": 71
    },
    "37368": {
     "adv_block": -10,
@@ -2572,10 +3922,10 @@
     "top": 78
    },
    "424": {
-    "adv_block": -17,
-    "adv_hit": -17,
-    "kind": "special",
-    "move": "charge b,f+LK",
+    "adv_block": -1,
+    "adv_hit": -1,
+    "kind": "command",
+    "move": "f.LK",
     "reach": 84,
     "startup": 6,
     "top": 39
@@ -2661,6 +4011,15 @@
     "startup": null,
     "top": null
    },
+   "63544": {
+    "adv_block": -2,
+    "adv_hit": -1,
+    "kind": "command",
+    "move": "b.MP",
+    "reach": 62,
+    "startup": 7,
+    "top": 111
+   },
    "64584": {
     "adv_block": -3,
     "adv_hit": -1,
@@ -2678,6 +4037,69 @@
     "reach": 95,
     "startup": 11,
     "top": 15
+   },
+   "7184": {
+    "adv_block": -30,
+    "adv_hit": -37,
+    "kind": "air",
+    "move": "j.LP",
+    "reach": 81,
+    "startup": 4,
+    "top": 85
+   },
+   "7440": {
+    "adv_block": -29,
+    "adv_hit": -29,
+    "kind": "air",
+    "move": "j.MP",
+    "reach": 83,
+    "startup": 6,
+    "top": 89
+   },
+   "7912": {
+    "adv_block": -29,
+    "adv_hit": -29,
+    "kind": "air",
+    "move": "j.HP",
+    "reach": 75,
+    "startup": 12,
+    "top": 76
+   },
+   "8432": {
+    "adv_block": 20,
+    "adv_hit": 20,
+    "kind": "air",
+    "move": "j.LK",
+    "reach": 88,
+    "startup": 5,
+    "top": 63
+   },
+   "8720": {
+    "adv_block": -29,
+    "adv_hit": -29,
+    "kind": "air",
+    "move": "j.MK",
+    "reach": 90,
+    "startup": 6,
+    "top": 63
+   },
+   "9008": {
+    "adv_block": -29,
+    "adv_hit": -29,
+    "kind": "air",
+    "move": "j.HK",
+    "reach": 82,
+    "startup": 11,
+    "top": 114
+   },
+   "920": {
+    "adv_block": -2,
+    "adv_hit": -1,
+    "kind": "command",
+    "move": "b.MK",
+    "reach": 94,
+    "startup": 14,
+    "top": 72
    }
   },
   "8": {
@@ -2726,6 +4148,15 @@
     "startup": 7,
     "top": 95
    },
+   "43928": {
+    "adv_block": -7,
+    "adv_hit": -15,
+    "kind": "command",
+    "move": "f.MP",
+    "reach": 88,
+    "startup": 16,
+    "top": 68
+   },
    "44568": {
     "adv_block": -4,
     "adv_hit": -2,
@@ -2753,6 +4184,15 @@
     "startup": 8,
     "top": 72
    },
+   "46128": {
+    "adv_block": -3,
+    "adv_hit": -11,
+    "kind": "command",
+    "move": "f.MK",
+    "reach": 87,
+    "startup": 12,
+    "top": 73
+   },
    "46432": {
     "adv_block": -2,
     "adv_hit": -1,
@@ -2761,6 +4201,15 @@
     "reach": 75,
     "startup": 11,
     "top": 72
+   },
+   "47072": {
+    "adv_block": -4,
+    "adv_hit": -12,
+    "kind": "command",
+    "move": "b.HK",
+    "reach": 89,
+    "startup": 13,
+    "top": 87
    },
    "47424": {
     "adv_block": -1,
@@ -2815,6 +4264,69 @@
     "reach": 94,
     "startup": 12,
     "top": 31
+   },
+   "50832": {
+    "adv_block": 11,
+    "adv_hit": 11,
+    "kind": "air",
+    "move": "j.LP",
+    "reach": 41,
+    "startup": 5,
+    "top": 67
+   },
+   "51232": {
+    "adv_block": 9,
+    "adv_hit": 10,
+    "kind": "air",
+    "move": "j.MP",
+    "reach": 97,
+    "startup": 7,
+    "top": 94
+   },
+   "51680": {
+    "adv_block": 7,
+    "adv_hit": 9,
+    "kind": "air",
+    "move": "j.HP",
+    "reach": 88,
+    "startup": 7,
+    "top": 66
+   },
+   "52128": {
+    "adv_block": 15,
+    "adv_hit": 15,
+    "kind": "air",
+    "move": "j.LK",
+    "reach": 87,
+    "startup": 6,
+    "top": 66
+   },
+   "52528": {
+    "adv_block": 9,
+    "adv_hit": 10,
+    "kind": "air",
+    "move": "j.MK",
+    "reach": 91,
+    "startup": 8,
+    "top": 67
+   },
+   "52976": {
+    "adv_block": 9,
+    "adv_hit": 10,
+    "kind": "air",
+    "move": "j.HK",
+    "reach": 83,
+    "startup": 10,
+    "top": 114
+   },
+   "57168": {
+    "adv_block": 8,
+    "adv_hit": 0,
+    "kind": "throw",
+    "move": "throw",
+    "reach": null,
+    "startup": null,
+    "top": null
    }
   },
   "9": {
@@ -2835,6 +4347,15 @@
     "reach": 94,
     "startup": 9,
     "top": 71
+   },
+   "19760": {
+    "adv_block": -18,
+    "adv_hit": -4,
+    "kind": "command",
+    "move": "f.MP",
+    "reach": 91,
+    "startup": 9,
+    "top": 87
    },
    "20232": {
     "adv_block": -1,
@@ -2934,6 +4455,78 @@
     "reach": 98,
     "startup": 11,
     "top": 26
+   },
+   "24512": {
+    "adv_block": -33,
+    "adv_hit": -33,
+    "kind": "air",
+    "move": "j.LP",
+    "reach": 84,
+    "startup": 4,
+    "top": 78
+   },
+   "24784": {
+    "adv_block": -33,
+    "adv_hit": -33,
+    "kind": "air",
+    "move": "j.MP",
+    "reach": 96,
+    "startup": 6,
+    "top": 75
+   },
+   "25088": {
+    "adv_block": -33,
+    "adv_hit": -33,
+    "kind": "air",
+    "move": "j.HP",
+    "reach": 100,
+    "startup": 8,
+    "top": 85
+   },
+   "25344": {
+    "adv_block": -33,
+    "adv_hit": -33,
+    "kind": "air",
+    "move": "j.LK",
+    "reach": 54,
+    "startup": 3,
+    "top": 71
+   },
+   "25696": {
+    "adv_block": -33,
+    "adv_hit": -33,
+    "kind": "air",
+    "move": "j.MK",
+    "reach": 65,
+    "startup": 5,
+    "top": 79
+   },
+   "26000": {
+    "adv_block": -33,
+    "adv_hit": -33,
+    "kind": "air",
+    "move": "j.HK",
+    "reach": 91,
+    "startup": 6,
+    "top": 66
+   },
+   "29384": {
+    "adv_block": null,
+    "adv_hit": null,
+    "kind": "throw",
+    "move": "throw",
+    "reach": null,
+    "startup": null,
+    "top": null
+   },
+   "29640": {
+    "adv_block": null,
+    "adv_hit": null,
+    "kind": "throw",
+    "move": "b.throw",
+    "reach": null,
+    "startup": null,
+    "top": null
    },
    "3228": {
     "adv_block": -53,
