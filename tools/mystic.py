@@ -419,7 +419,19 @@ if __name__ == "__main__":
     elif sys.argv[1:2] == ["forget"] and len(sys.argv) == 3:
         sys.exit(0 if forget(safe_id(sys.argv[2]) or "") else 1)
     else:
-        try:
-            picker()
-        except (KeyboardInterrupt, EOFError):
-            print()
+        # the pad launcher (stick, pad or keyboard) when there's a screen and pygame; --text for this terminal menu
+        use_pad = "--text" not in sys.argv and (os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY")
+                                                or sys.platform == "win32")
+        if use_pad:
+            try:
+                import launcher
+            except ImportError:
+                print(f"{DIM}(pygame isn't installed, so here's the text menu){OFF}")
+                use_pad = False
+        if use_pad:
+            launcher.run()
+        else:
+            try:
+                picker()
+            except (KeyboardInterrupt, EOFError):
+                print()
