@@ -200,3 +200,7 @@ Sensei is the piano that slows down and plays your part back until you can play 
 Kohl, same night: a standardized move struct would drastically cut the manual labbing; the lab is mostly for older
 titles. Now in docs/adapter-spec.md ("The standard move struct: published, not labbed"): new games export once, the
 lab spot-checks, and published and measured data share one shape.
+Kohl, same night: once it runs, expose the adapter endpoints and let people contribute connections through memory
+inspection. Spec section "Community adapters: a memory map, not code": emulators give levels 2-3 free, a contribution
+is a RAM map file, the conformance tests plus the delay audit gate it. Offline/emulated only; never ROMs.
+Next step that makes this real: turn 3S's read_player into the first map file and load it generically.

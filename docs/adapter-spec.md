@@ -101,6 +101,25 @@ typedef struct {
 The same struct as JSON is what `knowledge/<game>/` holds today (from the lab) and what `me_lab_measure` returns,
 so published and measured data are interchangeable, and a published file can be audited against measurement.
 
+## Community adapters: a memory map, not code
+
+For emulated titles the emulator already provides save, load, advance and input (levels 2-3 for free). The only
+per-game part is where the visible facts live in RAM, so a contribution is a data file:
+
+```json
+{ "game": "sfiii3nr1", "emulator": "fbneo", "frame": "0x02007F00:u32",
+  "in_match": "0x020154A7:u8 == 2",
+  "players": { "base": ["0x02068C6C", "0x02069104"],
+    "x": "+0x64:s16", "y": "+0x68:s16", "facing": "+0x0A:s8 == 1", "anim": "+0x202:u16",
+    "crouching": "+0x20E:u8 == 0x20", "down": "+0x20E:u8 == 0x26", "life": "+0x9F:u8",
+    "chara": "+0x3C0:u16", "attacking": "+0x428:u8 != 0", "attack_box": "+0x2C8:ptr" } }
+```
+
+A contributed map is accepted when it passes the conformance tests below, plus the delay audit
+(tools/audit_delay.lua) on a recorded session. Contributions never include ROMs or game files.
+Scope: offline, emulated, training mode. A memory reader attached to a live online match is indistinguishable from a
+cheat and is out of bounds; modern games join through the published move struct and callbacks instead.
+
 ## Rules that ship with it (enforced, not documented)
 
 1. **The hands see only `me_visible`, delayed** by a reaction time (default 15 frames). Their module gets no
