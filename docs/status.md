@@ -46,6 +46,13 @@ counterpicks and switches. Profiles: MYSTIC_PLAYER=<id>, files in local/players 
 **To spar with rounds:** `MYSTIC_SPAR_ROUNDS=1 MYSTIC_SPAR_READ=1 MYSTIC_SPAR_LEARN=1 3s-spar`
 (add `MYSTIC_PLAYER=kohl` for a profile that carries between sets).
 
+**Queue (Kohl, 2026-12-26):** finish bet #257 (regulars' styles) -> backdash as a back_dash intent -> Ken's combo
+table complete and checked against the wiki -> combos A/B vs dummies, regulars and the game's CPU
+(MYSTIC_SPAR_VS_CPU) -> meter read + supers/EX found in the lab by effect, used as punishes and combo enders ->
+parries on a read only (15 frames late: no reaction parries) -> Kohl spars -> sensei v0 -> cut the demo.
+Volunteers: the Windows zip (scripts/make-release.sh) needs one real launch test before anyone gets it; Kohl
+contacts Fightcade staff before any online sets.
+
 **Open:**
 - The public page says "sees the game 15 frames late"; since the perception change it's "sees you 15 frames late".
   Update it with Kohl (it's public).
