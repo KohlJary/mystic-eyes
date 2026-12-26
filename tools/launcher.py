@@ -868,7 +868,20 @@ def data_menu(ui):
             continue
         prof = read_profile(c)
         lines = profile_lines(c, prof) if prof else ["This profile couldn't be read."]
-        a = ui.page(c, lines, [("back", "Back", ""), ("forget", "Delete this profile", "Gone for good. The match logs stay on this machine.")])
+        a = ui.page(c, lines, [("back", "Back", ""),
+                               ("story", "How the rival learned you", "Set by set: its share of rounds, what it read in you, what it answered with. Opens in your browser."),
+                               ("forget", "Delete this profile", "Gone for good. The match logs stay on this machine.")])
+        if a == "story":
+            import subprocess
+            import story_html
+            try:
+                out = story_html.OUT / f"{c}-story.html"
+                out.parent.mkdir(parents=True, exist_ok=True)
+                out.write_text(story_html.page(c, None))
+                subprocess.Popen(["xdg-open", str(out)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            except SystemExit as e:
+                ui.page(c, [str(e)], [("back", "Back", "")])
+            continue
         if a == "forget" and ui.confirm(f"Delete {c}?", "The bot forgets everything it learned about this player."):
             (M.PLAYERS / f"{c}.lua").unlink(missing_ok=True)
             (M.PLAYERS / f"{c}.reasoner.json").unlink(missing_ok=True)   # and the reasoner's memory of them
