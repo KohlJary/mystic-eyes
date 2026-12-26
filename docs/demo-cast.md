@@ -36,3 +36,15 @@ The code (states, commands, hitboxes) is ours, written for the archetype; the ar
 1. The IKEMEN GO Discord (linked from ikemen-engine.github.io): engine people and original-cast developers.
 2. Mugen Free For All (mugenguild.com): the original-character creators; asking with credit is the norm there.
 3. Puffolotti on OpenGameArt: no permission needed under CC0, but a thank-you, and maybe they'd like to fill a gap.
+
+## Whole IKEMEN games as second targets (2026-12-26)
+Free IKEMEN games with original casts run natively on Linux on IKEMEN's own v0.99.0 release (the version they were
+built on; v1.0.0 breaks their scripts). Local only, for building and testing the adapter and the scanner; showing
+or shipping anything from them waits on their developers.
+- **Zan Evolution Butouden** (zanzanryu, itch.io; pay what you want): 20 original characters. Boots (long intro).
+- **Genre Crash** (wiretg, itch.io; demo 0.2): 4 original characters, 5 stages; boots to its menu. Its readme
+  already says: "You're also free to use these characters in your own versions of Ikemen Go (or MUGEN 1.1), but
+  please don't distribute them as your own." A credited demo seems in that spirit; ask before shipping anything.
+- Skipped: CG Fighter 2 (built on someone else's IP).
+The scanner test these make possible: find each game's state blind, then grade every address against the engine's
+own values (the source is open, so the answer key is too).
