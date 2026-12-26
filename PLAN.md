@@ -240,3 +240,12 @@ playing. ROMs are always the player's own; packs never contain game files.
 Kohl: it ships with 3rd Strike support and finds your Fightcade romset. tools/find_romset.py: $MYSTIC_ROMS, then
 Fightcade's Flatpak data folder (ROMs/fbneo), plain Linux/Windows installs, then FBNeo's configured szAppRomPaths;
 reports only, never copies or downloads.
+
+## The arcade (Kohl, 2026-12-25)
+"Once we have profiles going, we could generate an arcade full of regulars, with their game preferences, play styles,
+personalities talking trash, in addition to your personalized rival." Regulars are authored habit profiles (the
+dummies are the first ones: masher, jumper, wakeup, turtle) plus a main, favourite games and a skill level; their
+voice and memory of you (trash talk, between-round banter, "still jumping off blocked fireballs?") live on the slow
+LLM layer while compiled hands play. Habits are situations, so a regular carries across games like the rival does.
+Regulars are invented, never clones of real players; a consenting player ("learn me" + "name me") can opt in to
+becoming one. Sensei can prescribe a regular ("play the turtle until you stop jumping in").
