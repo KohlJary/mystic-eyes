@@ -145,6 +145,27 @@ local DEFAULTS = {
   after_block = { guard = 4, throw = 2, chain_low = 2, shoryu = 1, walk_out = 1 },
   wakeup = { chain_low = 3, throw = 3, guard = 2, walk_out = 1 },
 }
+-- ---- what works: each option's results per situation, scored from what I can see -------------------------
+-- A trial opens when a situational choice starts: your life dropping first is a win, mine a loss, neither within
+-- 90 seen frames (or before the next choice) is a wash. Scores decay like the read, so a counter that stops
+-- paying fades. The tally always runs; H.learn decides whether choices use it (the learn-off arm ignores it).
+local results = { after_block = {}, wakeup = {} }      -- results[kind][opt] = { s = decayed wins-losses, n = decayed count }
+H.results = results
+local RDECAY = 0.85
+local LEARN_GAIN = 1.5                                 -- weight x e^(1.5 x mean score): 4.5x when it always pays, 0.22x when it never does
+local trial, now_seen = nil, nil
+local function settle(score)
+  local r = results[trial.kind][trial.opt] or { s = 0, n = 0 }
+  r.s, r.n = r.s * RDECAY + score, r.n * RDECAY + 1
+  results[trial.kind][trial.opt] = r
+  H.last_result = { kind = trial.kind, opt = trial.opt, score = score }
+  H.results_n = (H.results_n or 0) + 1
+  trial = nil
+end
+function H.learned(kind, opt)                          -- shrunk mean score in [-1, 1], or nil if never tried
+  local r = results[kind] and results[kind][opt]
+  return r and r.s / (r.n + 1) or nil
+end
 local function choose(kind)
   local w = {}
   for k, v in pairs(DEFAULTS[kind]) do w[k] = v end
@@ -158,11 +179,21 @@ local function choose(kind)
       end
     end
   end
+  if H.learn then
+    for k in pairs(w) do
+      local m = H.learned(kind, k)
+      if m then w[k] = w[k] * math.exp(LEARN_GAIN * m) end
+    end
+  end
   local list = {}
   for k, v in pairs(w) do list[#list + 1] = { k, v } end
   table.sort(list, function(a, b) return a[1] < b[1] end)   -- pairs order isn't stable; picks must be
   local c = pick(list)
   H.last_choice = kind .. ":" .. c
+  if trial then settle(0) end
+  if now_seen then
+    trial = { kind = kind, opt = c, ml = now_seen.me.life, tl = now_seen.them.life, t0 = now_seen.frame }
+  end
   return c
 end
 local watch = nil                         -- { kind, t0, d0 } while I wait to see their answer
@@ -178,6 +209,14 @@ local their_jump_seen = false
 function H.step(seen)
   local me, them, d = seen.me, seen.them, seen.distance
   local L = H.level
+  now_seen = seen
+  if trial then                                        -- score the open trial from the life bars I can see
+    if them.life > trial.tl then trial.tl = them.life end   -- refills between exchanges aren't results
+    if me.life > trial.ml then trial.ml = me.life end
+    if them.life < trial.tl then settle(1)
+    elseif me.life < trial.ml then settle(-1)
+    elseif seen.frame - trial.t0 > 90 then settle(0) end
+  end
   local S = H.profile and H.profile.scale or 1     -- range bands scale with this character's poke reach
   local guarding = cur == R.guard or cur == R.block_low or cur == R.block_high or guarded > 0
 

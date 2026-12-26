@@ -33,8 +33,8 @@ Sizzle-reel pipeline: `scripts/record-take.sh` records offscreen on its own Xvfb
 (game footage). Outreach to Woolie / Boon is Kohl's to send.
 
 **Open:**
-- Read-driven Dragon Punches into the masher got hit 4 of 5 times in real time even at attack 67%: check DP timing
-  against jab mashing (likely the DP comes out after the masher's next jab is already active).
+- Read-driven Dragon Punches: 4 of 5 got hit in one real-time take, but over a longer turbo run they score about
+  even (19 won, 22 lost, 27 washes against the masher). Small sample first time; not a timing bug as far as we know.
 - An Xvfb on :78 (pid 448774) predates my work and isn't mine; my recorder now picks a free display.
 - Next: corner/midscreen in the read's situation key (sensei's first drill; PLAN.md "Sensei's grade is the rival's read").
 - Hugo needs more than a profile; Remy's charge fireball and Chun-Li's half-circle weren't caught by the generic inputs.

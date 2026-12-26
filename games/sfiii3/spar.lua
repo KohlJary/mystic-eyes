@@ -39,9 +39,12 @@ local replay_i = 0
 
 local REACTION = tonumber(os.getenv("MYSTIC_REACTION") or "") or 15
 brain.level = tonumber(os.getenv("MYSTIC_LEVEL") or "") or 0.6
-local EXPERIMENT = os.getenv("MYSTIC_SPAR_EXPERIMENT") == "1"
+local EXP = os.getenv("MYSTIC_SPAR_EXPERIMENT") or ""
+local EXPERIMENT = EXP == "1" or EXP == "learn"    -- "1": read on/off by round (bet #249); "learn": read always on,
+local FACTOR = EXP == "learn" and "learn" or "read" -- what works on/off by round (bet #252)
 local ROUNDS = os.getenv("MYSTIC_SPAR_ROUNDS") == "1" or EXPERIMENT
-brain.adaptive = os.getenv("MYSTIC_SPAR_READ") == "1"
+brain.adaptive = os.getenv("MYSTIC_SPAR_READ") == "1" or EXP == "learn"
+brain.learn = os.getenv("MYSTIC_SPAR_LEARN") == "1"
 local PARTS = env("MYSTIC_SPAR_READ_PARTS")          -- "jumps" or "situations": use only that part of the read
 if PARTS == "jumps" then brain.read_situations = false elseif PARTS == "situations" then brain.read_jumps = false end
 local DUMMY_NAME = SELFTEST and env("MYSTIC_SPAR_DUMMY")
@@ -97,6 +100,7 @@ local last_event = ""
 -- The play-by-play (tools/playbyplay.py) is written from these lines plus the watcher log.
 local last_decisions = nil
 local last_read_sig = ""
+local last_results_n = nil
 local function q(s) return '"' .. tostring(s):gsub('[%c"\\]', '') .. '"' end
 local function tl(t, order)
   local parts = {}
@@ -109,9 +113,9 @@ local function log_decision(frame, seen)
   local opts = {}
   for _, e in ipairs(brain.options or {}) do opts[#opts + 1] = string.format('[%s,%.2f]', q(e[1]), e[2]) end
   local r = brain.reads or {}
-  log:write(string.format('{"t":%d,"decision":{"seen_frame":%d,"routine":%s,"why":%s,"options":[%s],"read_on":%s,' ..
+  log:write(string.format('{"t":%d,"decision":{"seen_frame":%d,"routine":%s,"why":%s,"options":[%s],"read_on":%s,"learn_on":%s,' ..
     '"after_block":%s,"wakeup":%s,"jump_rate":%.2f,"distance":%d}}\n', frame, seen.frame, q(brain.current), q(brain.why),
-    table.concat(opts, ","), tostring(brain.adaptive == true),
+    table.concat(opts, ","), tostring(brain.adaptive == true), tostring(brain.learn == true),
     tl(r.after_block, { "attack", "jump", "nothing", "back" }), tl(r.wakeup, { "attack", "jump", "nothing" }),
     brain.jump_rate and brain.jump_rate() or 0, seen.distance))
   log:flush()
@@ -192,18 +196,23 @@ local clock = 0
 -- rounds (coach side): the round ends when the match state drops; the winner has more life left
 local was_in, round_no, l1, l2 = false, 0, 0, 0
 local tally = { on = { won = 0, lost = 0, draw = 0 }, off = { won = 0, lost = 0, draw = 0 } }
-local function arm() return brain.adaptive and "on" or "off" end
+local function arm()
+  if FACTOR == "learn" then return brain.learn and "on" or "off" end
+  return brain.adaptive and "on" or "off"
+end
 local function round_start(frame)
   round_no = round_no + 1
-  if EXPERIMENT then brain.adaptive = (round_no % 2 == 1) end
-  event(frame, string.format("round_start_%d_read_%s", round_no, arm()))
+  if EXPERIMENT then
+    if FACTOR == "learn" then brain.learn = (round_no % 2 == 1) else brain.adaptive = (round_no % 2 == 1) end
+  end
+  event(frame, string.format("round_start_%d_%s_%s", round_no, FACTOR, arm()))
 end
 local function round_end(frame)
   local res = (l2 > l1) and "won" or ((l1 > l2) and "lost" or "draw")   -- from the bot's side (P2)
   tally[arm()][res] = tally[arm()][res] + 1
   local r = brain.reads
   local ab, wk = r.after_block, r.wakeup
-  event(frame, string.format("round_end_%d_read_%s_bot_%s_life_%d_%d_dummy_%s_ab_a%.1f_j%.1f_n%.1f_b%.1f_wk_a%.1f_j%.1f_n%.1f_jr%.2f",
+  event(frame, string.format("round_end_%d_" .. FACTOR .. "_%s_bot_%s_life_%d_%d_dummy_%s_ab_a%.1f_j%.1f_n%.1f_b%.1f_wk_a%.1f_j%.1f_n%.1f_jr%.2f",
     round_no, arm(), res, l1, l2, tostring(DUMMY_NAME), ab.attack, ab.jump, ab.nothing, ab.back,
     wk.attack, wk.jump, wk.nothing, r.jumps / (r.neutral / 600 + 1)))
 end
@@ -263,6 +272,12 @@ local function before()
     local ok, intent = pcall(brain.step, seen)
     if brain.last_choice then event(frame, "choice_" .. brain.last_choice .. "_read_" .. arm()) end
     if ok and brain.decisions ~= last_decisions then log_decision(frame, seen) end
+  if ok and log and brain.results_n and brain.results_n ~= last_results_n then   -- a trial was scored
+    last_results_n = brain.results_n
+    local lr = brain.last_result
+    log:write(string.format('{"t":%d,"outcome":{"kind":%s,"option":%s,"score":%d,"learned":%.2f,"learn_on":%s}}\n',
+      frame, q(lr.kind), q(lr.opt), lr.score, brain.learned(lr.kind, lr.opt) or 0, tostring(brain.learn == true)))
+  end
   if ok and log and type(brain.reads) == "table" then                -- every change to the read, so footage and log agree exactly
     local r = brain.reads
     local sig = tl(r.after_block, { "attack", "jump", "nothing", "back" }) .. tl(r.wakeup, { "attack", "jump", "nothing" })

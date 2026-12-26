@@ -76,7 +76,9 @@ def summary(spar, rows):
     for i, r in rows:
         e = r.get("event", "")
         if e.startswith("round_start"):
-            cur = {"n": e.split("_")[2], "arm": "on" if "read_on" in e else "off", "items": [], "start": r["t"]}
+            fac = "learn" if "_learn_" in e else "read"
+            cur = {"n": e.split("_")[2], "arm": "on" if e.endswith("_on") else "off", "fac": fac, "items": [],
+                   "start": r["t"]}
             rounds.append(cur)
         elif cur is not None:
             cur["items"].append((i, r))
@@ -90,9 +92,10 @@ def summary(spar, rows):
             continue
         tot[rd["arm"]][0] += rd["res"] == "won"
         tot[rd["arm"]][1] += 1
+    fac = "Learning" if any(rd.get("fac") == "learn" for rd in rounds) else "Read"
     for arm in ("on", "off"):
         if tot[arm][1]:
-            out.append(f"- Read {arm}: the bot won {tot[arm][0]} of {tot[arm][1]} rounds.")
+            out.append(f"- {fac} {arm}: the bot won {tot[arm][0]} of {tot[arm][1]} rounds.")
     out.append("")
     for rd in rounds:
         if "res" not in rd:
@@ -135,13 +138,17 @@ def summary(spar, rows):
                 tr = top_read(last.get(kind) or {})
                 if tr:
                     reads.append(f"{label} you {VERB.get(tr[0], tr[0])} ({tr[1]}%)")
-        para = f"**Round {rd['n']}, read {rd['arm']}: the bot {rd['res']}.** "
-        if rd["arm"] == "on":
+        lab = "learning" if rd.get("fac") == "learn" else "read"
+        para = f"**Round {rd['n']}, {lab} {rd['arm']}: the bot {rd['res']}.** "
+        if rd["arm"] == "on" or lab == "learning":
             para += (f"By the end its read said: {'; '.join(reads)}. " if reads else "") + \
                     f"It acted on the read {used} times: {landed} landed a hit, {punished} got hit, " \
                     f"{used - landed - punished} came to nothing."
         else:
             para += "Read off: it played its fixed habits."
+        if lab == "learning":
+            para += (" It used what it had learned about what works." if rd["arm"] == "on"
+                     else " It kept score but chose without it.")
         out += [para, ""]
         for _, h in sorted(highlights, key=lambda x: -x[0])[:3]:
             out.append(f"- {h}")
@@ -169,8 +176,8 @@ def main(argv):
             e = r["event"]
             link = f"[log L{i}]({spar.name}#L{i})"
             if e.startswith("round_start"):
-                arm = "on" if "read_on" in e else "off"
-                out += ["", f"## Round {e.split('_')[2]} (read {arm})", ""]
+                arm = ("learning " if "_learn_" in e else "read ") + ("on" if e.endswith("_on") else "off")
+                out += ["", f"## Round {e.split('_')[2]} ({arm})", ""]
             elif e.startswith("round_end"):
                 res = "won" if "_bot_won" in e else ("lost" if "_bot_lost" in e else "drew")
                 out.append(f"- **f{t}** round over: the bot {res}. {link}")
