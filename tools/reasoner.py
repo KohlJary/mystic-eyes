@@ -162,6 +162,9 @@ def follow(log, model, host):
                 print(f"round {n}: no plan ({raw[:80]})")
         if any("event" in r and r["event"].startswith("set_end") for r in rows[-5:]):
             return
+        if time.time() - log.stat().st_mtime > 60:      # the game closed (or stalled): nothing more to plan
+            print("reasoner: the log went quiet, done")
+            return
         time.sleep(0.5)
 
 
