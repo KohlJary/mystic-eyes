@@ -111,7 +111,20 @@ Also, a vampire-anime fighting game with lore nobody can explain is the correct 
 
 ## Then every fight man
 
-The plan is many games eventually. The eyes are per-game: a memory map and a way to save state, from community tools or an emulator. Everything above the eyes doesn't care what game it's in: frame data by experiment, matchups, the habit reader, the daughter. Ultra Street Fighter IV is next. Anything that runs in an emulator with savestates comes nearly free.
+The plan is many games eventually. The eyes are per-game: a memory map and a way to save state, from community tools or an emulator. Everything above the eyes doesn't care what game it's in: frame data by experiment, matchups, the habit reader, the daughter. Anything that runs in an emulator with savestates comes nearly free, and the lab now learns moves, combos and menus by experiment instead of by hand.
+
+## Where this goes: middleware for every fight man
+
+The goal is a core any fighting-game developer can drop in and get an AI that fights well: one that plays like a
+person, explains itself, and learns the player across from it. It's the same pitch as GGPO for rollback: a small
+set of callbacks (read the state, save and load it, step a frame, set inputs), and if your game already has
+rollback netcode it already has the hard part. A game in development can skip the lab entirely by publishing its
+own frame data in the shared format; the lab can still spot-check it.
+
+And the player's profile is theirs, and it travels. Habits are stored as situations, not buttons ("mashes after a
+blocked string", "DPs on wakeup in the corner"), so they mean the same thing in 3rd Strike, Tekken or a game that
+isn't out yet. Your rival from one game already knows you in the next; it only has to learn how to answer you
+there. Profiles are opt-in, kept by the player, and deletable.
 
 ## Status
 
