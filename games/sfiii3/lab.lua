@@ -346,6 +346,73 @@ if COMBOS then
   end
   cf:write("]}\n"); cf:close()
 end
+
+-- ---- combo exhibition (MYSTIC_LAB_EXHIBIT="A>B@k;...", MYSTIC_LAB_EXHIBIT_TOP=n): the combo video's footage --------
+-- Measure every verified combo's damage at turbo, then play the n nastiest at normal speed, each three times from the
+-- close state with a beat of standing before and after. The frame-number strip (as in spar's MYSTIC_REC) is drawn
+-- every frame; each savestate load sends the counter back, so tools/crusty_video.py splits the take into one
+-- segment per showing, in the order logged here.
+local EXHIBIT = os.getenv("MYSTIC_LAB_EXHIBIT")
+if EXHIBIT == "" then EXHIBIT = nil end
+if EXHIBIT then
+  ITEMS = {}
+  gui.register(function()
+    local f = rd(0x02007F00)
+    for i = 0, 15 do
+      local on = math.floor(f / 2 ^ i) % 2 == 1
+      gui.box(i * 4, 0, i * 4 + 3, 3, on and 0xFFFFFFFF or 0x000000FF, on and 0xFFFFFFFF or 0x000000FF)
+    end
+  end)
+  local SPECS = {}
+  for _, e in ipairs(EXTRA) do SPECS[e[1]] = e[2] end
+  for _, e in ipairs(GENERIC) do SPECS[e[1]] = e[2] end
+  local function move_spec(name)
+    if SPECS[name] then return SPECS[name] end
+    local st, b = name:match("^(%a%a)%.(%u%u)$")
+    if st then return spec(b, st == "cr" and "crouch" or "stand") end
+    return nil
+  end
+  local function combo_mv(a, b, k)
+    local A, B = move_spec(a), move_spec(b)
+    if not (A and B) then return nil end
+    local script, n = {}, #(B.pre or {})
+    for i, c in ipairs(B.pre or {}) do script[k - n + i - 1] = c end
+    script[k] = B.press
+    if B.hold then for f = k + 1, k + 30 do script[f] = B.hold end end
+    return { pre = A.pre, press = A.press, hold = A.hold, script = script }
+  end
+  local list = {}
+  for item in EXHIBIT:gmatch("[^;]+") do
+    local a, b, k = item:match("^(.-)>(.-)@(%d+)$")
+    local mv = a and combo_mv(a, b, tonumber(k))
+    if mv then
+      savestate.load(state)
+      local life0 = rb(P2 + 0x9F)
+      run(mv, nil, "hit", nil, 90)
+      local dmg = life0 - rb(P2 + 0x9F)
+      if dmg > 0 and dmg <= 160 then list[#list + 1] = { a = a, b = b, k = tonumber(k), dmg = dmg, mv = mv } end
+      log(string.format("exhibit measure %s > %s @%s dmg %d", a, b, k, dmg))
+    end
+  end
+  table.sort(list, function(x, y) return x.dmg > y.dmg end)
+  local top = tonumber(os.getenv("MYSTIC_LAB_EXHIBIT_TOP") or "") or 3
+  emu.speedmode("normal")
+  local shown = {}
+  for i = 1, math.min(top, #list) do
+    local c = list[i]
+    for rep = 1, 3 do
+      savestate.load(state)
+      for _ = 1, 30 do press({}, {}) end                -- a beat of standing
+      run(c.mv, nil, "hit", nil, 110)                   -- the combo and its recovery
+      for _ = 1, 20 do press({}, {}) end
+      shown[#shown + 1] = string.format('{"a":"%s","b":"%s","k":%d,"dmg":%d,"rep":%d}', c.a, c.b, c.k, c.dmg, rep)
+    end
+  end
+  local ef = io.open(DIR .. "mystic-watch\\exhibit-" .. chara .. "-" .. os.date("%Y%m%d-%H%M%S") .. TAG .. ".json", "w")
+  ef:write('{"game":"sfiii3","chara":' .. chara .. ',"measured":' .. #list .. ',"shown":[' .. table.concat(shown, ",") .. ']}\n')
+  ef:close()
+  log("done")
+end
 -- ---- punish search (MYSTIC_LAB_PUNISH="X;X;..", MYSTIC_LAB_PUNISHERS="Y;Y;.."): game-neutral ----------------------
 -- P2 does X (one of its unsafe moves); P1 blocks it (crouching, or standing if X hits a crouch), then presses Y on
 -- frame k (frame 1 = P2's press of X). Y punishes when P2, holding block from X's end, takes a hit anyway, and does so
@@ -371,7 +438,7 @@ if PUNISH then
   end
   local H1 = function() return rw(P1 + 0x33E) end
   local H2 = function() return rw(P2 + 0x33E) end
-  local LIFE2 = function() return rbs(P2 + 0x9F) end
+  local LIFE2 = function() return rb(P2 + 0x9F) end
   -- one exchange: returns { p1_hit = P1 got hit by X, blocked = P1 blocked X, acted = P1 had a box after k,
   --                         hit = P2 got hit at/after k, dmg = P2 life lost }
   local function exchange(X, guard, Y, k, p2guard, frames)

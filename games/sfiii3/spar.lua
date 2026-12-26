@@ -466,7 +466,7 @@ local function before()
   if inm and not was_in then round_start(memory.readdword(0x02007F00)) end
   if was_in and not inm then round_end(memory.readdword(0x02007F00)) end
   was_in = inm
-  if inm then l1, l2 = memory.readbytesigned(P1 + 0x9F), memory.readbytesigned(P2 + 0x9F) end
+  if inm then l1, l2 = memory.readbyte(P1 + 0x9F), memory.readbyte(P2 + 0x9F) end   -- unsigned: a full bar is 160
 
   if not inm then
     -- get to a versus round: coin, start, pick (P2 always Ken, by id), pick a super art
