@@ -24,6 +24,9 @@ local function env(k) local v = os.getenv(k); if v == "" then return nil end; re
 if not SELFTEST or env("MYSTIC_SPAR_WATCH") then dofile(DIR .. "watcher.lua") end   -- a person's play is logged; a self-test's only on request (demos)
 local perception = dofile(DIR .. "hands\\perception.lua")
 local brain = perception.load_hands(env("MYSTIC_SPAR_BRAIN") or (DIR .. "hands\\spar_ken.lua"))
+-- MYSTIC_SPAR_SEED: the bot's dice. Everything is deterministic, so repeat runs need different seeds to be
+-- independent (bet #253's "replicates" replayed identically without this).
+if env("MYSTIC_SPAR_SEED") and brain.seed then brain.seed(tonumber(env("MYSTIC_SPAR_SEED"))) end
 
 -- self-test option: replay P1's directions and buttons from a watcher log (blind to what P2 does)
 local REPLAY = nil

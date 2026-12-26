@@ -19,7 +19,7 @@ local PUNISHES_TO_SWITCH = 3
 function M.new(habit, seed)
   if habit == "switcher" then M.phase, M.switches = "mash", 0 end
   local punished, last_hits1, since_block = 0, nil, 999
-  local rng = seed or 4242
+  local rng = seed or tonumber(os.getenv("MYSTIC_SPAR_SEED") or "") or 4242   -- the dummy rolls from the same seed
   local function rand(n) rng = (rng * 1103515245 + 12345) % 2147483648; return rng % n end
   local plan, left, age = {}, 0, 0
   local last_blk2, after_block, was_down, wake_t, last_y = 0, 0, false, 0, 0
