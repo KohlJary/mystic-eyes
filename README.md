@@ -43,7 +43,7 @@ Fightcade, you already have everything. Mystic Eyes never downloads, copies or s
 2. Double-click **`Mystic Eyes.bat`**.
 3. The first time, if it can't find Fightcade, it asks for your Fightcade folder (the one with `emulator` inside).
    Copy it from Explorer's address bar and paste it in. It remembers.
-4. Answer three questions: who's playing, the bot's character, difficulty.
+4. Answer four questions: who's playing, the bot's character, difficulty, and spar or sensei.
 5. 3rd Strike opens with the bot on P2. You're P1: pick your character and play. Close the game window to stop.
 
 **On screen:** the left panel is the bot's read on *you* ("after your blocked string: you mash 67%"); the right

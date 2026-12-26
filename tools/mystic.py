@@ -55,11 +55,14 @@ SETTINGS = LOCAL / "settings.json"
 # values used are remembered in local/settings.json.
 KNOBS = [
     # key, label, env, choices [(value, label)], default
+    ("mode", "mode", "MYSTIC_SENSEI", [("", "spar: it plays you, reads you, plays against your habits"),
+                                       ("1", "sensei: picks one habit, punishes only that, tells you between rounds")], ""),
     ("rounds", "rounds", "MYSTIC_SPAR_ROUNDS", [("1", "real rounds"), ("0", "endless (timer held, life refills)")], "1"),
     ("read", "mid-match read", "MYSTIC_SPAR_READ", [("1", "on: tallies your habits, plays against them"),
                                                     ("0", "off: fixed habits")], "1"),
     ("learn", "what works", "MYSTIC_SPAR_LEARN", [("1", "on: scores its own options, leans on what pays"),
                                                   ("", "off")], "1"),
+    ("combos", "combos", "MYSTIC_SPAR_COMBOS", [("", "off"), ("1", "on: uses the combos its lab found (Ken only, so far)")], ""),
     ("level", "level", "MYSTIC_LEVEL", [("0.3", "0.3 easy"), ("0.6", "0.6 default"), ("0.8", "0.8 sharp"),
                                         ("1.0", "1.0 max")], "0.6"),
     ("reaction", "reaction", "MYSTIC_REACTION", [("20", "20 frames: slower eyes"), ("15", "15 frames: human"),
@@ -285,6 +288,8 @@ def picker():
         env.update(knob_env(st))
         if env.get("MYSTIC_SPAR_READ") == "0":
             env["MYSTIC_SPAR_LEARN"] = ""     # learning rides on the read's situations
+        if env.get("MYSTIC_SENSEI") == "1":
+            env["MYSTIC_SPAR_ROUNDS"] = "1"   # sensei grades round by round
     save_settings(st)
     launch(pack, mode, env)
 

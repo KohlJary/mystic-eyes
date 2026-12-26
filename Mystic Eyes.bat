@@ -93,6 +93,12 @@ if errorlevel 1 set LV=0.3
 if errorlevel 2 set LV=0.6
 if errorlevel 3 set LV=0.8
 if errorlevel 4 set LV=1.0
+echo.
+echo   Mode:  1 spar ^(it reads you and plays against your habits^)
+echo          2 sensei ^(it picks one habit, punishes only that, and tells you between rounds^)
+choice /c 12 /n /m "Pick [1-2]: "
+set MYSTIC_SENSEI=
+if errorlevel 2 set MYSTIC_SENSEI=1
 
 rem ---- go -------------------------------------------------------------------------------------------------
 set MYSTIC_SPAR_P2=!BOT!
@@ -106,7 +112,7 @@ set "SCRIPT=%~dp0games\sfiii3\spar.lua"
 set "EMU=!FC!\emulator\fbneo\fcadefbneo.exe"
 echo.
 if defined MYSTIC_DRYRUN (
-  echo DRYRUN player=[!MYSTIC_PLAYER!] bot=!MYSTIC_SPAR_P2! level=!MYSTIC_LEVEL! emu=[!EMU!] script=[!SCRIPT!]
+  echo DRYRUN player=[!MYSTIC_PLAYER!] bot=!MYSTIC_SPAR_P2! level=!MYSTIC_LEVEL! sensei=[!MYSTIC_SENSEI!] emu=[!EMU!] script=[!SCRIPT!]
 ) else if exist "tools\fbneo-lua-load.exe" (
   echo Starting 3rd Strike with the bot loaded. Close the game window when you're done.
   "tools\fbneo-lua-load.exe" --launch "\"!EMU!\" sfiii3nr1" "!SCRIPT!" 60
