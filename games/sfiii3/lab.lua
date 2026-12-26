@@ -15,6 +15,8 @@ local function script_dir()
   return src:match("^(.*[/\\])") or ""
 end
 local DIR = script_dir()
+local TAG = os.getenv("MYSTIC_RUN_TAG") or ""   -- per-instance suffix, so parallel labs never share files
+if TAG ~= "" then TAG = "-" .. TAG end
 local P1, P2 = 0x02068C6C, 0x02069104
 local rb, rbs, rw, rws, rd = memory.readbyte, memory.readbytesigned, memory.readword, memory.readwordsigned, memory.readdword
 
@@ -88,7 +90,7 @@ for _ = 1, 300 do
 end
 wait(40)
 local chara = rw(P1 + 0x3C0)
-local state = savestate.create(DIR .. "mystic-watch\\lab-close.fs")
+local state = savestate.create(DIR .. "mystic-watch\\lab-close" .. TAG .. ".fs")
 savestate.save(state)
 local gap = math.abs(x(P1) - x(P2))
 -- a second state out of reach: startup, active and total are measured on whiff (a box vanishes on contact,
@@ -99,7 +101,7 @@ for _ = 1, 400 do
 end
 wait(40)
 local far_gap = math.abs(x(P1) - x(P2))
-local far = savestate.create(DIR .. "mystic-watch\\lab-far.fs")
+local far = savestate.create(DIR .. "mystic-watch\\lab-far" .. TAG .. ".fs")
 savestate.save(far)
 savestate.load(state)
 print(string.format("lab: saved states, chara %d, gap %d / far %d", chara, gap, far_gap))
@@ -217,7 +219,7 @@ end
 
 -- ---- measure ---------------------------------------------------------------------------------------
 local results = {}
-local LOG = io.open(DIR .. "mystic-watch\\lab-progress.txt", "w")
+local LOG = io.open(DIR .. "mystic-watch\\lab-progress" .. TAG .. ".txt", "w")
 local function log(m) if LOG then LOG:write(m, "\n"); LOG:flush() end end
 do  -- (no xpcall: frameadvance yields, and Lua 5.1 cannot yield across it)
 local ITEMS = {}
@@ -309,7 +311,7 @@ emu.speedmode("normal")
 savestate.load(state)
 
 -- ---- write -----------------------------------------------------------------------------------------
-local out = io.open(DIR .. "mystic-watch\\lab-" .. chara .. "-" .. os.date("%Y%m%d-%H%M%S") .. ".json", "w")
+local out = io.open(DIR .. "mystic-watch\\lab-" .. chara .. "-" .. os.date("%Y%m%d-%H%M%S") .. TAG .. ".json", "w")
 if not out then error("lab: can't write results to " .. DIR .. "mystic-watch") end
 out:write(string.format('{"game":"sfiii3","chara":%d,"gap":%d,"far_gap":%d,"jump_latency":[%s,%s],"jump_latency_crouch":[%s,%s],"jab_latency_p2":%s,"conventions":%q,"moves":[\n',
   chara, gap, far_gap, tostring(J1), tostring(J2), tostring(J1c), tostring(J2c), tostring(L2),

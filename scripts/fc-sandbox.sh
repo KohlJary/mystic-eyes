@@ -5,14 +5,17 @@
 #   fc-sandbox.sh lab          load the frame-data lab into a running 3S window (Ken round in progress)
 #   fc-sandbox.sh drill        start 3S offline with the anti-air drill dummy on P2 (watcher included)
 #   fc-sandbox.sh spar         start 3S offline with the Ken sparring partner on P2 (watcher included)
-export XDG_CACHE_HOME="/home/jaryk/.var/app/com.fightcade.Fightcade/cache"  # quiets fontconfig under flatpak enter
+export XDG_CACHE_HOME="$HOME/.var/app/com.fightcade.Fightcade/cache"  # quiets fontconfig under flatpak enter
 export PATH="/app/bin:/usr/bin:$PATH"  # flatpak enter starts with a bare PATH (wine needs wineserver from /app/bin)
 W="bash /app/fightcade/Fightcade/wine.sh"
-LOADER='Z:\home\jaryk\src\mystic-eyes\tools\fbneo-lua-load.exe'
-WATCHER='Z:\home\jaryk\src\mystic-eyes\games\sfiii3\watcher.lua'
-LAB='Z:\home\jaryk\src\mystic-eyes\games\sfiii3\lab.lua'
-DRILL='Z:\home\jaryk\src\mystic-eyes\games\sfiii3\drill.lua'
-SPAR='Z:\home\jaryk\src\mystic-eyes\games\sfiii3\spar.lua'
+REPO="$(cd "$(dirname "$0")/.." && pwd)"                       # wherever the repo was cloned
+WIN="Z:$(printf '%s' "$REPO" | tr '/' '\\')"                    # the same folder as wine sees it
+G="$WIN\\games\\sfiii3"
+LOADER="$WIN\\tools\\fbneo-lua-load.exe"
+WATCHER="$G\\watcher.lua"
+LAB="$G\\lab.lua"
+DRILL="$G\\drill.lua"
+SPAR="$G\\spar.lua"
 case "$1" in
   offline)
     cd /app/fightcade/Fightcade/emulator/fbneo || exit 1
@@ -37,7 +40,7 @@ case "$1" in
   lab)
     exec $W "$LOADER" "$LAB" 30 ;;
   load)   # load any script from mystic-eyes/games/sfiii3 by file name: fc-sandbox.sh load lab_probe.lua
-    exec $W "$LOADER" "Z:\\home\\jaryk\\src\\mystic-eyes\\games\\sfiii3\\$2" 30 ;;
+    exec $W "$LOADER" "$G\\$2" 30 ;;
   watch)
     exec $W "$LOADER" "$WATCHER" 30 ;;
   *) echo "usage: fc-sandbox.sh offline|watch|drill|spar|lab|load <file>" >&2; exit 2 ;;

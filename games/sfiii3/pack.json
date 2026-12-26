@@ -1,0 +1,17 @@
+{
+  "id": "sfiii3",
+  "title": "Street Fighter III: 3rd Strike",
+  "emulator": "fightcade-fbneo",
+  "romsets": ["sfiii3nr1"],
+  "sandbox": "scripts/fc-sandbox.sh",
+  "knowledge": "knowledge/sfiii3",
+  "modes": {
+    "play":  {"label": "Spar the bot",        "sandbox_mode": "spar",    "note": "you pick P1; the bot plays P2 with a 15-frame delay"},
+    "watch": {"label": "Play with the watcher","sandbox_mode": "offline", "note": "logs both players each frame for habit reports"},
+    "drill": {"label": "Anti-air drill",      "sandbox_mode": "drill",   "note": "a dummy that jumps in so you can practice"}
+  },
+  "characters": {"1": "Alex", "2": "Ryu", "3": "Yun", "4": "Dudley", "5": "Necro", "6": "Hugo", "7": "Ibuki",
+                 "8": "Elena", "9": "Oro", "10": "Yang", "11": "Ken", "12": "Sean", "13": "Urien", "14": "Akuma",
+                 "16": "Chun-Li", "17": "Makoto", "18": "Q", "19": "Twelve", "20": "Remy"},
+  "graded": {"11": "normals and command normals exact against the community wiki (bet #246)"}
+}

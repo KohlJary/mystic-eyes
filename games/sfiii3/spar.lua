@@ -84,7 +84,7 @@ local last_h1, last_h2, last_y1 = nil, nil, 0
 local jump_open = false
 local jump = nil            -- { start, bot } for P1's jump in progress
 local last_blk = 0
-local log = io.open(DIR .. "mystic-watch\\spar-" .. os.date("%Y%m%d-%H%M%S") .. ".jsonl", "w")
+local log = io.open(DIR .. "mystic-watch\\spar-" .. os.date("%Y%m%d-%H%M%S") .. ((env("MYSTIC_RUN_TAG") and "-" .. env("MYSTIC_RUN_TAG")) or "") .. ".jsonl", "w")
 local function event(frame, what)
   if log then log:write(string.format('{"t":%d,"event":"%s","reaction":%d,"level":%.2f,"selftest":%s}\n',
     frame, what, REACTION, brain.level, tostring(SELFTEST))); log:flush() end
@@ -264,6 +264,21 @@ local function draw()
 end
 
 emu.registerbefore(before)
+
+-- Lab handoff (parallel roster runs): once a round has been live for 2 s, stop driving the game and run the lab in
+-- this same instance. No external loader, so any number of instances can do this at once.
+if env("MYSTIC_SPAR_THEN_LAB") then
+  local live = 0
+  while live < 120 do
+    emu.frameadvance()
+    if in_match() then live = live + 1 else live = 0 end
+  end
+  emu.registerbefore(function() end)
+  event(emu.framecount and emu.framecount() or 0, "handoff_to_lab")
+  -- not dofile: it is a C function, and the lab's emu.frameadvance cannot yield through it
+  local lab = assert(loadfile(DIR .. "lab.lua"))
+  lab()
+end
 gui.register(draw)
 print(string.format("mystic-eyes spar loaded: Ken on P2, reaction %d, level %.1f%s", REACTION, brain.level,
   SELFTEST and ", SELF-TEST (P1 scripted)" or ""))

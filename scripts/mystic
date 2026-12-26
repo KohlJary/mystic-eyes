@@ -1,0 +1,3 @@
+#!/bin/sh
+# Pick a game and mode, or inspect what's under the hood:  scripts/mystic   |   scripts/mystic inspect
+exec python3 "$(cd "$(dirname "$0")/.." && pwd)/tools/mystic.py" "$@"
