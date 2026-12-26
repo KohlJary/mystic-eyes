@@ -490,3 +490,24 @@ uploaded to YouTube in 2007.
 Later, only on Kohl's go: upload to a Mystic Eyes YouTube channel. Kohl owns the account and does the OAuth; uploads
 land as private drafts (unaudited API projects are forced private anyway) and Kohl flips them public; unmonetized;
 the description says the bot found and performed every combo.
+
+## The fast lab: find fast, verify in engine (Kohl, 2026-12-26: "that's how minecraft seed hunters work")
+tools/fastlab runs the same FBNeo core as a library (libretro, no display, no frame limit) and drives it from
+Python. RAM comes out of the savestate (main RAM at state offset 0x204, little-endian words), the game ROM out of the
+core's own memory (found by a fingerprint the Fightcade engine writes locally: games/sfiii3/romprint.lua; the
+fingerprint is never committed). It searches; the Fightcade lab verifies what it finds; only verified rows go into
+knowledge/. Agreement so far (Ken): every combo window identical frame for frame, damage identical except supers
+(2-3 higher here). Next, in order:
+1. Frame data again for all 19 (tools/fastlab/frames.py), compared with the Fightcade lab's files.
+2. What was too slow before: pushback on hit and block, hitstun and blockstun, each move's damage, everything at
+   several spacings and midscreen vs corner (the Makoto punish miss was one spacing).
+3. Juggles: the game's own combo counter as the judge (find its address like the meter's), so launchers count.
+4. Corner (Kohl): a corner state (P1 walks P2 in), every combo tested midscreen and in the corner, labelled
+   anywhere / midscreen only / corner only.
+5. Execution difficulty (Kohl: "so sensei can start with simple bnbs and work you up to optimal stuff"): every
+   press's own window in the chain (slide one press, hold the rest), the tightest window, the number of timed
+   presses, motion complexity, and hit-confirm time (frames from seeing the first hit to the last moment to commit).
+   Per character a frontier of damage against difficulty; sensei teaches up it, from the easiest combo worth doing,
+   stepping up when the next one adds enough damage, and can measure the player's own timing in each window.
+6. Other games: anything Fightcade runs on FBNeo is a fingerprint, a RAM offset and a menu route away. MBAACC is a
+   native PC game, so it stays on the slow lab.

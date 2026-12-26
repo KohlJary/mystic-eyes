@@ -155,3 +155,47 @@ class RAM:
 
     def commit(self):
         self.core.load(self.buf)
+
+
+class ROM:
+    """CPS3 game ROM (0x06000000) as the core holds it decrypted in its own memory, as little-endian 32-bit words.
+    The core doesn't say where, so it's found by a fingerprint the Fightcade engine wrote from the same ROM
+    (games/sfiii3/romprint.lua: 256 bytes at each of a few addresses, generated locally, never committed)."""
+    BASE = 0x06000000
+
+    def __init__(self, fingerprint_file):
+        import re
+        fp = {}
+        for line in open(fingerprint_file):
+            p = line.split()
+            if len(p) == 2:
+                fp[int(p[0], 16)] = bytes.fromhex(p[1])
+        sw = lambda b: b"".join(b[i:i + 4][::-1] for i in range(0, len(b), 4))
+        key = max(fp)
+        pat = sw(fp[key])[:64]
+        self.host = None
+        for line in open("/proc/self/maps"):
+            f = line.split()
+            a, b = (int(x, 16) for x in f[0].split("-"))
+            if "r" not in f[1] or len(f) > 5 or not 0x100000 <= b - a <= 0x40000000:
+                continue
+            try:
+                data = C.string_at(a, b - a)
+            except Exception:
+                continue
+            for m in re.finditer(re.escape(pat), data):
+                base = a + m.start() - (key - self.BASE)
+                if all(C.string_at(base + (k - self.BASE), len(v)) == sw(v) for k, v in fp.items()):
+                    self.host = base
+                    break
+            if self.host:
+                break
+        if not self.host:
+            raise RuntimeError("the ROM fingerprint wasn't found in the core's memory")
+
+    def rb(self, a):
+        return C.string_at(self.host + ((a - self.BASE) ^ 3), 1)[0]
+
+    def rws(self, a):
+        v = (self.rb(a) << 8) | self.rb(a + 1)
+        return v - 65536 if v > 32767 else v
