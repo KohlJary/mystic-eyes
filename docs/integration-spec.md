@@ -470,6 +470,12 @@ from boot to a match needs no per-game code (being tested). Contributions never 
   machine; what a game that pools memories server-side (a population prior, §6.4) owes the players in it; how other
   jurisdictions treat it. §9.5 stays as written until this is settled, and an integration that pools or ships
   memories should get its own legal review. The community's view is being asked for (README, "An open question").
+  *A proposed answer (Kohl):* make it a privacy setting owned by the person being remembered, the way platforms
+  already scope profiles to friends. **Remember me: nobody** (in-match reads only), **friends** (bots of people on my
+  friends list may keep my habits), **anyone**, or **ask each time** (a prompt like a friend request: "X's sparring
+  bot would like to remember how you play"). The platform enforces it with the friend graph it already has; the
+  memory carries the setting it was made under, and changing the setting to nobody asks every holder's bot to forget.
+  A hook for it (`me_opponent_memory_scope`) would join §5.2 in a later draft.
 - **Language model hooks.** The option-list rewriter and the mouth sit above this interface. Whether their inputs
   (the profile, the match so far) need a standard shape is open.
 

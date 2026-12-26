@@ -231,7 +231,8 @@ yes. But players remember each other all the time: you know which regular does t
 a waiver for that. So should the bot keep a fading memory of how an opponent plays (their habits, nothing about them
 outside the game, kept on the player's own machine) without asking first? Or is it different when it's a bot, because
 it doesn't forget, can be copied, and could do it to everyone? We'd rather hear what the community thinks than decide
-it for you.
+it for you. One idea on the table: a privacy setting that's yours, like the ones platforms already have for
+friends: remember me *nobody*, *friends*, *anyone*, or *ask me each time*.
 
 ## The pitch at locals
 
