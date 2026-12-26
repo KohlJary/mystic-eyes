@@ -121,11 +121,19 @@ local function spec(btn, stance)
   return { pre = pre, press = { down = d, btn = btn }, hold = { down = d } }
 end
 
+-- RUN_PRELUDE (set by the combo search when it wants a full super meter) runs after every state load
+local RUN_PRELUDE
+-- p2mode "crouchhit": P2 crouches (no guard) until the first hit, then holds up like "hit"
 local function run(btn, stance, p2mode, jump_at, frames, st)
   savestate.load(st or state)
+  if RUN_PRELUDE then RUN_PRELUDE() end
   local mv = spec(btn, stance)
   local hold = mv.hold or {}
   local p2hold = (p2mode == "block") and { back = true, down = true } or (p2mode == "standblock") and { back = true } or {}
+  if p2mode == "crouchhit" then
+    p2hold = { down = true }
+    for _ = 1, 10 do press({}, p2hold) end
+  end
   for _, c in ipairs(mv.pre or {}) do press(c, p2hold) end
   local rec = {}
   local h2_0, hit_seen = rw(P2 + 0x33E), false
@@ -138,13 +146,13 @@ local function run(btn, stance, p2mode, jump_at, frames, st)
       c2 = { btn = "LP" }
     elseif jump_at and jump_at.after_hit then
       -- combo search: P2 holds up from the frame after the first hit lands, so any free frame lets them out
-      if hit_seen then c2 = { up = true } end
+      if hit_seen then c2 = { up = true } elseif p2mode == "crouchhit" then c2 = { down = true } end
     elseif jump_at and not jump_at.jab and f >= jump_at.k then
       if jump_at.who == "p1" then c1 = { up = true } else c2 = { up = true } end
     end
     press(c1, c2)
     local rch, top = box_geo(P1)
-    rec[f] = { box = box(P1), box2 = box(P2), reach = rch, top = top, anim = rw(P1 + 0x202), atk2 = rb(P2 + 0x428), y1 = y(P1), y2 = y(P2), h2 = rw(P2 + 0x33E),
+    rec[f] = { box = box(P1), box2 = box(P2), reach = rch, top = top, anim = rw(P1 + 0x202), atk2 = rb(P2 + 0x428), y1 = y(P1), y2 = y(P2), h2 = rw(P2 + 0x33E), l2 = rb(P2 + 0x9F), stock = rb(0x020695BF),
                frz = rb(P1 + 0x45), blk = rb(P2 + 0x3D3), gap = math.abs(x(P1) - x(P2)) }
     if rec[f].h2 ~= h2_0 then hit_seen = true end
   end
@@ -297,52 +305,225 @@ if (os.getenv("MYSTIC_LAB_KIT") or "") ~= "" then
 end
 if COMBOS then ITEMS = {} end
 
--- ---- combo search (MYSTIC_LAB_COMBOS="A>B@lo-hi;..."): game-neutral test of "is it a combo" --------------
--- From the close state, P1 does A on frame 1 and B pressed on frame k; P2 holds up from the first hit on. It's a combo
--- when both moves deal damage and P2 never leaves the ground before the last hit: if P2 had a free frame
--- between the hits, they'd have jumped. Every k in lo..hi is tried; the frames that work are the window.
-local combo_results = {}
-if COMBOS then
-  local SPECS = {}
-  for _, e in ipairs(EXTRA) do SPECS[e[1]] = e[2] end
-  for _, e in ipairs(GENERIC) do SPECS[e[1]] = e[2] end
-  local function move_spec(name)
-    if SPECS[name] then return SPECS[name] end
-    local st, b = name:match("^(%a%a)%.(%u%u)$")
-    if st then return spec(b, st == "cr" and "crouch" or "stand") end
-    return nil
+-- ---- meter probe (MYSTIC_LAB_METER_PROBE=1): which bytes are the super meter? ---------------------------------
+-- A special that hits builds meter; standing still doesn't. Bytes that rose after a hadoken-type special on hit, and
+-- held still over the same frames idle, are the candidates; each is logged with its before and after values.
+if (os.getenv("MYSTIC_LAB_METER_PROBE") or "") ~= "" then
+  ITEMS = {}
+  local ranges = { { 0x02068000, 0x0206A000 }, { 0x02010000, 0x02012000 }, { 0x02028000, 0x02029000 } }
+  local function snap()
+    local t = {}
+    for _, r in ipairs(ranges) do for a = r[1], r[2] - 1 do t[a] = rb(a) end end
+    return t
   end
-  for item in COMBOS:gmatch("[^;]+") do
-    local a, b, lo, hi = item:match("^(.-)>(.-)@(%d+)%-(%d+)$")
-    local A, B = move_spec(a), move_spec(b)
-    if A and B then
-      local ok = {}
-      for k = tonumber(lo), tonumber(hi) do
-        local script = {}
-        local n = #(B.pre or {})
-        for i, c in ipairs(B.pre or {}) do script[k - n + i - 1] = c end
-        script[k] = B.press
-        if B.hold then for f = k + 1, k + 30 do script[f] = B.hold end end
-        local mv = { pre = A.pre, press = A.press, hold = A.hold, script = script }
-        local rec = run(mv, nil, "hit", { who = "p2", after_hit = true }, 80)
-        local hits, last, air_before = 0, 0, false
-        for f = 2, 80 do
-          if rec[f].h2 > rec[f - 1].h2 then hits = hits + 1; last = f end
-        end
-        for f = 1, last do if rec[f].y2 > 0 then air_before = true end end
-        local first_hit
-        for f = 2, 80 do if rec[f].h2 > rec[f - 1].h2 then first_hit = f; break end end
-        if hits >= 2 and not air_before and first_hit and first_hit < k and last > k then ok[#ok + 1] = k end
+  local sp = chara == 11 and EXTRA[5][2] or GENERIC[2][2]
+  savestate.load(state); local s0 = snap()
+  for _ = 1, 100 do press({}, {}) end
+  local idle = snap()
+  savestate.load(state)
+  local mv = spec(sp)
+  for _, c in ipairs(mv.pre or {}) do press(c, {}) end
+  press(mv.press, {})
+  for _ = 1, 99 - #(mv.pre or {}) do press({}, {}) end
+  local hit = snap()
+  local n = 0
+  for _, r in ipairs(ranges) do
+    for a = r[1], r[2] - 1 do
+      if idle[a] == s0[a] and hit[a] > s0[a] and n < 60 then
+        n = n + 1
+        log(string.format("meter? %08X %d -> %d", a, s0[a], hit[a]))
       end
-      combo_results[#combo_results + 1] = { a = a, b = b, ok = ok }
-      print(string.format("lab: combo %s > %s: %s", a, b, #ok > 0 and table.concat(ok, ",") or "no"))
-      log("combo " .. a .. " > " .. b .. " " .. table.concat(ok, ","))
     end
   end
+  log("meter probe: " .. n .. " candidates")
+  log("done")
+end
+
+-- ---- super meter: P1's gauge (found by the meter probe above), its stock count and their maxima ------------------
+-- Found by experiment (MYSTIC_LAB_METER_PROBE, MYSTIC_LAB_STOCK_PROBE): the gauge rises when a special hits; when it
+-- wraps, the stock at 0x020695BF steps up (the one a super spends) and so does the HUD's copy at 0x020286AB.
+local GAUGE, STOCK, STOCK_HUD, STOCK_MAX = 0x020695B5, 0x020695BF, 0x020286AB, 0x020695BD
+local function fill_meter()
+  local n = math.max(rb(STOCK_MAX), 1)
+  memory.writebyte(STOCK, n); memory.writebyte(STOCK_HUD, n)
+end
+local function qcf2(b) return { pre = { { down = true }, { down = true, fwd = true }, { fwd = true }, {}, { down = true }, { down = true, fwd = true } },
+  press = { fwd = true, btn = b } } end
+local function qcb2(b) return { pre = { { down = true }, { down = true, back = true }, { back = true }, {}, { down = true }, { down = true, back = true } },
+  press = { back = true, btn = b } } end
+local function ex(m, b, b2) local s = m(b); s.press.btn2 = b2; return s end
+local SUPERS = {
+  { "qcf2+P", qcf2("HP") }, { "qcf2+K", qcf2("HK") }, { "qcb2+P", qcb2("HP") }, { "qcb2+K", qcb2("HK") },
+  { "ex.qcf+P", ex(qcf, "LP", "MP") }, { "ex.qcf+K", ex(qcf, "LK", "MK") }, { "ex.qcb+P", ex(qcb, "LP", "MP") },
+  { "ex.qcb+K", ex(qcb, "LK", "MK") }, { "ex.dp+P", ex(dp, "LP", "MP") }, { "ex.dp+K", ex(dp, "LK", "MK") },
+}
+-- the stock probe: hadoken on hit until the gauge wraps (a bar filled); the bytes that stepped by +1 right then
+if (os.getenv("MYSTIC_LAB_STOCK_PROBE") or "") ~= "" then
+  ITEMS = {}
+  local ranges = { { 0x02010000, 0x02030000 }, { 0x02068000, 0x0206A000 } }
+  local function snap() local t = {} for _, r in ipairs(ranges) do for a = r[1], r[2] - 1 do t[a] = rb(a) end end return t end
+  savestate.load(state)
+  local sp = chara == 11 and EXTRA[5][2] or GENERIC[2][2]
+  local prev, before, wraps = rb(GAUGE), snap(), 0
+  for i = 1, 60 do
+    if wraps == 0 then before = snap() end
+    for _, c in ipairs(sp.pre or {}) do press(c, {}) end
+    press(sp.press, {})
+    for _ = 1, 70 do
+      press({}, {}); memory.writebyte(P2 + 0x9F, 160)
+      local g = rb(GAUGE)
+      if g < prev then
+        wraps = wraps + 1
+        local now = snap()
+        for _, r in ipairs(ranges) do for a = r[1], r[2] - 1 do
+          if now[a] == before[a] + 1 then log(string.format("stock? wrap %d %08X %d -> %d", wraps, a, before[a], now[a])) end
+        end end
+        log(string.format("wrap %d after hadoken %d: gauge %d -> %d", wraps, i, prev, g))
+        for _ = 1, 60 do press({}, {}) end
+        local metered = savestate.create(DIR .. "mystic-watch\\lab-meter" .. TAG .. ".fs"); savestate.save(metered)
+        local function try(e, st, label, poke)
+          savestate.load(st); if poke then poke() end
+          local l0 = rb(P2 + 0x9F)
+          for _, c in ipairs(e[2].pre or {}) do press(c, {}) end
+          press(e[2].press, {})
+          local stock_lo = 99
+          for _ = 1, 150 do press({}, {}); stock_lo = math.min(stock_lo, rb(STOCK)) end
+          log(string.format("super %s %s dmg %d stock min %d", label, e[1], l0 - rb(P2 + 0x9F), stock_lo))
+        end
+        for _, e in ipairs(SUPERS) do try(e, metered, "earned") end
+        for _, e in ipairs(SUPERS) do try(e, state, "none") end
+        for _, e in ipairs(SUPERS) do try(e, state, "filled", fill_meter) end
+      end
+      prev = g
+      if wraps >= 1 then break end
+    end
+    if wraps >= 1 then break end
+  end
+  log("done")
+end
+
+if (os.getenv("MYSTIC_LAB_SUPER_PROBE") or "") ~= "" then
+  ITEMS = {}
+  savestate.load(state)
+  log(string.format("meter: gauge %d stock %d/%d", rb(GAUGE), rb(STOCK), rb(STOCK_MAX)))
+  for _, fill in ipairs({ false, true }) do
+    for _, e in ipairs(SUPERS) do
+      savestate.load(state)
+      if fill then fill_meter() end
+      local l0 = rb(P2 + 0x9F)
+      local mv = e[2]
+      for _, c in ipairs(mv.pre or {}) do press(c, {}) end
+      press(mv.press, {})
+      for _ = 1, 150 do press({}, {}) end
+      log(string.format("super %s %s dmg %d gauge after %d stock %d", fill and "full" or "asis", e[1], l0 - rb(P2 + 0x9F), rb(GAUGE), rb(STOCK)))
+    end
+  end
+  log("done")
+end
+
+-- ---- combos: chains of any length ------------------------------------------------------------------------------
+-- A chain is "A>B@k>C@k2...": A pressed on frame 1, B on frame k, C on k2 (each press frame counted from A's). Each
+-- move's own inputs (its motion) go in the frames before its press. P2 holds up from the first hit on (crouching
+-- until then in "crouchhit"), so any free frame between hits lets them out: a chain combos when P2 stays grounded to
+-- the last hit, the first hit lands before B's press, every later move lands a hit after its own press (before the
+-- next press), and a super or EX move (a name from SUPERS) actually spends stock.
+local IS_METERED = {}
+for _, e in ipairs(SUPERS) do IS_METERED[e[1]] = true end
+local CSPECS = {}
+for _, e in ipairs(EXTRA) do CSPECS[e[1]] = e[2] end
+for _, e in ipairs(GENERIC) do CSPECS[e[1]] = e[2] end
+for _, e in ipairs(SUPERS) do CSPECS[e[1]] = e[2] end
+local function move_spec(name)
+  if CSPECS[name] then return CSPECS[name] end
+  local st, b = name:match("^(%a%a)%.(%u%u)$")
+  if st then return spec(b, st == "cr" and "crouch" or "stand") end
+  return nil
+end
+-- parse "A>B@9>C@20-30" into { {name=A,k=1}, {name=B,k=9}, {name=C,lo=20,hi=30} }
+local function chain_parse(str)
+  local out = {}
+  for part in str:gmatch("[^>]+") do
+    local name, lo, hi = part:match("^(.-)@(%d+)%-(%d+)$")
+    if name then out[#out + 1] = { name = name, lo = tonumber(lo), hi = tonumber(hi) }
+    else
+      local n2, k = part:match("^(.-)@(%d+)$")
+      if n2 then out[#out + 1] = { name = n2, k = tonumber(k) } else out[#out + 1] = { name = part, k = 1 } end
+    end
+  end
+  return out
+end
+local function chain_mv(names, ks)
+  local A = move_spec(names[1])
+  if not A then return nil end
+  local script = {}
+  for i = 2, #names do
+    local B, k = move_spec(names[i]), ks[i]
+    if not B then return nil end
+    local n = #(B.pre or {})
+    for j, c in ipairs(B.pre or {}) do script[k - n + j - 1] = c end
+    script[k] = B.press
+    if B.hold then for f = k + 1, k + 30 do script[f] = B.hold end end
+  end
+  return { pre = A.pre, press = A.press, hold = A.hold, script = script }
+end
+-- run a chain; returns combo?, damage
+local function chain_test(names, ks, p2mode)
+  local mv = chain_mv(names, ks)
+  if not mv then return false, 0 end
+  local F = ks[#ks] + 90
+  local rec = run(mv, nil, p2mode, { who = "p2", after_hit = true }, F)
+  local hitf = {}
+  for f = 2, F do if rec[f].h2 > rec[f - 1].h2 then hitf[#hitf + 1] = f end end
+  if #hitf < #names then return false, 0 end
+  local last = hitf[#hitf]
+  for f = 1, last do if rec[f].y2 > 0 then return false, 0 end end
+  if hitf[1] >= ks[2] then return false, 0 end
+  for i = 2, #names do
+    local lo, hi, landed = ks[i], ks[i + 1] or F, false
+    for _, f in ipairs(hitf) do if f > lo and f <= hi then landed = true end end
+    if not landed then return false, 0 end
+    if IS_METERED[names[i]] then
+      local s0, spent = rec[math.max(ks[i] - 1, 1)].stock, false
+      for f = ks[i], math.min(F, (ks[i + 1] or F)) do if rec[f].stock < s0 then spent = true end end
+      if not spent then return false, 0 end
+    end
+  end
+  local l0 = rec[1].l2
+  return true, (l0 - rec[F].l2) % 256
+end
+
+-- ---- combo search (MYSTIC_LAB_COMBOS="chain;chain;...", the last move given as @lo-hi) ----------------------
+-- MYSTIC_LAB_COMBO_P2=crouch tests against a crouching P2; MYSTIC_LAB_COMBO_METER=1 fills the super meter first.
+-- Every k in lo..hi is tried for the last press; the frames that work are its window.
+local COMBO_P2 = (os.getenv("MYSTIC_LAB_COMBO_P2") or "") == "crouch" and "crouchhit" or "hit"
+local COMBO_METER = (os.getenv("MYSTIC_LAB_COMBO_METER") or "") ~= ""
+local combo_results = {}
+if COMBOS then
+  if COMBO_METER then RUN_PRELUDE = fill_meter end
+  for item in COMBOS:gmatch("[^;]+") do
+    local ch = chain_parse(item)
+    local tail = ch[#ch]
+    if #ch >= 2 and tail.lo then
+      local names, ks = {}, {}
+      for i, m in ipairs(ch) do names[i] = m.name; ks[i] = m.k end
+      local ok, dmg = {}, {}
+      for k = tail.lo, tail.hi do
+        ks[#ch] = k
+        local good, d = chain_test(names, ks, COMBO_P2)
+        if good then ok[#ok + 1] = k; dmg[#dmg + 1] = d end
+      end
+      local prefix = item:match("^(.*)>[^>]*$")
+      combo_results[#combo_results + 1] = { a = ch[1].name, b = tail.name, prefix = prefix, n = #ch, ok = ok, dmg = dmg }
+      log("combo " .. prefix .. " > " .. tail.name .. " " .. table.concat(ok, ",") .. (#dmg > 0 and (" dmg " .. table.concat(dmg, ",")) or ""))
+    end
+  end
+  RUN_PRELUDE = nil
   local cf = io.open(DIR .. "mystic-watch\\combos-" .. chara .. "-" .. os.date("%Y%m%d-%H%M%S") .. TAG .. ".json", "w")
-  cf:write('{"game":"sfiii3","chara":' .. chara .. ',"method":"A on frame 1, B pressed on frame k, P2 holds up from the first hit on; combo = 2+ damage events and P2 grounded until the last","combos":[\n')
+  cf:write('{"game":"sfiii3","chara":' .. chara .. ',"p2":"' .. COMBO_P2 .. '","meter":' .. tostring(COMBO_METER) ..
+    ',"method":"moves pressed on the given frames, the last tried on each frame of its range; P2 holds up from the first hit on; combo = P2 grounded to the last hit, each move landing after its press, supers and EX moves spending stock","combos":[\n')
   for i, r in ipairs(combo_results) do
-    cf:write(string.format('  {"a":"%s","b":"%s","frames":[%s]}%s\n', r.a, r.b, table.concat(r.ok, ","), i < #combo_results and "," or ""))
+    cf:write(string.format('  {"a":"%s","b":"%s","prefix":"%s","n":%d,"frames":[%s],"dmg":[%s]}%s\n', r.a, r.b, r.prefix, r.n,
+      table.concat(r.ok, ","), table.concat(r.dmg, ","), i < #combo_results and "," or ""))
   end
   cf:write("]}\n"); cf:close()
 end
@@ -368,35 +549,25 @@ if EXHIBIT then
       gui.box(i * 4, 4, i * 4 + 3, 7, on and 0xFFFFFFFF or 0x000000FF, on and 0xFFFFFFFF or 0x000000FF)
     end
   end)
-  local SPECS = {}
-  for _, e in ipairs(EXTRA) do SPECS[e[1]] = e[2] end
-  for _, e in ipairs(GENERIC) do SPECS[e[1]] = e[2] end
-  local function move_spec(name)
-    if SPECS[name] then return SPECS[name] end
-    local st, b = name:match("^(%a%a)%.(%u%u)$")
-    if st then return spec(b, st == "cr" and "crouch" or "stand") end
-    return nil
-  end
-  local function combo_mv(a, b, k)
-    local A, B = move_spec(a), move_spec(b)
-    if not (A and B) then return nil end
-    local script, n = {}, #(B.pre or {})
-    for i, c in ipairs(B.pre or {}) do script[k - n + i - 1] = c end
-    script[k] = B.press
-    if B.hold then for f = k + 1, k + 30 do script[f] = B.hold end end
-    return { pre = A.pre, press = A.press, hold = A.hold, script = script }
-  end
+  -- an item is a chain with every press frame fixed, "A>B@k>C@k2", optionally "|cm": c = P2 crouching, m = full meter
   local list = {}
   for item in EXHIBIT:gmatch("[^;]+") do
-    local a, b, k = item:match("^(.-)>(.-)@(%d+)$")
-    local mv = a and combo_mv(a, b, tonumber(k))
+    local chs, flags = item:match("^([^|]*)|?(.*)$")
+    local ch = chain_parse(chs)
+    local names, ks = {}, {}
+    for i, m in ipairs(ch) do names[i] = m.name; ks[i] = m.k or 1 end
+    local mv = #ch >= 2 and chain_mv(names, ks)
     if mv then
-      savestate.load(state)
-      local life0 = rb(P2 + 0x9F)
-      run(mv, nil, "hit", nil, 90)
-      local dmg = life0 - rb(P2 + 0x9F)
-      if dmg > 0 and dmg <= 160 then list[#list + 1] = { a = a, b = b, k = tonumber(k), dmg = dmg, mv = mv } end
-      log(string.format("exhibit measure %s > %s @%s dmg %d", a, b, k, dmg))
+      local p2m = flags:find("c") and "crouchhit" or "hit"
+      local pre = flags:find("m") and fill_meter or nil
+      RUN_PRELUDE = pre
+      local good, dmg = chain_test(names, ks, p2m)
+      RUN_PRELUDE = nil
+      if good and dmg > 0 and dmg <= 160 then
+        list[#list + 1] = { a = names[1], b = table.concat(names, ">", 2), chain = chs, k = ks[2], dmg = dmg, mv = mv,
+                            p2m = p2m, pre = pre, flags = flags, n = #names }
+      end
+      log(string.format("exhibit measure %s |%s dmg %d%s", chs, flags, dmg, good and "" or " (no combo)"))
     end
   end
   table.sort(list, function(x, y) return x.dmg > y.dmg end)
@@ -409,10 +580,13 @@ if EXHIBIT then
     local c = list[i]
     for rep = 1, 3 do
       showing = #shown + 1
-      run(c.mv, nil, "hit", nil, 110)                   -- the combo and its recovery (run loads the close state)
+      RUN_PRELUDE = c.pre
+      run(c.mv, nil, c.p2m, nil, 110 + c.n * 20)        -- the combo and its recovery (run loads the close state)
+      RUN_PRELUDE = nil
       for _ = 1, 20 do press({}, {}) end
       showing = 0
-      shown[#shown + 1] = string.format('{"a":"%s","b":"%s","k":%d,"dmg":%d,"rep":%d}', c.a, c.b, c.k, c.dmg, rep)
+      shown[#shown + 1] = string.format('{"a":"%s","b":"%s","k":%d,"chain":"%s","flags":"%s","dmg":%d,"rep":%d}',
+        c.a, c.b, c.k, c.chain, c.flags, c.dmg, rep)
     end
   end
   local ef = io.open(DIR .. "mystic-watch\\exhibit-" .. chara .. "-" .. os.date("%Y%m%d-%H%M%S") .. TAG .. ".json", "w")

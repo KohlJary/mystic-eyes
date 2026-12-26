@@ -114,6 +114,7 @@ local SEL_ID = { 0x02011387, 0x02011388 }
 
 local BUTTON = { lp = "Weak Punch", mp = "Medium Punch", hp = "Strong Punch",
                  lk = "Weak Kick", mk = "Medium Kick", hk = "Strong Kick" }
+local SA_PICK = nil          -- the super-art cursor steps taken (MYSTIC_P1_SA)
 local KEYS = { "Up", "Down", "Left", "Right", "Coin", "Start", "Weak Punch", "Medium Punch", "Strong Punch",
                "Weak Kick", "Medium Kick", "Strong Kick" }
 
@@ -482,7 +483,17 @@ local function before()
       if pfx == "P2" or (SELFTEST and not VS_CPU) then
         local st = rb(SEL_STATE[i])
         if st == 2 or st == 4 then
-          if t == 30 + i * 10 then inp[pfx .. " Weak Punch"] = true end
+          -- MYSTIC_P1_SA=2/3 (self-test): step the super-art cursor down before confirming
+          local sa = (i == 1 and st == 4) and tonumber(os.getenv("MYSTIC_P1_SA") or "") or 1
+          local ready = true
+          if sa > 1 then
+            SA_PICK = SA_PICK or { downs = 0, last = clock }      -- the menu ignores a press made as it opens
+            ready = false
+            if SA_PICK.downs < sa - 1 then
+              if clock - SA_PICK.last >= 20 then inp[pfx .. " Down"] = true; SA_PICK.downs = SA_PICK.downs + 1; SA_PICK.last = clock end
+            elseif clock - SA_PICK.last >= 20 then ready = true end
+          end
+          if ready and t == 30 + i * 10 then inp[pfx .. " Weak Punch"] = true end
         elseif t == 5 + i * 5 then inp[pfx .. " Coin"] = true
         elseif t == 50 + i * 5 then inp[pfx .. " Start"] = true end
       end
