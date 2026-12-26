@@ -151,8 +151,8 @@ local DEFAULTS = {
 -- paying fades. The tally always runs; H.learn decides whether choices use it (the learn-off arm ignores it).
 local results = { after_block = {}, wakeup = {} }      -- results[kind][opt] = { s = decayed wins-losses, n = decayed count }
 H.results = results
-local RDECAY = 0.85
-local LEARN_GAIN = 1.5                                 -- weight x e^(1.5 x mean score): 4.5x when it always pays, 0.22x when it never does
+local RDECAY = 0.95                                  -- ~20 trials of memory: a counter needs a track record (0.85 was too forgetful, bet #252)
+local LEARN_GAIN = 3.0                                 -- weight x e^(3 x mean score): ~0.3x for a steady loser (1.5 barely moved choices, bet #252)
 local trial, now_seen = nil, nil
 local function settle(score)
   local r = results[trial.kind][trial.opt] or { s = 0, n = 0 }

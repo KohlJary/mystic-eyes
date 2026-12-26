@@ -83,6 +83,7 @@ function M.draw(brain, seen, rws, reaction)
   if brain.options then for _, e in ipairs(brain.options) do if e[2] > 0 then nopt = nopt + 1 end end end
   gui.box(x - 4, y - 4, 380, y + 19 + 8 * #lines + (nopt > 0 and 2 + 8 * math.min(5, nopt) or 0) + 2, PANEL, EDGE)
   gui.text(x, y, "WHAT I'M PICKING", RED)
+  if brain.learn then gui.text(x + 84, y, "+ what works", BLUE) end
   y = y + 10
   gui.text(x, y, nm(brain.current), WHITE)
   y = y + 9
@@ -93,11 +94,18 @@ function M.draw(brain, seen, rws, reaction)
     for _, e in ipairs(opts) do if e[2] > 0 then list[#list + 1] = e; total = total + e[2] end end
     table.sort(list, function(a, b) return a[2] > b[2] end)
     y = y + 2
+    -- which situation these odds are for, so each option can show what it has learned there (+ pays, - loses)
+    local kind = brain.last_choice and brain.last_choice:match("^(%w+_?%w*):")
     for i = 1, math.min(5, #list) do
       local e, chosen = list[i], list[i][1] == brain.current
       gui.text(x + 2, y, nm(e[1]), chosen and WHITE or DIM)
-      bar(x + 72, y + 2, 50, e[2] / total, chosen and RED or BLUE)
-      gui.text(x + 126, y, string.format("%d%%", math.floor(100 * e[2] / total + 0.5)), chosen and WHITE or DIM)
+      bar(x + 64, y + 2, 38, e[2] / total, chosen and RED or BLUE)
+      gui.text(x + 105, y, string.format("%d%%", math.floor(100 * e[2] / total + 0.5)), chosen and WHITE or DIM)
+      local m = kind and brain.learned and brain.learned(kind, e[1])
+      if m then
+        local txt = string.format("%+.1f", m):gsub("0%.", ".")
+        gui.text(x + 124, y, txt, brain.learn and WHITE or DIM)
+      end
       y = y + 8
     end
   end
