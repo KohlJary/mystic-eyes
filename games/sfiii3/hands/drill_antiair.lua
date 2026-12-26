@@ -16,8 +16,8 @@ local function rand(n)                   -- small LCG so no os/math.random seedi
 end
 
 local ROUTINES = {
-  jump_in    = { { 1, { up = true, fwd = true } }, { 40, {} } },
-  jump_up    = { { 1, { up = true } }, { 40, {} } },
+  jump_in    = { { 5, { up = true, fwd = true } }, { 36, {} } },   -- held through the prejump: the game reads the direction as it leaves the ground
+  jump_up    = { { 5, { up = true } }, { 36, {} } },
   walk_in    = { { 18, { fwd = true } }, { 10, { back = true } } },
   walk_back  = { { 12, { back = true } } },
   walk_up    = { { 8, { fwd = true } } },

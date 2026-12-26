@@ -53,7 +53,7 @@ local R = {
   crhp        = seq({ 1, { down = true, hp = true } }, { 28, { down = true } }),
   bait_dp     = seq({ 10, { back = true, down = true } }, { 1, { fwd = true } }, { 1, { down = true } },
                     { 1, { down = true, fwd = true, lp = true } }, { 45, {} }),
-  jump_in     = seq({ 1, { up = true, fwd = true } }, { 16, {} }, { 1, { hk = true } }, { 30, {} }),
+  jump_in     = seq({ 5, { up = true, fwd = true } }, { 12, {} }, { 1, { hk = true } }, { 30, {} }),  -- direction held through the prejump
   neutral_jmk = seq({ 1, { up = true } }, { 8, {} }, { 1, { mk = true } }, { 34, {} }),
 }
 
@@ -146,7 +146,9 @@ function H.set_combos(list)   -- list: { {a=, b=, k=, window=}, ... } verified f
   end
 end
 
+local threw_at = -999      -- seen frame when I last started a throw (my own body: I know I threw)
 local function start(name, why, punish)
+  if name == "throw" then threw_at = H.seen_frame or -999 end
   local routine = R[name]
   H.current = name
   local e = H.combos_on and COMBO[name]
@@ -389,6 +391,13 @@ local last_attack = -999  -- frame (as seen) when they last were visibly attacki
 local guarded = 0         -- frames spent guarding under the current pressure
 local was_down = false
 local their_jump_seen = false
+local their_hurt_at = -999 -- frame (as seen) when their life bar last dropped
+local liftoff = nil       -- { clean, d, counted } while they're off the ground
+-- A jump, as a person sees one: they leave the ground on their own (the life bar hasn't just dropped, they
+-- aren't down, they aren't already mid-attack) and climb to jump height. Launches, juggles and moves that hop
+-- (Ken's specials top out near 18) are not jumps, and neither is my throw lifting them (life drops on landing); real jumps peak near 80. Kohl, 2026-12-26: the rate read ~4
+-- per 10 s when they had jumped 6 times in 8 minutes.
+local JUMP_HEIGHT = 40
 local backing_x = nil     -- where I was when I last backed off for range (corner check)
 
 -- seen -> intent. Called once per frame.
@@ -396,6 +405,7 @@ function H.step(seen)
   local me, them, d = seen.me, seen.them, seen.distance
   local L = H.level
   now_seen = seen
+  H.seen_frame = seen.frame
   if trial then                                        -- score the open trial from the life bars I can see
     if them.life > trial.tl then trial.tl = them.life end   -- refills between exchanges aren't results
     if me.life > trial.ml then trial.ml = me.life end
@@ -420,11 +430,19 @@ function H.step(seen)
   local woke = prev and prev.them.down and not them.down
   if string_ended and not watch then watch = { kind = "after_block", t0 = seen.frame, d0 = d } end
   if woke then watch = { kind = "wakeup", t0 = seen.frame, d0 = d } end
-  if them.airborne and not their_jump_seen and d < 230 then
+  if prev and them.life < prev.them.life then their_hurt_at = seen.frame end
+  if them.airborne and not (prev and prev.them.airborne) then
+    liftoff = { clean = seen.frame - their_hurt_at > 30 and seen.frame - threw_at > 90 and not them.attacking
+                         and not (prev and prev.them.down), d = d }
+  end
+  if not them.airborne then liftoff = nil end
+  if liftoff and liftoff.clean and not liftoff.counted and them.y > JUMP_HEIGHT and liftoff.d < 230 then
+    liftoff.counted = true
     reads.jumps = reads.jumps + 1
     if H.sensei and lesson and lesson.kind == "jumps" then sround.habit = sround.habit + 1 end
   end
-  if d > 100 and d < 230 and not them.airborne and not me.airborne then
+  -- the time they could have jumped from: both grounded within jump range (close range too: those jumps count)
+  if d < 230 and not them.airborne and not me.airborne then
     reads.neutral = reads.neutral + 1
     if H.sensei then sround.neutral = sround.neutral + 1 end
   end
@@ -432,7 +450,7 @@ function H.step(seen)
 
   -- an interrupt: a jump coming at me is answered even mid-walk (not mid-attack)
   local approaching = prev and math.abs(them.x - me.x) < math.abs(prev.them.x - prev.me.x)
-  if them.airborne and not their_jump_seen then
+  if them.airborne and not their_jump_seen and liftoff and liftoff.clean then
     their_jump_seen = true
     local walking = cur == R.walk_in or cur == R.walk_out or cur == R.wait or cur == R.guard or cur == nil
     if walking and not me.airborne and not me.down and d < 170 and approaching ~= false

@@ -10,5 +10,12 @@ sleep $SECS
 import -display $DPY -window root "${MYSTIC_SHOT_DIR:-/tmp}/shot-$TAG.png" 2>/dev/null
 kill $(pstree -p $SP | grep -o "fcadefbneo.exe([0-9]*)" | tr -dc 0-9) 2>/dev/null
 sleep 4; kill $XP 2>/dev/null
-for i in $(flatpak ps --columns=instance); do case "$BEFORE" in *" $i "*) ;; *) flatpak kill $i 2>/dev/null;; esac; done   # only sandboxes that appeared during this run
+# close only the sandbox this run launched: a new one whose environment carries this run's tag (flatpak renames DISPLAY inside).
+# (It once closed every sandbox that appeared during the run, which closed Kohl's game when they launched one.)
+flatpak ps --columns=instance,child-pid | while read -r i c; do
+  case "$BEFORE" in *" $i "*) continue;; esac
+  env=$(tr '\0' '\n' < /proc/$c/environ 2>/dev/null)
+  if [ -n "$TAG" ] && grep -qx "MYSTIC_RUN_TAG=$TAG" <<<"$env"; then flatpak kill $i 2>/dev/null
+  else echo "left sandbox $i alone (not this run's)"; fi
+done
 echo "done $TAG on $DPY"

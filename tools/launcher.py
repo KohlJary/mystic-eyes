@@ -4,14 +4,16 @@ Game-neutral: the games come from games/*/pack.json, so a new game is a new pack
 it shows and does comes from tools/mystic.py (profiles, consent, regulars, settings, the launch itself); this file is
 only the screens and the input.
 
-Controls: stick or d-pad to move, left/right to change a setting, any button but the second to confirm (LP, A, or
-Enter), the second button to go back (LK, B, or Esc). F11 toggles fullscreen.
+Controls: stick or d-pad to move, left/right to change a setting. One button confirms (the first button until you
+pick another under Buttons; Enter on a keyboard); every other button goes back (Esc on a keyboard). F11: fullscreen.
 
 usage: python tools/launcher.py            (scripts/mystic --pad does the same)
 """
+import json
 import os
 import pathlib
 import random
+import re
 import sys
 
 os.environ.setdefault("PYGAME_HIDE_SUPPORT_PROMPT", "1")
@@ -33,9 +35,12 @@ class Pad:
         pygame.joystick.init()
         self.sticks = [pygame.joystick.Joystick(i) for i in range(pygame.joystick.get_count())]
         self.held, self.held_axis, self.next_repeat = None, None, 0.0
+        self.ok_buttons, self.back_buttons = {0}, None   # back: None means every button that isn't confirm
+        self.raw = []                                     # raw button numbers this frame (for the buttons screen)
 
     def events(self):
         out, now = [], pygame.time.get_ticks() / 1000
+        self.raw = []
         for e in pygame.event.get():
             if e.type == pygame.QUIT:
                 out.append("quit")
@@ -48,7 +53,11 @@ class Pad:
                 if k:
                     out.append(k)
             elif e.type == pygame.JOYBUTTONDOWN:
-                out.append("back" if e.button == 1 else "ok")
+                self.raw.append(e.button)
+                if e.button in self.ok_buttons:
+                    out.append("ok")
+                elif self.back_buttons is None or e.button in self.back_buttons:
+                    out.append("back")
             elif e.type == pygame.JOYHATMOTION:
                 x, y = e.value
                 d = "left" if x < 0 else "right" if x > 0 else "up" if y > 0 else "down" if y < 0 else None
@@ -142,7 +151,7 @@ class UI:
                 elif e == "back":
                     return None
             top = min(max(top, i - rows + 1), i)
-            self.frame(title, "stick: move    LP / A / Enter: choose    LK / B / Esc: back    F11: fullscreen")
+            self.frame(title, "stick: move    confirm button / Enter: choose    other buttons / Esc: back    F11: fullscreen")
             for r, (key, label, note) in enumerate(items[top:top + rows]):
                 y = 150 + r * 48
                 sel = top + r == i
@@ -186,7 +195,7 @@ class UI:
                     i = len(rows) - 1
                 elif e == "back":
                     return None
-            self.frame("Settings", "stick up/down: pick    left/right: change    LP / A on GO: play    LK / B: back")
+            self.frame("Settings", "stick up/down: pick    left/right: change    confirm on GO: save    other buttons: back")
             for r, row in enumerate(rows):
                 y = 140 + r * 46
                 sel = r == i
@@ -194,7 +203,7 @@ class UI:
                     pygame.draw.rect(self.screen, PANEL, (30, y - 6, W - 60, 42), border_radius=6)
                     pygame.draw.rect(self.screen, RED, (30, y - 6, 6, 42))
                 if row is None:
-                    self.text("GO", self.mid, RED if sel else INK, 52, y)
+                    self.text("SAVE", self.mid, RED if sel else INK, 52, y)
                     continue
                 key, label, _, choices, default = row
                 cur = st.get(key, default)
@@ -231,7 +240,7 @@ class UI:
                         name = name[:-1]
                     else:
                         return None
-            self.frame(title, "stick: pick a letter    LP / A: enter it    LK / B: delete    OK when done")
+            self.frame(title, "stick: pick a letter    confirm: enter it    other buttons: delete    OK when done")
             self.text(name + "_", self.big, RED, 52, 150)
             for k, c in enumerate(LETTERS):
                 x, y = 52 + (k % cols) * 92, 260 + (k // cols) * 72
@@ -241,6 +250,56 @@ class UI:
             pygame.display.flip()
             self.clock.tick(60)
 
+    def page(self, title, lines, items):
+        """text lines, then a small menu under them. Returns a key, or None for back."""
+        i = 0
+        while True:
+            for e in self.inputs():
+                if e == "up":
+                    i = (i - 1) % len(items)
+                elif e == "down":
+                    i = (i + 1) % len(items)
+                elif e == "ok":
+                    return items[i][0]
+                elif e == "back":
+                    return None
+            self.frame(title, "stick: move    confirm button / Enter: choose    other buttons / Esc: back")
+            y = 150
+            for line in lines:
+                y = self.wrap(line, self.small, INK, 52, y, W - 120) + 10
+            y += 20
+            for r, (key, label, note) in enumerate(items):
+                sel = r == i
+                if sel:
+                    pygame.draw.rect(self.screen, PANEL, (30, y - 6, 560, 44), border_radius=6)
+                    pygame.draw.rect(self.screen, RED, (30, y - 6, 6, 44))
+                self.text(label, self.mid, INK if sel else DIM, 52, y)
+                if sel and note:
+                    self.text(note, self.small, DIM, 620, y + 6)
+                y += 48
+            pygame.display.flip()
+            self.clock.tick(60)
+
+    def learn_buttons(self):
+        """press the button you want for confirm, then one for back. Returns (ok, back) or None."""
+        got = []
+        while len(got) < 2:
+            ev = self.inputs()
+            if "back" in ev and not self.pad.raw:     # Esc on the keyboard
+                return None
+            for b in self.pad.raw:
+                if not got or b != got[0]:
+                    got.append(b)
+                    break
+            self.frame("Buttons", "Esc: cancel")
+            self.text("Press the button you want for CONFIRM" if not got else "Now press the button you want for BACK",
+                      self.mid, INK, 52, 180)
+            self.text("Every other button also goes back, so any button you don't use for confirm is safe.",
+                      self.small, DIM, 52, 240)
+            pygame.display.flip()
+            self.clock.tick(60)
+        return got[0], got[1]
+
     def confirm(self, title, body):
         """a yes/no screen. Returns True for yes."""
         return self.menu(title, [("yes", "Yes", body), ("no", "No", body)]) == "yes"
@@ -249,7 +308,58 @@ class UI:
 def run():
     ui = UI()
     ps = M.packs()
-    rom_dir, sets = M.find_romset.find()
+    _, sets = M.find_romset.find()
+    st = M.load_settings()
+    if "pad_ok" in st:
+        ui.pad.ok_buttons = {st["pad_ok"]}
+    i = 0
+    while True:
+        who = st.get("player", "")
+        knobs = {key: next((c[1] for c in choices if c[0] == st.get(key, default)), "") for key, _, _, choices, default in M.KNOBS}
+        items = [("play", "Play", "Pick a game and a mode. Spar uses the player and settings below."),
+                 ("player", f"Player: {who or 'guest'}",
+                  (f"{who}: {M.profile_sets(who)} sets on file." if who else "Guest: no profile, nothing remembered.") +
+                  " Pick someone else, make a profile, or play as a guest."),
+                 ("settings", "Settings", "  ".join(f"{k}: {v.split(':')[0]}." for k, v in knobs.items())),
+                 ("buttons", "Buttons", f"Confirm is button {st.get('pad_ok', 0) + 1} on your stick or pad; every other "
+                  "button goes back. Pick which button confirms."),
+                 ("data", "Your data", "What the bot has learned about each player, and the full inspector. Delete a profile here too."),
+                 ("quit", "Quit", "")]
+        c = ui.menu("Mystic Eyes", items, start=i)
+        i = next((n for n, it in enumerate(items) if it[0] == c), 0)
+        if c in (None, "quit"):
+            pygame.quit()
+            return
+        if c == "player":
+            w = who_menu(ui)
+            if w is not None:
+                st["player"] = w
+                M.save_settings(st)
+        elif c == "settings":
+            s2 = ui.settings(dict(st))
+            if s2 is not None:
+                st = s2
+                M.save_settings(st)
+        elif c == "data":
+            data_menu(ui)
+        elif c == "buttons":
+            got = ui.learn_buttons()
+            if got:
+                st["pad_ok"] = got[0]
+                ui.pad.ok_buttons = {got[0]}
+                M.save_settings(st)
+        elif c == "play":
+            out = play_menu(ui, ps, sets, st)
+            if out:
+                pack, mode, env = out
+                M.save_settings(st)
+                pygame.quit()
+                M.launch(pack, mode, env)   # replaces this process with the game
+                return
+
+
+def play_menu(ui, ps, sets, st):
+    """returns (pack, mode, env) to launch, or None to go back."""
     while True:
         games = []
         for p in ps:
@@ -257,58 +367,117 @@ def run():
             note = (f"{len(M.knowledge_status(p))} characters labbed." if have else
                     f"No {'/'.join(p['romsets'])} romset found. Mystic Eyes never downloads games: set it up in Fightcade.")
             games.append((p["id"], p["title"], note))
-        g = ui.menu("Pick a game", games)
+        g = games[0][0] if len(games) == 1 else ui.menu("Pick a game", games)
         if g is None:
-            pygame.quit()
-            return
+            return None
         pack = next(p for p in ps if p["id"] == g)
         if not any(s in sets for s in pack["romsets"]):
-            continue
-        env = game_menu(ui, pack)
-        if env is not None:
-            mode, env = env
-            pygame.quit()
-            M.launch(pack, mode, env)   # replaces this process with the game
-            return
+            ui.menu("No romset", [("ok", "Back", games[[x[0] for x in games].index(g)][2])])
+            return None
+        out = game_menu(ui, pack, st)
+        if out:
+            return (pack,) + out
+        if len(games) == 1:
+            return None
 
 
-def game_menu(ui, pack):
-    """returns (mode, env) to launch, or None to go back to the game list."""
-    st = M.load_settings()
+def game_menu(ui, pack, st):
+    """returns (mode, env) to launch, or None to go back."""
+    who = st.get("player", "")
     while True:
-        modes = [(k, m["label"], m["note"]) for k, m in pack["modes"].items()]
+        modes = [(k, m["label"], m["note"] + (f". Playing as {who or 'guest'}." if k == "play" else "."))
+                 for k, m in pack["modes"].items()]
         modes.insert(1, ("regular", "Watch a regular", "One of the arcade's regulars plays the bot, on your screen."))
         mode = ui.menu(pack["title"], modes)
         if mode is None:
             return None
-        env = {}
         if mode == "play":
-            who = who_menu(ui)
-            if who is None:
-                continue
-            if who:
-                env["MYSTIC_PLAYER"] = who
             bot = character_menu(ui, pack, st)
             if bot is None:
                 continue
-            env["MYSTIC_SPAR_P2"] = bot
-            s = ui.settings(st)
-            if s is None:
-                continue
-            env.update(M.knob_env(s))
+            env = {"MYSTIC_SPAR_P2": bot}
+            if who:
+                env["MYSTIC_PLAYER"] = who
+            env.update(M.knob_env(st))
             if env.get("MYSTIC_SPAR_READ") == "0":
                 env["MYSTIC_SPAR_LEARN"] = ""
             if env.get("MYSTIC_SENSEI") == "1":
                 env["MYSTIC_SPAR_ROUNDS"] = "1"
-            M.save_settings(s)
             return "play", env
         if mode == "regular":
             renv = regular_menu(ui, pack, st)
             if renv is None:
                 continue
-            M.save_settings(st)
             return "play", renv
-        return mode, env
+        return mode, {}
+
+
+def read_profile(pid):
+    """the profile's data as Python (the file is a plain Lua table)."""
+    try:
+        t = (M.PLAYERS / f"{pid}.lua").read_text()
+    except OSError:
+        return None
+    t = "\n".join(l for l in t.splitlines() if not l.lstrip().startswith("--"))
+    t = t.strip()
+    t = t[len("return"):] if t.startswith("return") else t
+    t = re.sub(r"\[(\d+)\]\s*=", r'"\1":', t)
+    t = re.sub(r"([A-Za-z_]\w*)\s*=", r'"\1":', t)
+    t = re.sub(r",(\s*})", r"\1", t)
+    try:
+        return json.loads(t)
+    except ValueError:
+        return None
+
+
+NAMES = {"after_block": "after the bot blocks your string", "wakeup": "when you get up",
+         "attack": "attack", "jump": "jump", "nothing": "wait", "back": "back off"}
+
+
+def profile_lines(pid, prof):
+    out = []
+    h = prof.get("history", {})
+    runs = list(h.values()) if isinstance(h, dict) else h
+    won = sum(r.get("bot_won", 0) for r in runs)
+    lost = sum(r.get("bot_lost", 0) for r in runs)
+    out.append(f"{len(runs)} sets on file. You won {lost} rounds, the bot won {won}.")
+    reads = prof.get("reads", {})
+    for kind in ("after_block", "wakeup"):
+        t = reads.get(kind) or {}
+        tot = sum(t.values()) or 1
+        top = sorted(t.items(), key=lambda kv: -kv[1])
+        out.append(f"{NAMES[kind].capitalize()}: " + ", ".join(f"{NAMES.get(k, k)} {100 * v / tot:.0f}%" for k, v in top if v / tot >= 0.05))
+    if reads.get("neutral"):
+        out.append(f"Jumps: {reads.get('jumps', 0) / (reads['neutral'] / 600 + 1):.1f} per 10 s of neutral.")
+    res = prof.get("results", {})
+    for kind, opts in res.items():
+        scored = [(k, v["s"] / v["n"]) for k, v in opts.items() if v.get("n", 0) >= 3]
+        if scored:
+            scored.sort(key=lambda kv: -kv[1])
+            best, worst = scored[0], scored[-1]
+            out.append(f"Against you {NAMES.get(kind, kind)}: {best[0]} works best ({best[1]:+.2f}), "
+                       f"{worst[0]} worst ({worst[1]:+.2f}).")
+    return out
+
+
+def data_menu(ui):
+    while True:
+        ps = M.people()
+        regs = sorted(p.stem for p in M.PLAYERS.glob("regular-*.lua")) if M.PLAYERS.exists() else []
+        items = [(p, p, f"{M.profile_sets(p)} sets.") for p in ps]
+        items += [(r, r.replace("regular-", "").capitalize() + " (regular)", f"{M.profile_sets(r)} sets.") for r in regs]
+        items += [("__inspect", "Open the full inspector", "Frame data, profiles, regulars, sessions and audits, in your browser.")]
+        c = ui.menu("Your data", items)
+        if c is None:
+            return
+        if c == "__inspect":
+            M.inspect(True)
+            continue
+        prof = read_profile(c)
+        lines = profile_lines(c, prof) if prof else ["This profile couldn't be read."]
+        a = ui.page(c, lines, [("back", "Back", ""), ("forget", "Delete this profile", "Gone for good. The match logs stay on this machine.")])
+        if a == "forget" and ui.confirm(f"Delete {c}?", "The bot forgets everything it learned about this player."):
+            (M.PLAYERS / f"{c}.lua").unlink(missing_ok=True)
 
 
 def who_menu(ui):
