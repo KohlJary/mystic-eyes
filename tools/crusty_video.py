@@ -230,7 +230,7 @@ def clip(out, take, seg, caption, sub, slow=False):
     vf = (f"crop=iw:{GAME_H}:0:{GAME_Y},scale={W}:{H},{speed}fps={FPS},"
           f"drawtext=fontfile={FONT}:textfile='{cap}':fontsize=20:fontcolor=yellow:borderw=2:bordercolor=black"
           f":x=(w-text_w)/2:y=h-48,"
-          f"drawtext=fontfile={FONT}:textfile='{sb}':fontsize=14:fontcolor=0x00ffff:borderw=2:bordercolor=black"
+          f"drawtext=fontfile={FONT}:textfile='{sb}':fontsize=13:fontcolor=0x00ffff:borderw=2:bordercolor=black"
           f":x=(w-text_w)/2:y=h-24,format=yuv420p")
     ff("-ss", f"{s / SRC_FPS:.3f}", "-t", f"{(e - s) / SRC_FPS:.3f}", "-i", str(take), "-vf", vf, "-an",
        "-c:v", "libx264", "-crf", "20", str(out))
@@ -243,7 +243,7 @@ def duration(p):
 
 TRANSITIONS = ["circleopen", "pixelize", "radial", "dissolve", "wiperight", "hblur", "squeezeh", "diagtl", "fadewhite",
                "circlecrop", "slideup", "zoomin"]
-HYPE = ["OWNED!!!", "~*~ SICK ~*~", "BOOYAH", "UNBLOCKABLE?? (no)", "TOTALLY LEGIT", "GG NO RE", "1337 FRAME LINK"]
+HYPE = ["OWNED!!!", "~*~ SICK ~*~", "BOOYAH", "UNBLOCKABLE??", "TOTALLY LEGIT", "GG NO RE", "1337 LINK"]
 
 
 def lab_numbers():
@@ -299,7 +299,7 @@ def cut(name="mystic-eyes-combo-exhibition"):
             if s["rep"] == 3:
                 continue                               # two showings each: normal, then the slow-mo replay
             cap = f"{s['a']} > {s['b']}" if s["b"].startswith(("st.", "cr.")) else f"{s['a']} xx {s['b']}"   # xx: a cancel
-            sub = f"{s['dmg']} DMG" if s["rep"] == 1 else "SLOW MO REPLAY  " + HYPE[(n + i) % len(HYPE)]
+            sub = f"{s['dmg']} DMG" if s["rep"] == 1 else "SLOW-MO! " + HYPE[(n + i) % len(HYPE)]
             p = work / f"{n:02d}-clip{i:02d}.mp4"
             clip(p, take, seg, cap, sub, slow=s["rep"] == 2)
             pieces.append(p)
