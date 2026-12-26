@@ -194,6 +194,53 @@ def seg_card(lines, dur, out):
          out])
 
 
+def seg_over(take, start, lines, dur, out):
+    """text over dimmed, blurred gameplay: the intro's look. lines of (text, size, color)."""
+    total = sum(sz * 1.5 for _, sz, _ in lines)
+    y = (CANVAS[1] - total) / 2
+    parts = []
+    for text, size, color in lines:
+        font = BOLD if size >= 50 else REG
+        parts.append(f"drawtext=fontfile={font}:text='{esc(text)}':fontcolor={color}:fontsize={size}"
+                     f":x=(w-text_w)/2:y={y:.0f}")
+        y += size * 1.5
+    vf = game_chain("boxblur=12:2,eq=brightness=-0.32:saturation=0.6," + ",".join(parts))
+    run(["ffmpeg", "-y", "-ss", f"{start:.3f}", "-t", f"{dur:.3f}", "-i", take, "-vf", vf, "-r", str(FPS), "-an",
+         "-c:v", "libx264", "-preset", "veryfast", "-crf", "18", "-pix_fmt", "yuv420p", out])
+
+
+INTRO = [
+    ("This is Mystic Eyes: a sparring partner for fighting games. It sees the game fifteen frames late, about "
+     "human reaction time, and it learns your habits while you play.",
+     [("What it is", 64, INK), ("a sparring partner that sees the game 15 frames late, like you do", 40, INK),
+      ("and learns your habits while you play", 40, RED)]),
+    ("It's for players who want practice that feels like a person, and tells you what it saw. And for developers "
+     "who want an opponent that can explain why it did what it did.",
+     [("Who it's for", 64, INK), ("players: practice that feels human, and a readout of your habits", 40, INK),
+      ("developers: an AI that can explain every decision", 40, BLUE)]),
+    ("A lot of game AI reacts to your button presses the instant you make them. That's input reading. This one "
+     "can't. Everything it knows, it learned by watching, and every decision it makes is logged, so you can check.",
+     [("How it's different", 64, INK), ("no input reading: it only sees what a person could see", 40, INK),
+      ("it reads habits, not buttons, and every decision has a receipt", 40, RED)]),
+]
+
+
+OUTRO = [
+    ("Where it goes next. It already keeps score of its own choices and leans on what works. Next it remembers you "
+     "between sets, if you've said yes, and grows a style of its own.",
+     [("Where it goes", 64, INK), ("now: keeps score of its own choices, leans on what works", 40, INK),
+      ("next: remembers you between sets (opt-in), and grows its own style", 40, BLUE)]),
+    ("Then, a sensei that grades you by whether its own read on you stops working. A rival that follows you from "
+     "one game to the next. And an arcade full of regulars, each with their own habits and their own trash talk.",
+     [("The roadmap", 64, INK), ("a sensei that teaches you to break your habits", 40, INK),
+      ("a rival that follows you from game to game", 40, INK), ("an arcade of regulars, trash talk included", 40, RED)]),
+    ("And any game. Habits are situations, not buttons, so they carry. A shared format for game data means the next "
+     "game is a memory map, not a rewrite. Like MIDI, for fighting game AI.",
+     [("Any game", 64, INK), ("habits are situations, not buttons, so they carry", 40, INK),
+      ("one open format per game: a memory map, not a rewrite", 40, INK), ("MIDI for fighting game AI", 44, RED)]),
+]
+
+
 def main(argv):
     take, log, out = argv[0], argv[1], argv[2]
     voice = argv[argv.index("--voice") + 1] if "--voice" in argv else VOICE
@@ -218,9 +265,10 @@ def main(argv):
         ("card", "The computer doesn't read your inputs. It reads your habits.",
          [("MYSTIC EYES", 110, INK), ("The computer doesn't read your inputs.", 48, INK),
           ("It reads your habits.", 48, RED)]),
-        ("play", "That's Ken on the right, played by the bot. It sees the game fifteen frames late, about human "
-                 "reaction time, and it starts the set knowing nothing about who it's fighting. On the left, a test "
-                 "dummy that changes its habits whenever it gets punished for them.",
+        *[("over", line, (T(p["hit"]) + 5 + 13 * i, lines)) for i, (line, lines) in enumerate(INTRO)],
+        ("play", "Here's how it looks. That's Ken on the right, played by the bot. It starts the set knowing nothing "
+                 "about who it's fighting. On the left, a test dummy that changes its habits whenever it gets "
+                 "punished for them.",
          (T(s["t"]) - 12, None, "the bot (right) vs. a test dummy that changes habits")),
         ("play", f"Like right here. Punished three times for {old_habit}, the dummy switches. Now {new_habit}.",
          (T(s["t"]) - 1.5, None, f"the dummy switches: now {new_habit}")),
@@ -244,6 +292,7 @@ def main(argv):
                    ("the play-by-play links each claim to its log line", 40, INK)]))
     if results:
         beats.append(("card", " ".join(results), [(r, 46, INK) for r in results]))
+    beats += [("over", line, (T(s["t"]) + 20 + 13 * i, lines)) for i, (line, lines) in enumerate(OUTRO)]
     beats.append(("card", "Mystic Eyes. Offline. Consenting players only.",
                   [("MYSTIC EYES", 96, INK), ("offline · consenting players only", 44, BLUE)]))
 
@@ -256,6 +305,8 @@ def main(argv):
         vid = str(tmp / f"{i:02d}.mp4")
         if kind == "card":
             seg_card(spec, dur, vid)
+        elif kind == "over":
+            seg_over(take, max(0, spec[0]), spec[1], dur, vid)
         elif kind == "freeze":
             at, region, cap, color = spec
             seg_freeze(take, at, dur, vid, region, cap, color)
