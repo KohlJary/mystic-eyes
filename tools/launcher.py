@@ -310,7 +310,9 @@ class UI:
         reasoner = None
         if os.environ.get("MYSTIC_REASONER") == "1" or "--env=MYSTIC_REASONER=1" in cmd:
             try:                                  # beside the game, never in it: it only writes a plan file
-                reasoner = subprocess.Popen([sys.executable, str(pathlib.Path(__file__).with_name("reasoner.py"))],
+                who = next((c.split("=", 2)[2] for c in cmd if c.startswith("--env=MYSTIC_PLAYER=")), "")
+                args = [sys.executable, str(pathlib.Path(__file__).with_name("reasoner.py"))] + (["--player", who] if who else [])
+                reasoner = subprocess.Popen(args,
                                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             except OSError as e:
                 print(f"reasoner didn't start: {e}")
@@ -569,6 +571,7 @@ def data_menu(ui):
         a = ui.page(c, lines, [("back", "Back", ""), ("forget", "Delete this profile", "Gone for good. The match logs stay on this machine.")])
         if a == "forget" and ui.confirm(f"Delete {c}?", "The bot forgets everything it learned about this player."):
             (M.PLAYERS / f"{c}.lua").unlink(missing_ok=True)
+            (M.PLAYERS / f"{c}.reasoner.json").unlink(missing_ok=True)   # and the reasoner's memory of them
 
 
 def who_menu(ui):

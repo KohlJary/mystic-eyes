@@ -14,6 +14,7 @@ import argparse
 import collections
 import glob
 import json
+import os
 import pathlib
 import re
 import time
@@ -197,6 +198,7 @@ class State:
         self.read, self.rounds, self.won, self.lost = {}, 0, 0, 0
         self.outcomes = []           # (kind, option, score, plan id)
         self.measured = collections.defaultdict(lambda: [0.0, 0])   # (kind, their answer, option) -> [score sum, n]
+        self.prior = {}              # the same, carried from earlier sets with this player (faded); kept apart for saving
         self.last_round = ""
         self.offset = 0
 
@@ -274,10 +276,15 @@ def tactical_prompt(state, plans, notebook, live):
             for resp, v in top[:2]:
                 if v / tot < 0.15:
                     continue
-                ms = sorted(((o, sn) for (k2, r2, o), sn in state.measured.items() if k2 == kind and r2 == resp and sn[1] >= 3),
+                both = collections.defaultdict(lambda: [0.0, 0])
+                for src in (state.prior, state.measured):
+                    for key, (sc, nn) in src.items():
+                        both[key][0] += sc
+                        both[key][1] += nn
+                ms = sorted(((o, sn) for (k2, r2, o), sn in both.items() if k2 == kind and r2 == resp and sn[1] >= 3),
                             key=lambda kv: -kv[1][0] / kv[1][1])
                 if ms:
-                    out.append(f"  measured, when they {resp}: " + ", ".join(f"{o} {sn[0] / sn[1]:+.2f} ({sn[1]})" for o, sn in ms[:4]))
+                    out.append(f"  measured, when they {resp}: " + ", ".join(f"{o} {sn[0] / sn[1]:+.2f} ({sn[1]:.0f})" for o, sn in ms[:4]))
         sc = collections.defaultdict(lambda: [0, 0])
         for k, o, s, _ in recent:
             if k == kind:
@@ -353,11 +360,82 @@ def write_plan_v1(path, pid, plan):
     tmp.replace(path)
 
 
-def follow_v1(log, model, host, every=4, min_gap=2.0):
+# ---- memory per player (Kohl: no development over time) ---------------------------------------------------------
+# For a consenting player (MYSTIC_PLAYER, the same opt-in as the profile), the reasoner keeps what it learned about
+# them next to their profile: its notebook of hypotheses, the record of its nudges, and the measured scores, faded by
+# CARRY between sets like the profile. Deleting the profile deletes this too (tools/mystic.py forget).
+CARRY = 0.7
+PLAYERS = REPO / "local" / "players"
+
+
+def safe_id(pid):
+    s = re.sub(r"[^a-z0-9_-]", "_", (pid or "").lower())
+    return s if 0 < len(s) <= 64 else None
+
+
+def memory_path(pid):
+    sid = safe_id(pid)
+    return PLAYERS / f"{sid}.reasoner.json" if sid else None
+
+
+def load_memory(pid):
+    p = memory_path(pid)
+    if not p or not p.exists():
+        return {"sets": 0, "notebook": [], "nudges": {}, "measured": {}}
+    try:
+        m = json.loads(p.read_text())
+    except ValueError:
+        return {"sets": 0, "notebook": [], "nudges": {}, "measured": {}}
+    for table in ("nudges", "measured"):
+        m[table] = {k: [v[0] * CARRY, v[1] * CARRY] for k, v in (m.get(table) or {}).items() if v[1] * CARRY >= 0.5}
+    return m
+
+
+def save_memory(pid, mem, state, plans, notebook):
+    p = memory_path(pid)
+    if not p:
+        return
+    nudges = dict(mem.get("nudges") or {})
+    for (kind, move, which), (n, tries) in tilt_record(state, plans).items():
+        k = f"{kind}|{which}|{move}"
+        old = nudges.get(k, [0, 0])
+        nudges[k] = [old[0] + n, old[1] + tries]
+    measured = dict(mem.get("measured") or {})
+    for (kind, resp, opt), (sc, n) in state.measured.items():
+        k = f"{kind}|{resp}|{opt}"
+        old = measured.get(k, [0, 0])
+        measured[k] = [old[0] + sc, old[1] + n]
+    out = {"sets": mem.get("sets", 0) + 1, "notebook": (mem.get("notebook", []) + notebook)[-8:],
+           "nudges": nudges, "measured": measured}
+    PLAYERS.mkdir(parents=True, exist_ok=True)
+    tmp = p.with_suffix(".tmp")
+    tmp.write_text(json.dumps(out, indent=1))
+    tmp.replace(p)
+
+
+def memory_lines(mem):
+    out = []
+    if mem.get("sets"):
+        out.append(f"\nFrom {mem['sets']} earlier set(s) with this player:")
+        for k, (n, tries) in sorted((mem.get("nudges") or {}).items(), key=lambda kv: -kv[1][1])[:6]:
+            kind, which, move = k.split("|")
+            if tries >= 2:
+                out.append(f"  your nudge {move} {which} in {kind}: {n:+.1f} over {tries:.0f}")
+        for line in (mem.get("notebook") or [])[-3:]:
+            out.append(f"  earlier hypothesis: {line}")
+    return out
+
+
+def follow_v1(log, model, host, every=4, min_gap=2.0, player=None):
     PLANS.mkdir(parents=True, exist_ok=True)
     plan_path = PLANS / (log.stem + ".lua")
     trace = PLANS / (log.stem + ".reasoner.jsonl")
     st, plans, notebook = State(), {}, []
+    mem = load_memory(player) if player else None
+    if mem:                                                # what earlier sets measured, as a head start
+        for k, v in (mem.get("measured") or {}).items():
+            kind, resp, opt = k.split("|")
+            st.prior[(kind, resp, opt)] = [v[0], v[1]]
     pid, live, at_n, last_call = 0, None, 0, 0.0
     since = {k: 0 for k in SCORED}              # outcome index where each situation's live nudge started
     print(f"reasoner v1: following {log.name} with {model}")
@@ -376,10 +454,14 @@ def follow_v1(log, model, host, every=4, min_gap=2.0):
                 rec = {"kind": "strategic", "round": st.rounds, "raw": f"error: {e}"}
             with open(trace, "a") as f:
                 f.write(json.dumps(rec) + "\n")
+        if ends and mem is not None:
+            save_memory(player, mem, st, plans, notebook)
         n = len(st.outcomes)
         if (ends or n - at_n >= every) and time.time() - last_call >= min_gap:
             at_n, last_call = n, time.time()
             prompt = tactical_prompt(st, plans, notebook, live)
+            if mem:
+                prompt += "\n" + "\n".join(memory_lines(mem))
             try:
                 plan, raw, dt = tactical(model, host, prompt, st)
             except Exception as e:
@@ -435,6 +517,10 @@ if __name__ == "__main__":
     ap.add_argument("--model", default="qwen3:8b")     # the bets' model; the shipped build will want smaller
     ap.add_argument("--host", default="http://localhost:11434")
     ap.add_argument("--format", default="v1", choices=["v0", "v1"])
+    ap.add_argument("--player", default=os.environ.get("MYSTIC_PLAYER"), help="consenting player: keep memory per player")
     a = ap.parse_args()
     log = pathlib.Path(a.log) if a.log else find_log(a.tag)
-    (follow if a.format == "v0" else follow_v1)(log, a.model, a.host)
+    if a.format == "v0":
+        follow(log, a.model, a.host)
+    else:
+        follow_v1(log, a.model, a.host, player=a.player)

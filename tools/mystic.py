@@ -168,6 +168,9 @@ def who_is_playing():
 
 def forget(pid):
     p = PLAYERS / f"{pid}.lua"
+    mem = PLAYERS / f"{pid}.reasoner.json"            # the reasoner's memory of them goes with the profile
+    if mem.exists():
+        mem.unlink()
     if p.exists():
         p.unlink()
         print(f"forgot {pid}: profile deleted")
