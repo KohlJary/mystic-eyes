@@ -445,3 +445,11 @@ air use, throw/strike mix, adaptation speed), feeding sensei and the population 
 authored styles, already recognisable: a blind classifier names them 98%, bet #259); and whether adapting washes the
 bot's style out (a rival should adapt and still feel like the same person: test it with the classifier on the
 reasoner's play).
+
+## Temperament: reaction and nerve that move with the game (Kohl, 2026-12-26)
+Reaction becomes a distribution drawn per decision (around 15 frames, a natural wobble), shifted by measured pressure
+(match point, low life, close round, timer, comeback) through a per-personality clutch trait: lock in (faster,
+steadier, sticks to what works) or choke (slower, noisier, a panic option or a fumbled input now and then); tilt
+after a run of hits and comfort with a lead as small traits of their own. A hard human floor (~12 frames) that
+pressure can never cross; the delay audit checks the floor, not the mean. Each regular gets a temperament; the style
+classifier should tell a clutch player from a choker by their match-point play, and the set report can say so.
