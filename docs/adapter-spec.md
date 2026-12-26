@@ -79,6 +79,13 @@ void me_end(me_session *s);
 - **Frame data out** (JSON): startup, active, recovery, total, advantage on hit and block, in the community
   convention (startup = frames before the first active frame), plus how each number was measured.
 
+## State is per team, not per character
+A player can field more than one character (MvC2: a point character and two assists, swapping mid-combo; tag games;
+IKEMEN's simul and tag modes). An adapter reports each side as a team: an ordered list of characters, which one is on
+point, and per character what one-character games report (position, life, animation, attacking, airborne, down), plus
+whether it's on screen as an assist. Single-character games report a team of one. The read and the counters key on the
+side; move names key on the character that made the move.
+
 ## The standard move struct: published, not labbed
 
 The lab is for games that won't tell you their numbers (older titles, emulated arcade boards). A game in active

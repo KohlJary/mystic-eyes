@@ -469,3 +469,12 @@ the exception and the teacher: its pick each set targets your matchup gaps (char
 most, weighted by how often you'll meet them online, from the population pool), so over many sessions it walks you
 through the whole cast. Needs: per-character hands beyond Ken (the lab covers the frame data; routines per character
 are the work), matchup records in the profile, and a pick rule the guide can explain in one line.
+
+## MvC2: the stress test for "any fighting game" (Kohl, 2026-12-26: "the fucking variables")
+Marvel vs. Capcom 2 runs on Fightcade's FBNeo too, so it fits the same pipeline, and it breaks most of what 3S lets us
+assume: three characters per side (point and two assists, swapping mid-combo), assists as a second attacker on screen,
+air combos, supers that hand off to the next character, snapback, chip, meter that decides what's possible, unblockables
+and infinites. What carries over unchanged: savestate experiments graded by the emulator, the read per situation, the
+measured counters, the decision log. What has to grow: the state model (per team, not per character) and the combo
+search (air combos and resets). After IKEMEN; the adapter spec gets the team-shaped state now, before anything depends
+on one character per side.
