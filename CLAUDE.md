@@ -229,10 +229,10 @@ You're building hands for a daemon so she can throw them: a fighting-game AI tha
 - Bets go in the ledger before the checks: `cd ~/robokohl && python -m robokohl.ledger add --by ... --prediction ... --falsifier ... --why ... --check-when ...`.
 - Every run that checks something gets receipts: raw data, the command and every output (failures included) in ~/house/repos/receipts/mystic-eyes/<YYYY-MM-DD>-<run>/, with a short README covering what ran, the commit, the result and which bet it settles. Scrub paths and keys.
 - Count in sessions and milestones, not calendar time.
-- Remembering how someone plays is just remembering (Kohl, 2026-12-26): the bot may keep a fading memory of any
-  opponent's habits (the read, the measured counters) keyed by their handle, with no personal information: no real
-  names, no messages or chat, no footage, nothing about them outside the game. It stays on this machine and is
-  deletable. Coaching someone (sensei, reports about them, their logs or replays shown or shared) needs their yes.
-  The population pool takes only aggregate scores, never one person's logs. Online play still waits for Fightcade
-  staff, and the bot is always labelled. "For real" mode never passes as a human in a bracket.
+- Remembering opponents is an open question for the community (Kohl, 2026-12-26). Kohl's view: without personal
+  information, a fading memory of how someone plays is just remembering, like a player who knows a rival's habits.
+  Until people weigh in: the in-match read works on anyone; anything kept between sets (profiles, the reasoner's
+  memory) is for people who said yes; coaching, reports and showing logs or replays need a yes; the population pool
+  takes only aggregate scores. Online play waits for Fightcade staff, the bot is always labelled, and "for real" mode
+  never passes as a human in a bracket.
 - Holy shit first when presenting the work. The misses get one straight line.

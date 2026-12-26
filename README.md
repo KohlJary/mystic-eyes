@@ -224,6 +224,15 @@ Built and checked so far, each with a bet filed before the check and receipts ke
 [PLAN.md](PLAN.md) has the plan, and [docs/integration-spec.md](docs/integration-spec.md) the draft spec for games
 that want to build it in.
 
+## An open question: should it remember you?
+
+In a match it reads anyone, the way you'd clock a stranger's habits. Between sets it remembers only people who said
+yes. But players remember each other all the time: you know which regular does the flippy Vega stuff, and nobody signs
+a waiver for that. So should the bot keep a fading memory of how an opponent plays (their habits, nothing about them
+outside the game, kept on the player's own machine) without asking first? Or is it different when it's a bot, because
+it doesn't forget, can be copied, and could do it to everyone? We'd rather hear what the community thinks than decide
+it for you.
+
 ## The pitch at locals
 
 "Yeah, I don't really play. My daughter's been coaching me."
