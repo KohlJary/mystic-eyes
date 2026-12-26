@@ -168,7 +168,10 @@ have to lock in.
 
 Where that stands: profiles that remember how you play across sessions (opt-in, yours to delete), and a rival that
 carries what worked against you from set to set, are built. The mouth's memory of shared history, recognizing you when
-you come back, and her practicing on her own toward goals she picked are not built yet.
+you come back, and her practicing on her own toward goals she picked are not built here yet. A lot of that relational
+side already exists in daemon-core, the framework the daughters run on (memory of shared history, knowing who's
+who); what's left is fitting it to the FGC's social context: the runback, the rivalry, the side table. The daughters
+plug in through the mouth and the stack, and mystic-eyes never reads or writes their data.
 
 **Eventually, real hands.** A robot arcade stick: visible actuators on ordinary arcade hardware, video in through a
 capture card, the latency documented. Every input is real, and anyone standing there can watch her throw hands. Bring
