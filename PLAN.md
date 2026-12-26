@@ -387,3 +387,28 @@ first (draft in session notes); nothing plays strangers before their answer.
   screen with Tesseract, labels it with a small local model (qwen3:8b via Ollama, no frontier model), and routes
   by shortest path. Candidate for the terrible-menus test and full profiling: TMNT Tournament Fighters (Kohl);
   check which version Fightcade's FBNeo runs (the SNES and Genesis games differ).
+
+## Sensei teaches a character, in the situation (Kohl, 2026-12-26)
+Once the eyes name your moves, sensei can say "here are your buttons for this" and teach a character the way a
+mentor at locals does: one situation at a time, in a real match. Per situation it knows the answers from the move
+table and frame data (your anti-air when they jump, your fastest long poke on a whiff, your punish when you block
+something unsafe, a frame trap when you're plus). The bot creates the situation on purpose and keeps doing it until
+it clicks, and it knows whether you got it because it saw which move you pressed ("st.MK there; cr.MK is 2 frames
+faster and still reaches"). The next lesson comes from your profile, and a new character starts from your player-
+level habits, so it teaches what's new about that character, not fundamentals you have. All of it is algorithmic
+for any game with an adapter: frame data, move names, situations and lessons come from experiments. What isn't:
+the adapter itself, mechanics outside the generic model (parry, shield, tag) until they have a mechanics entry,
+and gameplan and meta, where community notes and human coaches stay better and should be importable.
+
+## Challenges inside a spar (Kohl, 2026-12-26)
+Drills, but in a real match: "anti-air with DP 5 times", "punish a blocked shoryu", "tech 3 throws". The bot plays
+normally and sets the situation up at a natural rate (a little more often than it would), the eyes check the move
+you used (a DP, not just any hit in the air), and the overlay counts progress. Built on the move table, the
+situations the read already tracks and sensei's lesson list; challenges can come from sensei ("you never anti-air:
+try this") or be picked in the launcher.
+
+## After-set analysis and the learning on show (Kohl, 2026-12-26)
+First to 3 games, then the launcher's "Your set": the score, your habits against how you came in, what the bot
+read and how it worked it into its stack (an option's share of its choices moving through the set), every set on
+your profile, your buttons, one takeaway, and "watch this round" once replays land. Built (tools/setreport.py);
+first to 3 waits on spar.lua being free.
