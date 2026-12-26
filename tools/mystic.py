@@ -376,7 +376,13 @@ def inspect(open_it=True):
             w = sum(x["won"] for x in stt["sets"])
             l = sum(x["lost"] for x in stt["sets"])
             style = ", ".join(f"{k} x{v}" for k, v in reg["style"].items())
-            rows += (f"<tr><td><b>{esc(name)}</b><br><span class=dim>{esc(reg['blurb'])}</span></td>"
+            bio = reg.get("bio", {})
+            img = REPO / bio.get("portrait", "-")
+            pic = (f"<img src='{img.as_uri()}' alt='{esc(name)}' style='width:96px;border-radius:8px;float:left;"
+                   f"margin-right:10px'>" if img.is_file() else "")
+            rows += (f"<tr><td>{pic}<b>{esc(name)}</b> <span class=dim>({esc(bio.get('pronouns', ''))})</span><br>"
+                     f"{esc(bio.get('hook', ''))}<br><span class=dim>{esc(reg['blurb'])}. Tilts: "
+                     f"{esc(bio.get('tilt', ''))}</span></td>"
                      f"<td>{esc(rost[top[0][1]]['name'])} / {esc(rost[top[1][1]]['name'])}</td>"
                      f"<td>{len(stt['sets'])} sets, rounds {w}-{l}</td><td class=dim>{esc(style)}</td></tr>")
         parts.append("<h2>Regulars</h2><p class=dim>Synthetic sample players: each is the bot's brain driving P1 with "
