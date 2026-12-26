@@ -499,7 +499,7 @@ def watch_menu(ui):
             return
         i = next(k for k, it in enumerate(items) if it[0] == c)
         ui.play([sys.executable, str(pathlib.Path(__file__).with_name("replay.py")), "watch", str(log),
-                 "--round", c], f"round {c}")
+                 "--round", c, "--moments"], f"round {c}")   # slows and freezes on the key moments
 
 
 # ---- the lobby: one screen to set up a match (every setting a row you flip left/right, a card for who you'll meet) ----
