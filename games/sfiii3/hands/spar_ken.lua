@@ -114,7 +114,7 @@ end
 -- Options this character doesn't have (no routine: e.g. no ranged special) are dropped, never swapped for
 -- another. A style multiplier above 1 lifts the option to at least STYLE_FLOOR first: the read bends a
 -- regular's habits (fewer jumps against an anti-air) but doesn't erase them (Pip still jumps).
-local STYLE_FLOOR = 0.3
+local STYLE_FLOOR = 0.3   -- base-0 options (in every situation) exist only for styles: the bot never picks them
 local function pick(list)
   local kept = {}
   for _, e in ipairs(list) do
@@ -335,7 +335,7 @@ function H.step(seen)
   -- off to fireball range, a rushdown player walks in. Against the wall, backing off does nothing: stop trying.
   local pref = H.style and H.style._range
   if pref and not them.down then
-    local P, pull = pref * S, H.style._pull or 0.5
+    local P, pull = math.min(pref * S, 250), H.style._pull or 0.5   -- capped: the stage only gets so wide
     local cornered = backing_x and math.abs(me.x - backing_x) < 2
     if d < P - 30 * S and not cornered and chance(pull) then
       backing_x = me.x
@@ -348,7 +348,8 @@ function H.step(seen)
   end
 
   if d > 230 * S then
-    start(pick({ { "walk_in", 6 }, { "dash_in", 2 }, { "hadoken", 3 } }), "far away. close in or fireball")
+    start(pick({ { "walk_in", 6 }, { "dash_in", 2 }, { "hadoken", 3 }, { "jump_in", 0 }, { "guard", 0 } }),
+          "far away. close in or fireball")
   elseif d > 165 * S then
     start(pick({ { "walk_in", 6 }, { "dash_in", 1 }, { "hadoken", 2 }, { "guard", 3 + (jumpy and 6 or 0) },
                  { "jump_in", jumpy and 0 or 0.5 + 0.5 * L } }), jumpy and "mid range. you jump a lot, so I wait" or "mid range")
@@ -356,10 +357,11 @@ function H.step(seen)
     start(pick({ { "crmk", 1.5 + 1.5 * L }, { "crmk_fb", 1.5 * L }, { "stmk", 1 }, { "crmp", 1 },
                  { "walk_in", 2.5 }, { "walk_out", 2 }, { "guard", 5 + (jumpy and 5 or 0) },
                  { "jump_in", jumpy and 0 or 0.4 + 0.6 * L },
-                 { "neutral_jmk", 0.4 } }), jumpy and "footsies. you jump a lot, so I guard more" or "footsies")
+                 { "neutral_jmk", 0.4 }, { "hadoken", 0 } }), jumpy and "footsies. you jump a lot, so I guard more" or "footsies")
   else                                                  -- close: throws, chains, frame traps, or get out
     start(pick({ { "throw", 1 + L }, { "chain_low", 1.5 }, { "clmp", 1 }, { "crmp", 0.8 },
-                 { "guard", 4 - L }, { "walk_out", 2 }, { "shoryu", 0.3 * L } }), "close. throw, frame trap, or leave")
+                 { "guard", 4 - L }, { "walk_out", 2 }, { "shoryu", 0.3 * L },
+                 { "jump_in", 0 }, { "neutral_jmk", 0 } }), "close. throw, frame trap, or leave")
   end
   return advance()
 end
