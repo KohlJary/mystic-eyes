@@ -48,10 +48,12 @@ brain.level = tonumber(os.getenv("MYSTIC_LEVEL") or "") or 0.6
 local EXP = os.getenv("MYSTIC_SPAR_EXPERIMENT") or ""
 local EXPERIMENT = EXP == "1" or EXP == "learn" or EXP == "combos"  -- "1": read on/off by round (bet #249); "learn": read always on,
 local FACTOR = (EXP == "learn" or EXP == "combos") and EXP or "read" -- what works on/off by round (bet #252); "combos": combos on/off
-local ROUNDS = os.getenv("MYSTIC_SPAR_ROUNDS") == "1" or EXPERIMENT or VS_CPU
+local ROUNDS = os.getenv("MYSTIC_SPAR_ROUNDS") == "1" or EXPERIMENT or VS_CPU or os.getenv("MYSTIC_SENSEI") == "1"
 brain.adaptive = os.getenv("MYSTIC_SPAR_READ") == "1" or EXP == "learn"
 brain.learn = os.getenv("MYSTIC_SPAR_LEARN") == "1"
 brain.combos_on = os.getenv("MYSTIC_SPAR_COMBOS") == "1"
+brain.sensei = os.getenv("MYSTIC_SENSEI") == "1"     -- sensei v0: one habit at a time (rounds on)
+if brain.sensei then brain.learn = false end
 local PARTS = env("MYSTIC_SPAR_READ_PARTS")          -- "jumps" or "situations": use only that part of the read
 if PARTS == "jumps" then brain.read_situations = false elseif PARTS == "situations" then brain.read_jumps = false end
 local DUMMY_NAME = SELFTEST and env("MYSTIC_SPAR_DUMMY")
@@ -151,6 +153,8 @@ if env("MYSTIC_PLAYER") then
       (cold and "_cold" or "_warm") .. "_sets_" .. prof.sets)
   end
 end
+brain.sensei_begin()                     -- with a warm profile, sensei can name the lesson from the first round
+local sensei_msg, sensei_until = "", 0
 local function save_profile(res)
   if not prof then return end
   if res == "won" then prof_entry.bot_won = prof_entry.bot_won + 1 elseif res == "lost" then prof_entry.bot_lost = prof_entry.bot_lost + 1 end
@@ -286,6 +290,10 @@ local function round_end(frame)
     round_no, arm(), res, l1, l2, tostring(DUMMY_NAME), ab.attack, ab.jump, ab.nothing, ab.back,
     wk.attack, wk.jump, wk.nothing, r.jumps / (r.neutral / 600 + 1)))
   save_profile(res)                                  -- every round: the emulator can be closed at any moment
+  if brain.sensei then
+    sensei_msg, sensei_until = brain.sensei_round_end(), clock + 300
+    event(frame, "sensei_" .. sensei_msg:gsub("[^%w%.%,%:%-]", "_"))
+  end
 end
 local last_seen = nil          -- the delayed frame the brain last decided on (the overlay's ghost)
 local overlay = dofile(DIR .. "overlay.lua")
@@ -405,6 +413,9 @@ end
 local function draw()
   gui.text(8, 30, string.format("SPAR  you hit it %d   it hit you %d (%d anti-airs on %d jumps)   reaction %df  level %.1f",
     score.you_hit, score.it_hit, score.anti_airs, score.your_jumps, REACTION, brain.level))
+  if brain.sensei then
+    gui.text(8, 206, clock < sensei_until and sensei_msg or brain.sensei_status(), clock < sensei_until and 0xFFFF40FF or 0xFFFFFFFF)
+  end
   if os.getenv("MYSTIC_OVERLAY") ~= "off" then        -- full (default) or light
     overlay.draw(brain, last_seen, rws, REACTION)
   elseif last_event ~= "" then gui.text(8, 40, last_event) end

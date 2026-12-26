@@ -212,10 +212,12 @@ local reads = { after_block = { attack = 0, jump = 0, nothing = 0, back = 0 },
                 wakeup = { attack = 0, jump = 0, nothing = 0 }, jumps = 0, neutral = 0 }
 H.reads = reads
 local DECAY = 0.85                       -- recent habits count most: ~6-7 observations of memory
+local sensei_observe = nil               -- set below, once the lesson state exists
 local function observe(kind, resp)
   local t = reads[kind]
   for k in pairs(t) do t[k] = t[k] * DECAY end
   t[resp] = t[resp] + 1
+  if sensei_observe then sensei_observe(kind, resp) end
 end
 local function jump_rate()               -- jumps per 10 s of mid-range time
   return reads.jumps / (reads.neutral / 600 + 1)
@@ -231,6 +233,97 @@ local DEFAULTS = {
   after_block = { guard = 4, throw = 2, chain_low = 2, shoryu = 1, walk_out = 1 },
   wakeup = { chain_low = 3, throw = 3, guard = 2, walk_out = 1 },
 }
+-- ---- sensei v0: one habit at a time --------------------------------------------------------------------
+-- Picks the habit you show most (that it has a clean answer for), answers it with that answer every time, plays plain
+-- everywhere else, and grades you by whether your number moves. A lesson ends when the habit stays under 30% for two
+-- rounds; then the next one. Light on purpose: the point is to put it in front of people and hear what they think.
+H.sensei = false
+local LESSONS = {
+  { kind = "after_block", resp = "attack", counter = "shoryu", name = "pressing after your blocked string",
+    did = "pressed after %d of %d blocked strings", fix = "When your string ends, block." },
+  { kind = "wakeup", resp = "attack", counter = "bait_dp", name = "pressing buttons on wakeup",
+    did = "pressed a button on %d of %d wakeups", fix = "Getting up, block first." },
+  { kind = "jumps", resp = "jump", counter = "antiair", name = "jumping in",
+    did = "jumped %d times in %d seconds of footsies", fix = "Jump less. Walk and poke instead." },
+}
+local lesson, lessons_done = nil, {}
+local sround = { n = 0, habit = 0, punished = 0, neutral = 0 }
+H.sensei_log = {}                         -- per round: { lesson, n, habit, punished }
+local function lesson_share(L)
+  if L.kind == "jumps" then
+    local secs = reads.neutral / 60
+    return secs >= 10 and math.min(1, (reads.jumps / secs * 10) / 3) or 0, secs >= 10
+  end
+  local t, total = reads[L.kind], 0
+  for _, v in pairs(t) do total = total + v end
+  if total < 2 then return 0, false end
+  return t[L.resp] / total, true
+end
+local function pick_lesson()
+  local best, bs = nil, 0.4               -- nothing under 40% is a habit worth a lesson
+  for _, L in ipairs(LESSONS) do
+    if not lessons_done[L.name] then
+      local sh, enough = lesson_share(L)
+      if enough and sh > bs then best, bs = L, sh end
+    end
+  end
+  lesson = best
+  return best
+end
+function H.sensei_begin() if H.sensei then pick_lesson() end end
+function H.sensei_status()
+  if not lesson then return "SENSEI  watching for a habit" end
+  if lesson.kind == "jumps" then
+    return string.format("SENSEI  lesson: %s   this round %d jumps", lesson.name, sround.habit)
+  end
+  return string.format("SENSEI  lesson: %s   this round %d of %d", lesson.name, sround.habit, sround.n)
+end
+-- call at each round's end; returns the line to show between rounds
+function H.sensei_round_end()
+  local line
+  if not lesson then
+    pick_lesson()
+    line = lesson and ("SENSEI  found one: " .. lesson.name .. ". Next round, that's the lesson.")
+               or "SENSEI  nothing stands out yet. Keep playing; I'm watching."
+  else
+    local n = lesson.kind == "jumps" and math.floor(sround.neutral / 60 + 0.5) or sround.n
+    local rec = { lesson = lesson.name, n = n, habit = sround.habit, punished = sround.punished }
+    table.insert(H.sensei_log, rec)
+    local did = string.format(lesson.did, sround.habit, n)
+    if lesson.kind ~= "jumps" and sround.punished > 0 then
+      did = did .. string.format(". I punished it %d time%s", sround.punished, sround.punished == 1 and "" or "s")
+    end
+    -- graduated? the last two rounds of this lesson both under 30% (jumps: under 1 per 10 s), with enough chances
+    local ok, k = 0, #H.sensei_log
+    for i = k, math.max(1, k - 1), -1 do
+      local r = H.sensei_log[i]
+      if r.lesson == lesson.name then
+        local fine
+        if lesson.kind == "jumps" then fine = r.n >= 15 and r.habit / r.n * 10 <= 1
+        else fine = r.n >= 3 and r.habit / r.n <= 0.3 end
+        if fine then ok = ok + 1 end
+      end
+    end
+    if ok >= 2 then
+      lessons_done[lesson.name] = true
+      local was = lesson.name
+      pick_lesson()
+      line = string.format("SENSEI  %s. That one stuck. %s", did,
+        lesson and ("Next: " .. lesson.name .. ".") or ("Done with " .. was .. "; watching for the next habit."))
+    else
+      line = string.format("SENSEI  You %s. %s", did, lesson.fix)
+    end
+  end
+  sround = { n = 0, habit = 0, punished = 0, neutral = 0 }
+  return line
+end
+sensei_observe = function(kind, resp)
+  if H.sensei and lesson and lesson.kind == kind then
+    sround.n = sround.n + 1
+    if resp == lesson.resp then sround.habit = sround.habit + 1 end
+  end
+end
+
 -- ---- what works: each option's results per situation, scored from what I can see -------------------------
 -- A trial opens when a situational choice starts: your life dropping first is a win, mine a loss, neither within
 -- 90 seen frames (or before the next choice) is a wash. Scores decay like the read, so a counter that stops
@@ -245,6 +338,9 @@ local function settle(score)
   r.s, r.n = r.s * RDECAY + score, r.n * RDECAY + 1
   results[trial.kind][trial.opt] = r
   H.last_result = { kind = trial.kind, opt = trial.opt, score = score }
+  if H.sensei and lesson and trial.kind == lesson.kind and trial.opt == lesson.counter and score > 0 then
+    sround.punished = sround.punished + 1
+  end
   H.results_n = (H.results_n or 0) + 1
   trial = nil
 end
@@ -255,7 +351,10 @@ end
 local function choose(kind)
   local w = {}
   for k, v in pairs(DEFAULTS[kind]) do w[k] = v end
-  if H.adaptive and H.read_situations then
+  if H.sensei then
+    -- the lesson's situation: the clean answer to the habit, every time. Anywhere else: plain defaults, no read.
+    if lesson and lesson.kind == kind then w = { [lesson.counter] = 1 } end
+  elseif H.adaptive and H.read_situations then
     local t, total = reads[kind], 0
     for _, v in pairs(t) do total = total + v end
     if total >= 2 then                   -- no read on less than two observations
@@ -265,7 +364,7 @@ local function choose(kind)
       end
     end
   end
-  if H.learn then
+  if H.learn and not H.sensei then
     for k in pairs(w) do
       local m = H.learned(kind, k)
       if m then w[k] = w[k] * math.exp(LEARN_GAIN * m) end
@@ -321,8 +420,14 @@ function H.step(seen)
   local woke = prev and prev.them.down and not them.down
   if string_ended and not watch then watch = { kind = "after_block", t0 = seen.frame, d0 = d } end
   if woke then watch = { kind = "wakeup", t0 = seen.frame, d0 = d } end
-  if them.airborne and not their_jump_seen and d < 230 then reads.jumps = reads.jumps + 1 end
-  if d > 100 and d < 230 and not them.airborne and not me.airborne then reads.neutral = reads.neutral + 1 end
+  if them.airborne and not their_jump_seen and d < 230 then
+    reads.jumps = reads.jumps + 1
+    if H.sensei and lesson and lesson.kind == "jumps" then sround.habit = sround.habit + 1 end
+  end
+  if d > 100 and d < 230 and not them.airborne and not me.airborne then
+    reads.neutral = reads.neutral + 1
+    if H.sensei then sround.neutral = sround.neutral + 1 end
+  end
   local jumpy = H.adaptive and H.read_jumps and jump_rate() > 1.0
 
   -- an interrupt: a jump coming at me is answered even mid-walk (not mid-attack)
@@ -331,7 +436,8 @@ function H.step(seen)
     their_jump_seen = true
     local walking = cur == R.walk_in or cur == R.walk_out or cur == R.wait or cur == R.guard or cur == nil
     if walking and not me.airborne and not me.down and d < 170 and approaching ~= false
-       and chance((0.25 + 0.6 * L + (jumpy and 0.3 or 0)) * sty("_antiair")) then
+       and (H.sensei and lesson and lesson.kind == "jumps" and chance(0.95)
+            or chance((0.25 + 0.6 * L + (jumpy and 0.3 or 0)) * sty("_antiair"))) then
       start(chance(0.55) and "shoryu" or "crhp", "you jumped. anti-air")
     end
   end

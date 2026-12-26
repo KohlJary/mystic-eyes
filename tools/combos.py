@@ -6,7 +6,7 @@ usage: python tools/combos.py candidates <chara>      print the MYSTIC_LAB_COMBO
                                                        (combos-*.json, or lab-progress logs' "combo A > B k,k" lines)
 A link is worth testing when B's measured startup fits inside A's measured on-hit advantage (with slack: the
 lab decides). A cancel is worth testing from every fast normal into every special the lab found. The lab's
-experiment (P2 tries to jump every frame; any escape = no combo) is the only judge.
+experiment (P2 holds up from the first hit on; any escape before the last hit = no combo) is the only judge.
 """
 import json
 import pathlib
