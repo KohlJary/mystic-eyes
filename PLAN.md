@@ -263,3 +263,9 @@ MVP = the get-up-and-go loop: (1) scripts/mystic -> 3S -> spar, read on [built];
 delay, live tally, reason for each choice, in the voice; (3) a set against Kohl with the read on; (4) the review:
 the inspector's session view becomes the annotated timeline. Sensei drills, the arcade, learn-a-game, adapters and
 the robot wait until these four work end to end.
+
+## FightingICE as the packaged demo and outside benchmark (Kohl, 2026-12-25)
+DareFightingICE (Ritsumeikan): a 2D research fighter, Java 21 with a Python interface (pyftg), characters ZEN, GARNET,
+LUD, KFM, 15-frame delayed state by rule, a yearly competition. Use: the freely downloadable "try it, no ROM needed"
+demo, the second adapter implementation after 3S, and an outside benchmark against past competition bots. Check its
+license before bundling anything. 3S stays the showcase (video, pitch). Post-MVP.
