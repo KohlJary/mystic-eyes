@@ -249,3 +249,10 @@ voice and memory of you (trash talk, between-round banter, "still jumping off bl
 LLM layer while compiled hands play. Habits are situations, so a regular carries across games like the rival does.
 Regulars are invented, never clones of real players; a consenting player ("learn me" + "name me") can opt in to
 becoming one. Sensei can prescribe a regular ("play the turtle until you stop jumping in").
+
+## Way down the line: a robot on a real stick (Kohl, 2026-12-25)
+Show the work physically: an actuator rig on an actual arcade stick, doing the SPD 360 for real in front of the other
+player. Execution becomes physical (servo travel, gate, real drops), latency becomes measurable (high-speed camera:
+actuator delay adds to the 15 frames), and the eyes can go fully physical too (a camera on the screen instead of
+memory reads: the perception boundary is the lens). Same architecture: hands emit intents; a stick driver replaces
+joypad.set.
