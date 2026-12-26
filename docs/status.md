@@ -59,3 +59,18 @@ Message a mod only once these hold:
    (done today), combos per character, backdash, meter and supers.
 4. **Scanning end to end.** Cold boot to a live round with no 3S-specific code (docs/scanner.md).
 5. **Showcase what's built.** The profile filling in and the rival adapting across sets; sensei v0 in front of people.
+
+## Later on Dec 26
+- Shipped: the in-launcher guide and home manifesto; "Watch a round" (exact replays of your last set's rounds,
+  in the game window); a plain-English "What happened" at the top of the set report; tools/story.py (what the
+  reasoner thought of you, set by set, from its notebook history); licences (code MIT; spec, adapter contract
+  and knowledge/ CC0); Alex's command grabs (lab finds half-circle and 360 specials; Power Bomb became his best
+  wakeup option on its own).
+- Fixed from Kohl's sets: the overlay's "plan: none" (qwen3 wrote "none" as its line; now said from its picks);
+  Ibuki's hopping f.MK and f.HK counted as jumps (Kohl's jump counter reset, backup in local/players).
+- Bet #272 (reasoner with memory develops faster): no. +5.1 in sets 5-8 but short of the round floor, and the same
+  edge in sets 1-4: a level, not a curve. Stale X locks had starved the cornered dummy of displays; fixed.
+- Waiting on Kohl: OpenGameArt licence check and a Puffolotti zip (automated reads refused); /add-dir for
+  local/pages so the calling card can be published as a private page; outreach (IKEMEN Discord, MFFA, Puffolotti).
+- Open: in the Alex-vs-turtle self-test, round 1 ran 238k frames before ending (timer?); look before trusting
+  long self-tests with Alex. spar.lua's own jump_landed events still count hops (the brain and report don't).
