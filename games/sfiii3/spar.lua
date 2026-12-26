@@ -96,17 +96,18 @@ local last_event = ""
 -- One line per decision: what it picked, why, the odds it rolled, and the read it had at that moment.
 -- The play-by-play (tools/playbyplay.py) is written from these lines plus the watcher log.
 local last_decisions = nil
+local last_read_sig = ""
 local function q(s) return '"' .. tostring(s):gsub('[%c"\\]', '') .. '"' end
+local function tl(t, order)
+  local parts = {}
+  for _, k in ipairs(order) do parts[#parts + 1] = string.format('%s:%.2f', q(k), (t or {})[k] or 0) end
+  return "{" .. table.concat(parts, ",") .. "}"
+end
 local function log_decision(frame, seen)
   last_decisions = brain.decisions
   if not log then return end
   local opts = {}
   for _, e in ipairs(brain.options or {}) do opts[#opts + 1] = string.format('[%s,%.2f]', q(e[1]), e[2]) end
-  local function tl(t, order)
-    local parts = {}
-    for _, k in ipairs(order) do parts[#parts + 1] = string.format('%s:%.2f', q(k), (t or {})[k] or 0) end
-    return "{" .. table.concat(parts, ",") .. "}"
-  end
   local r = brain.reads or {}
   log:write(string.format('{"t":%d,"decision":{"seen_frame":%d,"routine":%s,"why":%s,"options":[%s],"read_on":%s,' ..
     '"after_block":%s,"wakeup":%s,"jump_rate":%.2f,"distance":%d}}\n', frame, seen.frame, q(brain.current), q(brain.why),
@@ -262,6 +263,15 @@ local function before()
     local ok, intent = pcall(brain.step, seen)
     if brain.last_choice then event(frame, "choice_" .. brain.last_choice .. "_read_" .. arm()) end
     if ok and brain.decisions ~= last_decisions then log_decision(frame, seen) end
+  if ok and log and type(brain.reads) == "table" then                -- every change to the read, so footage and log agree exactly
+    local r = brain.reads
+    local sig = tl(r.after_block, { "attack", "jump", "nothing", "back" }) .. tl(r.wakeup, { "attack", "jump", "nothing" })
+    if sig ~= last_read_sig then
+      last_read_sig = sig
+      log:write(string.format('{"t":%d,"read":{"after_block":%s,"wakeup":%s}}\n', frame,
+        tl(r.after_block, { "attack", "jump", "nothing", "back" }), tl(r.wakeup, { "attack", "jump", "nothing" })))
+    end
+  end
     if not ok then print("spar brain error: " .. tostring(intent)); event(frame, "brain_error"); intent = {} end
     intent = intent or {}
     local right = seen.me.facing == 1
@@ -296,6 +306,15 @@ local function draw()
   if os.getenv("MYSTIC_OVERLAY") ~= "off" then        -- full (default) or light
     overlay.draw(brain, last_seen, rws, REACTION)
   elseif last_event ~= "" then gui.text(8, 40, last_event) end
+  if os.getenv("MYSTIC_REC") == "1" then
+    -- recording sync: the game frame number as 16 black/white 4x4 blocks along the top-left edge. tools/reel.py reads
+    -- it back from each video frame, so every frame of footage maps to an exact log line; the cut crops it away.
+    local f = memory.readdword(0x02007F00)
+    for i = 0, 15 do
+      local on = math.floor(f / 2 ^ i) % 2 == 1
+      gui.box(i * 4, 0, i * 4 + 3, 3, on and 0xFFFFFFFF or 0x000000FF, on and 0xFFFFFFFF or 0x000000FF)
+    end
+  end
   if score.ken and score.ken ~= KEN then gui.text(8, 50, "P2 isn't Ken (chara " .. score.ken .. "): the brain plays Ken's moves") end
 end
 
