@@ -15,6 +15,8 @@ import json
 import re
 import sys
 
+DECAY = 0.85                 # the brain's read: every answer decays the tally by 0.85 and adds 1 to what they did
+
 COUNTERS = {"after_block": {"attack": {"shoryu"}, "throw": {"shoryu", "walk_out"}, "jump": {"guard"},
                             "nothing": {"throw", "chain_low"}, "back": {"crmk"}},
             "wakeup": {"attack": {"bait_dp"}, "throw": {"walk_out", "bait_dp"}, "jump": {"guard"},
@@ -48,7 +50,7 @@ def score(paths):
                 if prev:
                     for kind in ("after_block", "wakeup"):
                         a, b = prev.get(kind) or {}, cur.get(kind) or {}
-                        up = [k for k in b if b[k] > a.get(k, 0) + 0.5]
+                        up = [k for k in b if abs(b[k] - (DECAY * a.get(k, 0) + 1)) < 0.03]   # the brain's update
                         if len(up) == 1 and kind in pending:
                             actual = up[0]
                             opt, arm, pred = pending.pop(kind)
