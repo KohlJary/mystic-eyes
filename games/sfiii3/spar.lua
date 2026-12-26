@@ -417,7 +417,11 @@ local function before()
 
   if not inm then
     -- get to a versus round: coin, start, pick (P2 always Ken, by id), pick a super art
-    local t = clock % 90
+    -- vs the CPU: the arcade picks its fighter from the game's RNG, and a headless boot is identical every time, so
+    -- MYSTIC_SPAR_CPU_DELAY (frames) holds the coin back to land the dice somewhere else: a different CPU opponent
+    local delay = VS_CPU and tonumber(os.getenv("MYSTIC_SPAR_CPU_DELAY") or "") or 0
+    if clock < delay then joypad.set(inp); return end
+    local t = (clock - delay) % 90
     for i, pfx in ipairs({ "P1", "P2" }) do
       if pfx == "P2" or (SELFTEST and not VS_CPU) then
         local st = rb(SEL_STATE[i])
