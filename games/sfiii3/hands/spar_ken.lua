@@ -197,6 +197,22 @@ local function lead_of(r)                 -- frames of lead-in before the routin
 end
 local pending_punish = nil
 
+-- ---- wakeup timing: learn how long they stay down, act on their real wake frame, strikes timed as meaties ------
+-- I see them REACTION frames late, so reacting to "they got up" hands them the first move. A player who knows the
+-- knockdown presses before the wake so the attack is already out when they become hittable.
+H.meaty_on = true
+local down_durs, kd_at, meaty, kd_key = { all = {} }, nil, nil, nil   -- durations per knockdown cause (my move)
+local STRIKE_S = { chain_low = 4, clmp = 4, crmp = 5 }  -- startup of the routine's first hit (Ken; crmk from the profile)
+local function median_down(key)
+  local l = down_durs[key or "all"]
+  if not l or #l == 0 then l = down_durs.all end
+  if #l == 0 then return nil end
+  local t = {}
+  for i, v in ipairs(l) do t[i] = v end
+  table.sort(t)
+  return t[math.floor((#t + 1) / 2)]
+end
+
 -- ---- spacing (lab reach and duration for every move): where their poke ends, and whether a whiff leaves time ----
 H.spacing_on = true
 local BODY = 25                           -- reach is measured from the attacker's x; the target's front is ~this further
@@ -709,6 +725,22 @@ function H.step(seen)
   local woke = prev and prev.them.down and not them.down
   if string_ended and not watch then watch = { kind = "after_block", t0 = seen.frame, d0 = d, corner = H.corner } end
   if woke then watch = { kind = "wakeup", t0 = seen.frame, d0 = d, corner = H.corner } end
+  if them.down and not (prev and prev.them.down) then
+    kd_at, meaty = seen.frame, nil
+    kd_key = type(H.current) == "string" and H.current:gsub("^punish:", "") or "?"   -- what I did that put them down
+  end
+  if woke and kd_at then
+    local dur = seen.frame - kd_at
+    if dur > 10 and dur < 200 then
+      for _, k in ipairs({ "all", kd_key }) do
+        local l = down_durs[k] or {}
+        down_durs[k] = l
+        l[#l + 1] = dur
+        if #l > 6 then table.remove(l, 1) end
+      end
+    end
+    kd_at = nil
+  end
   if liftoff and liftoff.clean and not liftoff.counted and them.y > JUMP_HEIGHT and liftoff.d < 230 then
     liftoff.counted = true
     reads.jumps = reads.jumps + 1
@@ -778,7 +810,9 @@ function H.step(seen)
     start(choose("after_block"), H.adaptive and "your string ended. my read on that picks" or "your string ended. my habits pick")
     return advance()
   end
-  if woke and not me.airborne and not me.down and d < 160 and (cur == nil or guarding or cur == R.walk_in) then
+  local meaty_fired = meaty and meaty.fired
+  if woke then meaty = nil end
+  if woke and not meaty_fired and not me.airborne and not me.down and d < 160 and (cur == nil or guarding or cur == R.walk_in) then
     start(choose("wakeup"), H.adaptive and "you're getting up. my read on that picks" or "you're getting up. my habits pick")
     return advance()
   end
@@ -804,6 +838,27 @@ function H.step(seen)
     return advance()
   end
 
+  -- they're down, and I know how long for: pick the wakeup option now and time it to their real wake frame
+  local D = H.meaty_on and them.down and kd_at and median_down(kd_key)
+  if D and not me.airborne and not me.down and d < 120 then
+    local wake = kd_at + D                     -- in their (seen) frames
+    if not meaty and seen.frame >= wake - H.REACTION - 10 then
+      local opt = choose("wakeup")
+      local S = STRIKE_S[opt] or (opt == "crmk" and (mine("poke").startup or 7)) or nil
+      meaty = { opt = opt, at = S and (wake - H.REACTION - S + 1) or (wake - H.REACTION), strike = S ~= nil }
+    end
+    if meaty and not meaty.fired then
+      if seen.frame >= meaty.at then
+        meaty.fired = true
+        start(meaty.opt, meaty.strike and string.format("you get up in %d frames. meaty %s", D, meaty.opt)
+              or string.format("you get up in %d frames. ready with %s", D, meaty.opt))
+        return advance()
+      end
+      cur = nil
+      H.current, H.why, H.options = "wait", "you're down. timing your wakeup", nil
+      return {}
+    end
+  end
   -- they're down: close in for their wakeup
   if them.down and d > 80 then start("walk_in", "you're down. walking in for your wakeup"); return advance() end
 
