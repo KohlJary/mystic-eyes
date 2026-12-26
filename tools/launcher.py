@@ -307,10 +307,19 @@ class UI:
         self.frame(f"Starting {title}", "the launcher comes back when the game closes")
         pygame.display.flip()
         pygame.display.quit()                 # free the screen (and the stick) for the game
+        reasoner = None
+        if os.environ.get("MYSTIC_REASONER") == "1" or "--env=MYSTIC_REASONER=1" in cmd:
+            try:                                  # beside the game, never in it: it only writes a plan file
+                reasoner = subprocess.Popen([sys.executable, str(pathlib.Path(__file__).with_name("reasoner.py"))],
+                                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            except OSError as e:
+                print(f"reasoner didn't start: {e}")
         try:
             subprocess.run(cmd)
         except OSError as e:
             print(f"couldn't start the game: {e}")
+        if reasoner and reasoner.poll() is None:
+            reasoner.terminate()
         pygame.display.init()
         self.screen = pygame.display.set_mode((W, H), pygame.FULLSCREEN | pygame.SCALED if self.full else 0)
         pygame.display.set_caption("Mystic Eyes")

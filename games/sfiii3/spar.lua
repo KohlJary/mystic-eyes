@@ -313,6 +313,25 @@ local function round_start(frame)
   end
   event(frame, string.format("round_start_%d_%s_%s", round_no, FACTOR, arm()))
 end
+-- a set: first to SET_FT games (a game is first to 2 rounds; draws don't count). 0 = endless. When it ends, the set
+-- screen shows for 5 s and the emulator closes itself, so the launcher comes back with the set report.
+local SET_FT = tonumber(env("MYSTIC_SPAR_FT") or "") or 0
+local games, game_rounds = { you = 0, bot = 0 }, { you = 0, bot = 0 }
+local set_over = nil                     -- { winner, at } once the set is decided
+local function count_game(frame, res)
+  if res == "draw" then return end
+  local w = (res == "won") and "bot" or "you"
+  game_rounds[w] = game_rounds[w] + 1
+  if game_rounds[w] < 2 then return end
+  games[w] = games[w] + 1
+  game_rounds = { you = 0, bot = 0 }
+  event(frame, string.format("game_end_%s_won_games_you_%d_bot_%d", w, games.you, games.bot))
+  if prof_entry then prof_entry.games_you, prof_entry.games_bot = games.you, games.bot end
+  if SET_FT > 0 and games[w] >= SET_FT and not set_over then
+    set_over = { winner = w, at = clock }
+    event(frame, string.format("set_end_%s_won_you_%d_bot_%d", w, games.you, games.bot))
+  end
+end
 local function round_end(frame)
   local res = (l2 > l1) and "won" or ((l1 > l2) and "lost" or "draw")   -- from the bot's side (P2)
   tally[arm()][res] = tally[arm()][res] + 1
@@ -321,6 +340,7 @@ local function round_end(frame)
   event(frame, string.format("round_end_%d_" .. FACTOR .. "_%s_bot_%s_life_%d_%d_dummy_%s_ab_a%.1f_j%.1f_n%.1f_b%.1f_wk_a%.1f_j%.1f_n%.1f_jr%.2f",
     round_no, arm(), res, l1, l2, tostring(DUMMY_NAME), ab.attack, ab.jump, ab.nothing, ab.back,
     wk.attack, wk.jump, wk.nothing, r.jumps / (r.neutral / 600 + 1)))
+  count_game(frame, res)
   save_profile(res)                                  -- every round: the emulator can be closed at any moment
   if brain.sensei then
     sensei_msg, sensei_until = brain.sensei_round_end(), clock + 300
@@ -360,6 +380,16 @@ local function before()
     if SELFTEST then inp["P1 " .. k] = false end
   end
   clock = clock + 1
+  if set_over then                                   -- the set is decided: hands off, then close after the set screen
+    joypad.set(inp)
+    if clock - set_over.at >= 300 then
+      save_profile(nil)
+      if log then log:flush(); log:close(); log = nil end
+      print("mystic-eyes: set over, closing")
+      os.exit(0)
+    end
+    return
+  end
 
   local inm = in_match()
   if inm and not was_in then round_start(memory.readdword(0x02007F00)) end
@@ -498,6 +528,13 @@ local function draw()
   end
   if score.ken and score.ken ~= KEN then gui.text(8, 50, "P2 isn't Ken (chara " .. score.ken .. "): the brain plays Ken's moves") end
   if brain.plan_on and brain.plan and brain.plan.line then gui.text(8, 210, "plan: " .. brain.plan.line, 0x80FFFFFF) end
+  if set_over then
+    gui.box(70, 80, 314, 150, 0x000000D0, 0xFFFFFFFF)
+    gui.text(150, 92, "SET OVER", 0xFFFF40FF)
+    gui.text(100, 108, string.format("%s  -  you %d, bot %d", set_over.winner == "you" and "you win the set" or "the bot takes the set",
+      games.you, games.bot))
+    gui.text(100, 126, string.format("back to the launcher in %d s", math.max(0, math.ceil((300 - (clock - set_over.at)) / 60))))
+  end
 end
 
 emu.registerbefore(before)

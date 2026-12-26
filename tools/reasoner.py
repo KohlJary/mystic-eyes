@@ -432,7 +432,7 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--tag")
     ap.add_argument("--log")
-    ap.add_argument("--model", default="qwen2.5:1.5b")
+    ap.add_argument("--model", default="qwen3:8b")     # the bets' model; the shipped build will want smaller
     ap.add_argument("--host", default="http://localhost:11434")
     ap.add_argument("--format", default="v1", choices=["v0", "v1"])
     a = ap.parse_args()

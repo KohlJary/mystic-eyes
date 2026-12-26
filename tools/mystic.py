@@ -58,6 +58,10 @@ KNOBS = [
     ("mode", "mode", "MYSTIC_SENSEI", [("", "spar: it plays you, reads you, plays against your habits"),
                                        ("1", "sensei: picks one habit, punishes only that, tells you between rounds")], ""),
     ("rounds", "rounds", "MYSTIC_SPAR_ROUNDS", [("1", "real rounds"), ("0", "endless (timer held, life refills)")], "1"),
+    ("set", "set", "MYSTIC_SPAR_FT", [("3", "first to 3 games, then the set report"), ("2", "first to 2 games"),
+                                      ("5", "first to 5 games"), ("0", "no end: play until you close it")], "3"),
+    ("reasoner", "reasoner", "MYSTIC_REASONER", [("", "off"), ("1", "on: a local model nudges its stack mid-round "
+                                                                    "(needs Ollama; in test)")], ""),
     ("read", "mid-match read", "MYSTIC_SPAR_READ", [("1", "on: tallies your habits, plays against them"),
                                                     ("0", "off: fixed habits")], "1"),
     ("learn", "what works", "MYSTIC_SPAR_LEARN", [("1", "on: scores its own options, leans on what pays"),

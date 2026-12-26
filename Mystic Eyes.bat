@@ -104,6 +104,8 @@ rem ---- go --------------------------------------------------------------------
 set MYSTIC_SPAR_P2=!BOT!
 set MYSTIC_LEVEL=!LV!
 set MYSTIC_SPAR_ROUNDS=1
+rem a set is first to 3 games; then the bot closes the game and the set is in your profile
+set MYSTIC_SPAR_FT=3
 set MYSTIC_SPAR_READ=1
 set MYSTIC_SPAR_LEARN=1
 set MYSTIC_OVERLAY=full
