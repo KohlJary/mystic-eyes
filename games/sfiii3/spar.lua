@@ -78,6 +78,17 @@ do
   local okc, combos = pcall(dofile, DIR .. "..\\..\\knowledge\\sfiii3\\combos.lua")
   if okc and combos and combos[KEN] and brain.set_combos then brain.set_combos(combos[KEN]) end
 end
+-- an arcade regular as your opponent (the launcher's lobby): P2 wears their style, dice and level, the same way a
+-- watched regular wears them as P1. Set by the launcher: MYSTIC_P2_REGULAR, MYSTIC_P2_STYLE, MYSTIC_P2_SEED,
+-- MYSTIC_P2_LEVEL (MYSTIC_SPAR_P2 is the character they brought).
+P2_REGULAR = env("MYSTIC_P2_REGULAR")
+if P2_REGULAR and env("MYSTIC_P2_STYLE") then
+  local st = {}
+  for k, v in env("MYSTIC_P2_STYLE"):gmatch("([%w_]+)=([%d%.]+)") do st[k] = tonumber(v) end
+  brain.style = st
+  brain.seed(tonumber(env("MYSTIC_P2_SEED") or "") or 777)
+  brain.level = tonumber(env("MYSTIC_P2_LEVEL") or "") or 0.6
+end
 
 local P1, P2 = 0x02068C6C, 0x02069104
 local rb, rw, rws = memory.readbyte, memory.readword, memory.readwordsigned
@@ -188,9 +199,12 @@ local function log_decision(frame, seen)
   local opts = {}
   for _, e in ipairs(brain.options or {}) do opts[#opts + 1] = string.format('[%s,%.2f]', q(e[1]), e[2]) end
   local r = brain.reads or {}
-  log:write(string.format('{"t":%d,"decision":{"seen_frame":%d,"routine":%s,"why":%s,"options":[%s],"read_on":%s,"learn_on":%s,' ..
+  local tilts = {}                                    -- the plan's factor on each option, and where (the plan audit)
+  for _, e in ipairs((brain.tilts and brain.tilts.list) or {}) do tilts[#tilts + 1] = string.format('[%s,%.3f]', q(e[1]), e[2]) end
+  local sit = brain.tilts and brain.tilts.sit or brain.situation or ""
+  log:write(string.format('{"t":%d,"decision":{"seen_frame":%d,"routine":%s,"why":%s,"options":[%s],"sit":%s,"tilts":[%s],"read_on":%s,"learn_on":%s,' ..
     '"after_block":%s,"wakeup":%s,"jump_rate":%.2f,"distance":%d,"plan":%d,"corner":%s}}\n', frame, seen.frame, q(brain.current), q(brain.why),
-    table.concat(opts, ","), tostring(brain.adaptive == true), tostring(brain.learn == true),
+    table.concat(opts, ","), q(sit), table.concat(tilts, ","), tostring(brain.adaptive == true), tostring(brain.learn == true),
     tl(r.after_block, { "attack", "throw", "jump", "nothing", "back" }), tl(r.wakeup, { "attack", "throw", "jump", "nothing" }),
     brain.jump_rate and brain.jump_rate() or 0, seen.distance, (brain.plan_on and brain.plan and brain.plan.id) or 0, q(brain.corner or "mid")))
   log:flush()

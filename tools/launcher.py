@@ -552,7 +552,12 @@ def game_menu(ui, pack, st):
             renv = regular_menu(ui, pack, st)
             if renv is None:
                 continue
-            return "play", renv
+            # your settings too (set length, reasoner, combos), so a watched match is a set that ends, with the
+            # same bot you'd face; what the regular brings wins
+            env = M.knob_env(st)
+            env.update(renv)
+            env["MYSTIC_SENSEI"] = ""            # nobody to teach
+            return "play", env
         return mode, {}
 
 

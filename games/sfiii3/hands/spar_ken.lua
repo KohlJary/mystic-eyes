@@ -111,6 +111,8 @@ end
 
 local cur, step, left = nil, 0, 0
 local pending_opts = nil   -- the weighted list behind the next start(), for the overlay
+local pending_tilts = nil  -- the plan's factor on each option of that pick, for the plan audit (declared before
+                           -- start(), which reads it: declared later, start() would see a global nil)
 -- ---- combos (lab-verified: knowledge/<game>/combos.lua via tools/combos.py) ------------------------------
 -- A combo extends a single move. Which ones it may use is principle, not a list: in neutral only those ending in
 -- a normal (blocked, about as safe as the poke alone); when the opponent is visibly stuck (a whiff punish) the ones
@@ -177,7 +179,8 @@ local function start(name, why, punish)
   cur, step, left = routine, 1, routine[1][1]
   H.why = why or ""          -- in the bot's own words, for the overlay and the log
   H.options = pending_opts   -- nil when the choice wasn't a weighted pick (a reaction, a coin flip)
-  pending_opts = nil
+  H.tilts = pending_opts and pending_tilts or nil
+  pending_opts, pending_tilts = nil, nil
   H.decisions = (H.decisions or 0) + 1
 end
 local function busy() return cur ~= nil end
@@ -201,7 +204,7 @@ H.situation = "neutral"
 H.PLAN_MIN, H.PLAN_MAX = 0.67, 1.5          -- v1 plans nudge the read; they can't overrule it
 
 local function pick(list)
-  local kept = {}
+  local kept, tilts = {}, {}
   for _, e in ipairs(list) do
     if R[e[1]] then
       local w = e[2]
@@ -214,7 +217,9 @@ local function pick(list)
       if H.plan_on and H.plan then
         local t = H.plan.sit and H.plan.sit[H.situation]
         if t and t[e[1]] then                   -- v1: per situation, bounded
-          w = w * math.max(H.PLAN_MIN, math.min(H.PLAN_MAX, t[e[1]]))
+          local f = math.max(H.PLAN_MIN, math.min(H.PLAN_MAX, t[e[1]]))
+          w = w * f
+          tilts[#tilts + 1] = { e[1], f }
         elseif H.plan.w and H.plan.w[e[1]] then -- v0: global (bet #262 showed it fights the read)
           w = w * math.max(0.25, math.min(3, H.plan.w[e[1]]))
         end
@@ -225,6 +230,7 @@ local function pick(list)
   if #kept == 0 then kept = { { "guard", 1 } } end
   list = kept
   pending_opts = list
+  pending_tilts = { sit = H.situation, list = tilts }
   local total = 0
   for _, e in ipairs(list) do total = total + e[2] end
   local r = rand(total)
