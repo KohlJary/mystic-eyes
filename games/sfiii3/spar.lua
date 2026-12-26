@@ -20,6 +20,9 @@ end
 local DIR = script_dir()
 
 local SELFTEST = os.getenv("MYSTIC_SPAR_SELFTEST") == "1"
+-- vs the game's own CPU: only P2 (the bot) coins in and starts, so arcade mode puts the CPU on P1. Nobody of ours
+-- drives P1, and rounds are real (arcade). A test opponent we didn't write.
+local VS_CPU = SELFTEST and os.getenv("MYSTIC_SPAR_VS_CPU") == "1"
 local function env(k) local v = os.getenv(k); if v == "" then return nil end; return v end
 if not SELFTEST or env("MYSTIC_SPAR_WATCH") then dofile(DIR .. "watcher.lua") end   -- a person's play is logged; a self-test's only on request (demos)
 local perception = dofile(DIR .. "hands\\perception.lua")
@@ -43,11 +46,12 @@ local replay_i = 0
 local REACTION = tonumber(os.getenv("MYSTIC_REACTION") or "") or 15
 brain.level = tonumber(os.getenv("MYSTIC_LEVEL") or "") or 0.6
 local EXP = os.getenv("MYSTIC_SPAR_EXPERIMENT") or ""
-local EXPERIMENT = EXP == "1" or EXP == "learn"    -- "1": read on/off by round (bet #249); "learn": read always on,
-local FACTOR = EXP == "learn" and "learn" or "read" -- what works on/off by round (bet #252)
-local ROUNDS = os.getenv("MYSTIC_SPAR_ROUNDS") == "1" or EXPERIMENT
+local EXPERIMENT = EXP == "1" or EXP == "learn" or EXP == "combos"  -- "1": read on/off by round (bet #249); "learn": read always on,
+local FACTOR = (EXP == "learn" or EXP == "combos") and EXP or "read" -- what works on/off by round (bet #252); "combos": combos on/off
+local ROUNDS = os.getenv("MYSTIC_SPAR_ROUNDS") == "1" or EXPERIMENT or VS_CPU
 brain.adaptive = os.getenv("MYSTIC_SPAR_READ") == "1" or EXP == "learn"
 brain.learn = os.getenv("MYSTIC_SPAR_LEARN") == "1"
+brain.combos_on = os.getenv("MYSTIC_SPAR_COMBOS") == "1"
 local PARTS = env("MYSTIC_SPAR_READ_PARTS")          -- "jumps" or "situations": use only that part of the read
 if PARTS == "jumps" then brain.read_situations = false elseif PARTS == "situations" then brain.read_jumps = false end
 local DUMMY_NAME = SELFTEST and env("MYSTIC_SPAR_DUMMY")
@@ -65,6 +69,9 @@ do
     elseif ok and profiles and profiles[KEN] then brain.set_profile(profiles[KEN]); PROFILE_STATUS = "loaded"
     else PROFILE_STATUS = "missing"; print("spar: no profile for chara " .. KEN .. "; the brain will press Ken's inputs") end
   end
+  -- lab-verified combos for the bot's character (tools/combos.py)
+  local okc, combos = pcall(dofile, DIR .. "..\\..\\knowledge\\sfiii3\\combos.lua")
+  if okc and combos and combos[KEN] and brain.set_combos then brain.set_combos(combos[KEN]) end
 end
 
 local P1, P2 = 0x02068C6C, 0x02069104
@@ -258,12 +265,15 @@ local was_in, round_no, l1, l2 = false, 0, 0, 0
 local tally = { on = { won = 0, lost = 0, draw = 0 }, off = { won = 0, lost = 0, draw = 0 } }
 local function arm()
   if FACTOR == "learn" then return brain.learn and "on" or "off" end
+  if FACTOR == "combos" then return brain.combos_on and "on" or "off" end
   return brain.adaptive and "on" or "off"
 end
 local function round_start(frame)
   round_no = round_no + 1
   if EXPERIMENT then
-    if FACTOR == "learn" then brain.learn = (round_no % 2 == 1) else brain.adaptive = (round_no % 2 == 1) end
+    if FACTOR == "learn" then brain.learn = (round_no % 2 == 1)
+    elseif FACTOR == "combos" then brain.combos_on = (round_no % 2 == 1); brain.adaptive = true
+    else brain.adaptive = (round_no % 2 == 1) end
   end
   event(frame, string.format("round_start_%d_%s_%s", round_no, FACTOR, arm()))
 end
@@ -297,7 +307,7 @@ local function before()
     -- get to a versus round: coin, start, pick (P2 always Ken, by id), pick a super art
     local t = clock % 90
     for i, pfx in ipairs({ "P1", "P2" }) do
-      if pfx == "P2" or SELFTEST then
+      if pfx == "P2" or (SELFTEST and not VS_CPU) then
         local st = rb(SEL_STATE[i])
         if st == 2 or st == 4 then
           if t == 30 + i * 10 then inp[pfx .. " Weak Punch"] = true end
@@ -388,7 +398,7 @@ local function before()
       last_switches = DUMMIES.switches
       event(frame, "dummy_switch_" .. last_switches .. "_to_" .. tostring(DUMMIES.phase))
     end
-  elseif SELFTEST then scrub(inp) end
+  elseif SELFTEST and not VS_CPU then scrub(inp) end
   joypad.set(inp)
 end
 

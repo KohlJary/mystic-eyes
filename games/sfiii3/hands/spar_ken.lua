@@ -91,9 +91,68 @@ end
 
 local cur, step, left = nil, 0, 0
 local pending_opts = nil   -- the weighted list behind the next start(), for the overlay
-local function start(name, why)
-  cur, step, left = R[name], 1, R[name][1][1]
+-- ---- combos (lab-verified: knowledge/<game>/combos.lua via tools/combos.py) ------------------------------
+-- A combo extends a single move. Which ones it may use is principle, not a list: in neutral only those ending in
+-- a normal (blocked, about as safe as the poke alone); when the opponent is visibly stuck (a whiff punish) the ones
+-- ending in a special too. No hit-confirm: 15 frames late, it can't see a hit in time to cancel on it.
+H.combos_on = false
+local COMBO = {}          -- routine name -> { neutral = routine, punish = routine, desc = ... }
+local BRAIN_NAME = { ["cr.MK"] = "crmk", ["cr.MP"] = "crmp", ["st.MK"] = "stmk", ["cr.HK"] = "sweep",
+                     ["cr.LK"] = "chain_low", ["cr.HP"] = "crhp" }
+local function move_inputs(name)          -- name -> pre (list), press, hold
+  local st, b = name:match("^(%a%a)%.(%u%u)$")
+  if st then
+    local d = st == "cr"
+    return d and { { down = true } } or {}, { down = d, [string.lower(b)] = true }, d and { down = true } or {}
+  end
+  local nm, btn = name:match("^(.-)[%.%+](%u%u)$")
+  local motion = ({ hadoken = "qcf", shoryu = "dp", tatsu = "qcb" })[nm] or nm
+  local bb = btn and string.lower(btn)
+  if motion == "qcf" then return { { down = true }, { down = true, fwd = true } }, { fwd = true, [bb] = true }, {} end
+  if motion == "qcb" then return { { down = true }, { down = true, back = true } }, { back = true, [bb] = true }, {} end
+  if motion == "dp" then return { { fwd = true }, { down = true } }, { down = true, fwd = true, [bb] = true }, {} end
+  return nil
+end
+local function combo_routine(c)
+  local apre, apress, ahold = move_inputs(c.a)
+  local bpre, bpress = move_inputs(c.b)
+  if not (apress and bpress) then return nil end
+  local frames = {}
+  for i = 1, c.k + 40 do frames[i] = ahold end
+  frames[1] = apress
+  for i, x in ipairs(bpre) do frames[c.k - #bpre + i - 1] = x end
+  frames[c.k] = bpress
+  for i = c.k + 1, c.k + 40 do frames[i] = {} end
+  local out = {}
+  for i, x in ipairs(apre) do out[#out + 1] = { 1, x } end
+  for i = 1, #frames do out[#out + 1] = { 1, frames[i] } end
+  return out
+end
+function H.set_combos(list)   -- list: { {a=, b=, k=, window=}, ... } verified for this character
+  COMBO = {}
+  for _, c in ipairs(list or {}) do
+    local name = BRAIN_NAME[c.a]
+    local r = name and combo_routine(c)
+    if r then
+      local e = COMBO[name] or {}
+      local ends_normal = c.b:match("^%a%a%.%u%u$") ~= nil
+      local slot = ends_normal and "neutral" or "punish"
+      if not e[slot] or c.window > e[slot .. "_w"] then e[slot], e[slot .. "_w"], e[slot .. "_d"] = r, c.window, c.a .. " > " .. c.b end
+      COMBO[name] = e
+    end
+  end
+end
+
+local function start(name, why, punish)
+  local routine = R[name]
   H.current = name
+  local e = H.combos_on and COMBO[name]
+  if e then
+    local r = (punish and e.punish) or e.neutral or (punish and nil)
+    local d = (punish and e.punish and e.punish_d) or (e.neutral and e.neutral_d)
+    if r then routine = r; H.current = name .. "+combo"; why = (why or "") .. " (combo: " .. d .. ")" end
+  end
+  cur, step, left = routine, 1, routine[1][1]
   H.why = why or ""          -- in the bot's own words, for the overlay and the log
   H.options = pending_opts   -- nil when the choice wasn't a weighted pick (a reaction, a coin flip)
   pending_opts = nil
@@ -327,7 +386,7 @@ function H.step(seen)
 
   -- whiff punish: they're mid-attack and out of reach of their own button, I'm in sweep range
   if them.attacking and d > 110 * S and d < 175 * S and chance(0.15 + 0.35 * L) then
-    start(chance(0.5) and "crmk" or "sweep", "you whiffed in my range. punish")
+    start(chance(0.5) and "crmk" or "sweep", "you whiffed in my range. punish", true)
     return advance()
   end
 
@@ -339,7 +398,9 @@ function H.step(seen)
     local cornered = backing_x and math.abs(me.x - backing_x) < 2
     if d < P - 30 * S and not cornered and chance(pull) then
       backing_x = me.x
-      start("walk_out", "I like it at range. backing off"); return advance()
+      -- holding range: back off, or use the keep-away tool if I have one (a style lifts it from base 0)
+      local c = pick({ { "walk_out", 1 }, { "hadoken", 0 } })
+      start(c, c == "walk_out" and "I like it at range. backing off" or "I like it at range. keep-away"); return advance()
     elseif d > P + 40 * S and chance(pull) then
       backing_x = nil
       start(chance(0.3) and "dash_in" or "walk_in", "closing to where I like it"); return advance()
