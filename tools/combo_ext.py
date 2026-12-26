@@ -2,6 +2,7 @@
 
 usage: python tools/combo_ext.py candidates <chara> <run>   the MYSTIC_LAB_COMBOS string for one lab run
        python tools/combo_ext.py run <chara>... [--jobs N]   every run for those characters, headless
+       python tools/combo_ext.py verify <chara>... [--jobs N] the Fightcade lab re-tests the fast lab's super finds
        python tools/combo_ext.py build                       knowledge/sfiii3/combos-ext.json from the results
        python tools/combo_ext.py top [n]                     the n biggest per character
 
@@ -122,18 +123,19 @@ def candidates(chara, run):
     return out
 
 
-def run_all(charas, jobs=3):
-    pending = [(c, r) for c in charas for r in RUNS]
+def run_all(charas, jobs=3, runs=RUNS, items=None, prefix="cx"):
+    items = items or candidates
+    pending = [(c, r) for c in charas for r in runs]
     live = []
     while pending or live:
         live = [x for x in live if x[0].poll() is None]
         while pending and len(live) < jobs:
             c, r = pending.pop(0)
-            cs = candidates(c, r)
+            cs = items(c, r)
             if not cs:
                 print(f"{c} {r}: no candidates; skipped")
                 continue
-            tag = f"cx{c}{r}"
+            tag = f"{prefix}{c}{r}"
             done = WATCH / f"lab-progress-{tag}.txt"
             done.unlink(missing_ok=True)
             env = {"MYSTIC_SPAR_THEN_LAB": "1", "MYSTIC_P1_CHARA": str(c), "MYSTIC_SPAR_P2": "11",
@@ -152,6 +154,20 @@ def run_all(charas, jobs=3):
     print("all runs finished", flush=True)
 
 
+def verify_items(chara, run):
+    """the fast lab's finds for this run that the Fightcade lab hasn't checked yet: every combo with a super in it,
+    re-tested in Fightcade around the fast window (+-2)"""
+    f = WATCH / f"combos-{chara}-fast-cx{chara}{run}.json"
+    if not f.exists():
+        return []
+    out = []
+    for c in json.load(open(f))["combos"]:
+        names = [p.split("@")[0] for p in c["prefix"].split(">")] + [c["b"]]
+        if c["frames"] and any(n in SUPERS for n in names):
+            out.append(f"{c['prefix']}>{c['b']}@{max(2, min(c['frames']) - 2)}-{max(c['frames']) + 2}")
+    return out
+
+
 def build():
     """newest result per (chara, run); a row per chain that combos: its press frames fixed at the middle of the
     longest unbroken window, with the damage measured there."""
@@ -159,11 +175,12 @@ def build():
     for f in sorted(WATCH.glob("combos-*-cx*.json")):
         if "-fast-" in f.name:
             continue                           # the fast lab finds; only the Fightcade lab's results count
-        m = re.search(r"-cx(\d+)(sa\d|crouch)\.json$", f.name)
+        m = re.search(r"-(cx|cv)(\d+)(sa\d|crouch)\.json$", f.name)
         if m:
-            newest[(int(m.group(1)), m.group(2))] = f
+            newest[(int(m.group(2)), m.group(3), m.group(1))] = f
     rows = []
-    for (chara, run), f in sorted(newest.items()):
+    seen = set()
+    for (chara, run, _), f in sorted(newest.items(), key=lambda kv: (kv[0][0], kv[0][1], kv[0][2] != "cv")):
         d = json.load(open(f))
         own = C.own_hits_until(chara)
         for c in d["combos"]:
@@ -184,6 +201,9 @@ def build():
             if not 0 < dmg <= 160:
                 continue
             names = [p.split("@")[0] for p in c["prefix"].split(">")] + [c["b"]]
+            if (chara, run, c["prefix"], c["b"]) in seen:
+                continue                       # verified (cv) and searched (cx) both have it: the verify run wins
+            seen.add((chara, run, c["prefix"], c["b"]))
             rows.append({"chara": chara, "run": run, "p2": "crouch" if run == "crouch" else "stand",
                          "meter": run.startswith("sa"), "sa": int(run[2]) if run.startswith("sa") else None,
                          "chain": f"{c['prefix']}>{c['b']}@{k}", "moves": names, "n": c["n"],
@@ -212,6 +232,10 @@ if __name__ == "__main__":
         jobs = int(a[a.index("--jobs") + 1]) if "--jobs" in a else 3
         ids = [int(x) for i, x in enumerate(a) if i > 0 and x.isdigit() and a[i - 1] != "--jobs"]
         run_all(ids, jobs)
+    elif a[0] == "verify":                     # Fightcade re-tests the fast lab's super finds
+        jobs = int(a[a.index("--jobs") + 1]) if "--jobs" in a else 4
+        ids = [int(x) for i, x in enumerate(a) if i > 0 and x.isdigit() and a[i - 1] != "--jobs"]
+        run_all(ids, jobs, runs=["sa1", "sa2", "sa3"], items=verify_items, prefix="cv")
     elif a[0] == "build":
         build()
     elif a[0] == "top":

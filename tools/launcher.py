@@ -745,9 +745,19 @@ def game_menu(ui, pack, st):
         modes = [(k, m["label"], m["note"] + (f". Playing as {who or 'guest'}." if k == "play" else "."))
                  for k, m in pack["modes"].items()]
         modes.insert(1, ("regular", "Watch a regular", "One of the arcade's regulars plays the bot, on your screen."))
+        if (M.REPO / "knowledge" / pack.get("id", "sfiii3") / "combos-ext.json").exists():
+            modes.append(("combos", "Combo book", "Every combo the lab proved in the game, per character: damage, "
+                          "the timing window, what it needs. Easiest-for-its-damage marked. Opens in your browser."))
         mode = ui.menu(pack["title"], modes)
         if mode is None:
             return None
+        if mode == "combos":
+            import subprocess
+            import combo_book
+            combo_book.OUT.parent.mkdir(parents=True, exist_ok=True)
+            combo_book.OUT.write_text(combo_book.page())
+            subprocess.Popen(["xdg-open", str(combo_book.OUT)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            continue
         if mode == "play":
             bot = character_menu(ui, pack, st)
             if bot is None:
