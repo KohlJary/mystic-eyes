@@ -34,14 +34,12 @@ Change at most 5 options."""
 
 COUNTERS = {"after_block": {"attack": "shoryu", "throw": "shoryu", "jump": "guard", "nothing": "throw", "back": "crmk"},
             "wakeup": {"attack": "bait_dp", "throw": "walk_out", "jump": "guard", "nothing": "throw"}}
-DESC = {"shoryu": "invincible uppercut: beats attacks and throws, loses big if blocked",
-        "bait_dp": "stand off their wakeup, block their button, punish it",
-        "guard": "block and wait", "throw": "throw them (beats waiting and blocking)",
-        "chain_low": "fast low jabs (beats slow buttons and walking)", "crmk": "crouching medium kick poke",
-        "crmk_fb": "crouching kick into fireball (a pressure combo)", "crmp": "crouching medium punch poke",
-        "clmp": "close medium punch (frame trap)", "stmk": "standing medium kick poke", "hadoken": "fireball",
-        "walk_in": "walk forward", "walk_out": "walk back out of range", "dash_in": "dash forward",
-        "jump_in": "jump in with a kick (risky: anti-airs beat it)", "neutral_jmk": "jump straight up with a kick"}
+DESC = {"shoryu": "invincible uppercut, very unsafe if blocked", "bait_dp": "block briefly, then uppercut",
+        "guard": "block and wait", "throw": "throw", "chain_low": "fast low jabs", "crmk": "crouching medium kick",
+        "crmk_fb": "crouching kick into fireball", "crmp": "crouching medium punch", "clmp": "close medium punch",
+        "stmk": "standing medium kick", "hadoken": "fireball", "walk_in": "walk forward",
+        "walk_out": "walk back out of range", "dash_in": "dash forward", "jump_in": "jump in with a kick",
+        "neutral_jmk": "jump straight up with a kick"}
 SIT = {"after_block": "after the opponent's blocked string", "wakeup": "when the opponent gets up"}
 
 
@@ -185,8 +183,8 @@ OPTS = {"after_block": ["guard", "throw", "chain_low", "shoryu", "walk_out", "cr
 
 TACTICAL = """You coach a fighting-game AI (Street Fighter III: 3rd Strike, Ken) live, mid-round. Its arithmetic
 already reads the opponent's habits and counters them; you nudge it. For each situation pick one option to lean on
-and one to avoid, or "none". Lean on what counters the opponent's habit and has been scoring; avoid what keeps
-losing. Respect the record of your past nudges: if a lean lost, drop it. Don't change a nudge that is winning.
+and one to avoid, or "none". Trust the measured scores (what each option actually scored when the opponent did that) over
+any theory: lean on the option that scores best against their most common answer; avoid what keeps losing. Respect the record of your past nudges: if a lean lost, drop it. Don't change a nudge that is winning.
 Answer JSON only."""
 
 STRATEGIC = """You are the strategist for a fighting-game AI (Street Fighter III: 3rd Strike, Ken). The round just
@@ -198,6 +196,7 @@ class State:
     def __init__(self):
         self.read, self.rounds, self.won, self.lost = {}, 0, 0, 0
         self.outcomes = []           # (kind, option, score, plan id)
+        self.measured = collections.defaultdict(lambda: [0.0, 0])   # (kind, their answer, option) -> [score sum, n]
         self.last_round = ""
         self.offset = 0
 
@@ -218,6 +217,13 @@ class State:
             elif "outcome" in r:
                 o = r["outcome"]
                 self.outcomes.append((o["kind"], o["option"], o["score"], o.get("plan", 0)))
+                if o.get("resp"):
+                    m = self.measured[(o["kind"], o["resp"], o["option"])]
+                    m[0] += o["score"]; m[1] += 1
+            elif "label" in r:
+                o = r["label"]
+                m = self.measured[(o["kind"], o["resp"], o["option"])]
+                m[0] += o["score"]; m[1] += 1
             elif "event" in r and r["event"].startswith("round_end"):
                 self.rounds += 1
                 self.won += "_bot_won_" in r["event"]
@@ -264,8 +270,14 @@ def tactical_prompt(state, plans, notebook, live):
         out.append(f"\nSituation {kind} ({SIT[kind]}):")
         if tot > 0:
             top = sorted(t.items(), key=lambda kv: -kv[1])
-            out.append("  opponent does: " + ", ".join(f"{k} {100 * v / tot:.0f}%" for k, v in top if v / tot >= 0.05)
-                       + f"; the read's counter is {COUNTERS[kind].get(top[0][0], '?')}")
+            out.append("  opponent does: " + ", ".join(f"{k} {100 * v / tot:.0f}%" for k, v in top if v / tot >= 0.05))
+            for resp, v in top[:2]:
+                if v / tot < 0.15:
+                    continue
+                ms = sorted(((o, sn) for (k2, r2, o), sn in state.measured.items() if k2 == kind and r2 == resp and sn[1] >= 3),
+                            key=lambda kv: -kv[1][0] / kv[1][1])
+                if ms:
+                    out.append(f"  measured, when they {resp}: " + ", ".join(f"{o} {sn[0] / sn[1]:+.2f} ({sn[1]})" for o, sn in ms[:4]))
         sc = collections.defaultdict(lambda: [0, 0])
         for k, o, s, _ in recent:
             if k == kind:
