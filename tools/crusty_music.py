@@ -122,6 +122,68 @@ def compose(bars=40, seed=2007):
     return head + b"".join(t.bytes() for t in tracks)
 
 
+def compose_numetal(bars=48, seed=2001):
+    """Original 2001-style nu-metal: D minor at 100 bpm. Quiet verse (piano arpeggio, filtered beat, sub bass),
+    a loud chorus (drop-D power-chord chugs, open hats, a big string pad), synth "scratch" stabs in the gaps. Its own
+    riffs and melody, generated per seed: the era's sound, not anyone's song."""
+    rng = random.Random(seed)
+    beat, bar, six = PPQ, PPQ * 4, PPQ // 4
+    tracks = [Track() for _ in range(7)]
+    meta, drums, bass, gtr, keys, pad, fx = tracks
+    meta.raw(0, b"\xFF\x51\x03" + struct.pack(">I", int(60_000_000 / 100))[1:])
+    for t, ch, prog in ((bass, 1, 34), (gtr, 2, 30), (keys, 3, 0), (pad, 4, 49), (fx, 5, 81)):
+        t.raw(0, bytes([0xC0 | ch, prog]))
+    D1 = 26                                    # drop-D low string
+    prog_v = [0, 5, 3, 10]                     # i, iv, III, VII (from D): Dm, Gm, F, C
+    prog_c = [0, 10, 5, 3]
+    # one chug rhythm and one piano figure per song, generated, reused like a real song does
+    chug = [s16 for s16 in range(16) if s16 in (0, 3, 6, 8, 10) or (s16 in (12, 13, 14) and rng.random() < 0.7)]
+    figure = [rng.choice([0, 3, 7, 12, 15, 10]) for _ in range(8)]
+    hook = [rng.choice([0, 3, 5, 7, 10, 12]) for _ in range(4)]
+    for b in range(bars):
+        t0 = b * bar
+        sec = (b // 8) % 3                     # 0 verse, 1 chorus, 2 verse...
+        loud = sec == 1 or b >= bars - 8
+        prog = prog_c if loud else prog_v
+        root = prog[(b // 2) % 4]
+        # drums: half-time feel, kick on 1 and the "and" of 2, snare on 3; louder hats in the chorus
+        for s16 in range(16):
+            t = t0 + s16 * six
+            if s16 in (0, 6, 10) or (loud and s16 == 14):
+                drums.note(t, six, 9, 36, 110 if loud else 85)
+            if s16 in (8,):
+                drums.note(t, six, 9, 38, 120 if loud else 90)
+            if s16 % 2 == 0:
+                drums.note(t, six, 9, 46 if loud else 42, 75 if loud else 50)
+        if b % 8 == 0:
+            drums.note(t0, beat, 9, 57, 120)
+        if loud:
+            for s16 in chug:                   # palm-muted drop-D chugs: root + fifth + octave
+                for iv in (0, 7, 12):
+                    gtr.note(t0 + s16 * six, six - 20, 2, D1 + 12 + root + iv, 105)
+            for iv in (0, 3, 7):
+                pad.note(t0, bar - 10, 4, 62 + root + iv, 60)
+            bass.note(t0, bar // 2 - 10, 1, D1 + root, 100)
+            bass.note(t0 + bar // 2, bar // 2 - 10, 1, D1 + root, 100)
+            if b % 2 == 0:                     # the chorus hook, on the lead synth an octave up
+                for i, h in enumerate(hook):
+                    fx.note(t0 + i * beat, beat - 30, 5, 74 + root + h, 95)
+        else:
+            for i, f in enumerate(figure):     # the sad piano arpeggio
+                keys.note(t0 + i * 2 * six, 2 * six, 3, 62 + root + f, 70)
+                keys.note(t0 + bar // 2 + i * six, six, 3, 62 + root + figure[(i + 3) % 8], 55) if i < 4 else None
+            bass.note(t0, bar - 20, 1, D1 + 12 + root, 80)
+            if b % 4 == 3:                     # synth "scratch" stabs into the next bar
+                for k in range(4):
+                    fx.note(t0 + 3 * beat + k * (six // 1), six // 2, 5, 84 + (k % 2) * 5, 100)
+    tend = bars * bar
+    for iv in (0, 7, 12):
+        gtr.note(tend, bar, 2, D1 + 12 + iv, 115)
+    drums.note(tend, beat, 9, 57, 127)
+    head = b"MThd" + struct.pack(">IHHH", 6, 1, len(tracks), PPQ)
+    return head + b"".join(t.bytes() for t in tracks)
+
+
 if __name__ == "__main__":
     a = sys.argv[1:]
     if not a:
@@ -129,5 +191,9 @@ if __name__ == "__main__":
         sys.exit(1)
     seed = int(a[a.index("--seed") + 1]) if "--seed" in a else 2007
     bars = int(a[a.index("--bars") + 1]) if "--bars" in a else 40
-    open(a[0], "wb").write(compose(bars, seed))
-    print(f"wrote {a[0]}: {bars} bars at {TEMPO_BPM} bpm, about {bars * 4 * 60 / TEMPO_BPM:.0f} s")
+    if "--numetal" in a:
+        open(a[0], "wb").write(compose_numetal(bars, seed if "--seed" in a else 2001))
+        print(f"wrote {a[0]}: {bars} bars of nu-metal at 100 bpm, about {bars * 4 * 60 / 100:.0f} s")
+    else:
+        open(a[0], "wb").write(compose(bars, seed))
+        print(f"wrote {a[0]}: {bars} bars at {TEMPO_BPM} bpm, about {bars * 4 * 60 / TEMPO_BPM:.0f} s")
