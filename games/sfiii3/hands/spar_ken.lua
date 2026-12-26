@@ -303,6 +303,10 @@ local function jump_rate()               -- jumps per 10 s of mid-range time
   return reads.jumps / (reads.neutral / 600 + 1)
 end
 function H.jump_rate() return jump_rate() end   -- for the overlay
+-- "a lot": the gap in every spar log on file (167 sets, 2026-12-26): people and regulars who rarely jump sit at
+-- 0.7-1.35 (Kohl 1.08: background jumps plus hops), jumpers at 2.6+ (Pip 2.68, Vex 3.55, Gamble 4.18). 1.0 was below
+-- everyone, so it called everyone jumpy. 2.0 sits in the gap.
+H.JUMPY = 2.0
 -- Choose from defaults, or (read on) defaults shifted toward the counter of what they tend to do.
 COUNTERS = {
   -- a throw after my blocked string: shoryu's startup can't be thrown, or step out of range and let it whiff;
@@ -661,7 +665,7 @@ function H.step(seen)
     reads.neutral = reads.neutral * JUMP_FADE + 1
     if H.sensei then sround.neutral = sround.neutral + 1 end
   end
-  local jumpy = H.adaptive and H.read_jumps and jump_rate() > 1.0
+  local jumpy = H.adaptive and H.read_jumps and jump_rate() > H.JUMPY
 
   -- an interrupt: a jump coming at me is answered even mid-walk (not mid-attack)
   local approaching = prev and math.abs(them.x - me.x) < math.abs(prev.them.x - prev.me.x)

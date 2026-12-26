@@ -162,7 +162,7 @@ function M.draw(brain, seen, rws, reaction)
   expect("wakeup")
   gui.text(x, y + 1, "in neutral:", DIM); y = y + 9; expect("neutral")
   local jr = brain.jump_rate and brain.jump_rate() or 0
-  gui.text(x, y + 1, string.format("jumps per 10s: %.1f%s", jr, jr > 1.0 and "  (a lot)" or ""), WHITE)
+  gui.text(x, y + 1, string.format("jumps per 10s: %.1f%s", jr, jr > (brain.JUMPY or 2.0) and "  (a lot)" or ""), WHITE)
 end
 
 return M
