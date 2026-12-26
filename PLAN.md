@@ -297,3 +297,18 @@ sensei." In build order:
    in the lab, compiled routines with hit-confirm; what-works scores them like any option.
 5. **Sensei**: picks one habit from the profile, drills it, grades by whether the rival's read stops paying there.
 Everything else (Discord, the arcade, other games) builds on these.
+
+## "Learn a game", end to end, no handlebars (Kohl, 2026-12-25)
+
+Its own chapter of the video, and a real milestone: "that's the part that would make Boon sit the fuck up, as a
+fellow engineer." The bar: point it at a game it has never seen and walk away. No hand-written addresses, menu
+scripts or move lists. It must, on its own:
+1. **Navigate menus into training mode** and store the path as a deterministic routine (screen state -> input).
+2. **Find the memory map**: positions, life, animation/state ids, hitboxes, by perturbing the game (move a player,
+   take damage) and diffing memory, the way a person uses a cheat-engine search.
+3. **Identify the roster**: character select -> per-character id; in-game move lists to seed the lab where present.
+4. **Lab the moves** with savestates (the method already proven on 3S: startup, active, recovery, reach, advantage).
+5. **Write the adapter file** (docs/adapter-spec.md format) so the next person starts from it.
+A local model may reason about menus and screens; everything it learns is stored as deterministic data and routines.
+The demo: a fresh game, one command, the knowledge file at the end, then the bot sparring with it. The check: the
+generated file against the hand-made 3S one, field by field (3S first, as the known answer; then a second game).
