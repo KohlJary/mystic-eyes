@@ -345,3 +345,11 @@ reach with no travel = a ranged tool, with travel = a rush, fast startup with a 
   circles, dp, charges, double motions, button combos) x buttons, keep inputs that make a new animation, dedupe,
   classify by effect. Fills 3S's roster properly (the fixed list misses Urien's and Remy's real specials).
 - **Second game (post-MVP):** Weaponlord, lots of specials with long inputs: the stress test for discovery.
+- **Modern titles (later): read the move list.** For Tekken-sized games (strings, stances, long inputs) blind
+  search is hopeless: Mystic navigates to the command list (and training-mode frame data where shown), reads it
+  (OCR, or the game's data files where readable), turns entries into input sequences, and the lab still verifies
+  each by effect. The list says where to look; the experiment says what's true.
+- **Combos from first principles (Kohl: "for generalization"):** candidates only from the lab's measurements
+  (B's startup inside A's on-hit advantage; fast normals into every discovered special); the lab's test (P2 tries
+  to jump every frame; any escape = no combo) is the only judge; the brain uses them by principle (punish when
+  the opponent's measured recovery exceeds the combo's startup; confirm only off strings long enough to see).
