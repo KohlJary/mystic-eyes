@@ -276,8 +276,24 @@ local function arm()
   if FACTOR == "combos" then return brain.combos_on and "on" or "off" end
   return brain.adaptive and "on" or "off"
 end
+-- Replays: at each round start, a savestate next to the logs (local/replays, git-ignored, never shipped). The
+-- watcher's round log starts on this same frame, so the state plus its inputs reproduce the round exactly
+-- (games/sfiii3/replay.lua, tools/replay.py). On for people's sets; self-tests only with MYSTIC_REPLAYS=1.
+local REPLAYS = env("MYSTIC_REPLAYS") == "1" or (not SELFTEST and env("MYSTIC_REPLAYS") ~= "0")
+local REPLAY_DIR = DIR .. "..\\..\\local\\replays\\"
+if REPLAYS then os.execute('mkdir "' .. REPLAY_DIR:gsub("\\$", "") .. '" 2>nul') end
+local function save_replay_state(frame, n)
+  if not REPLAYS then return end
+  local name = LOG_NAME:gsub("%.jsonl$", "") .. "-m" .. n .. ".fs"
+  local ok, err = pcall(function() savestate.save(savestate.create(REPLAY_DIR .. name)) end)
+  if log then
+    log:write(string.format('{"t":%d,"replay_state":"%s","ok":%s}\n', frame, name, tostring(ok))); log:flush()
+  end
+  if not ok then print("spar: replay savestate failed: " .. tostring(err)) end
+end
 local function round_start(frame)
   round_no = round_no + 1
+  save_replay_state(frame, round_no)
   if EXPERIMENT then
     if FACTOR == "learn" then brain.learn = (round_no % 2 == 1)
     elseif FACTOR == "combos" then brain.combos_on = (round_no % 2 == 1); brain.adaptive = true
