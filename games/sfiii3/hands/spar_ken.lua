@@ -269,7 +269,9 @@ local function tally(t, resp)
   for k in pairs(t) do t[k] = t[k] * DECAY end
   t[resp] = (t[resp] or 0) + 1
 end
+local label_trial = nil                  -- set below: gives the open trial (or the one just settled) its label
 local function observe(kind, resp, corner)
+  if label_trial then label_trial(kind, resp) end
   tally(reads[kind], resp)
   if corner and reads.corner[corner] then tally(reads.corner[corner][kind], resp) end
   if sensei_observe then sensei_observe(kind, resp) end
@@ -398,16 +400,60 @@ local function bump(t, opt, score)
   r.s, r.n = r.s * RDECAY + score, r.n * RDECAY + 1
   t[opt] = r
 end
+-- the measured counter table: what each option scored, given what they actually did in that exchange. The typed
+-- COUNTERS are only a prior (bets #262-#264: in these hands several typed counters lose). [corner or "all"][kind][resp][opt]
+H.counters = "typed"                                 -- "measured" uses this table instead of COUNTERS (experiment factor)
+local measured = {}
+local MPRIOR, MPRIOR_N, MGAIN = 0.3, 3, 4.0          -- prior score for a typed counter, worth 3 trials; weight x e^(4 x E)
+local function mt(corner, kind, resp)
+  measured[corner] = measured[corner] or {}
+  measured[corner][kind] = measured[corner][kind] or {}
+  measured[corner][kind][resp] = measured[corner][kind][resp] or {}
+  return measured[corner][kind][resp]
+end
+local function record_measured(kind, resp, opt, score, corner)
+  bump(mt("all", kind, resp), opt, score)
+  if corner then bump(mt(corner, kind, resp), opt, score) end
+end
+H.measured = measured
+local unlabeled = nil                                -- a trial settled before their answer was seen
 local function settle(score)
   bump(results[trial.kind], trial.opt, score)
+  if trial.resp then record_measured(trial.kind, trial.resp, trial.opt, score, trial.corner)
+  else unlabeled = { kind = trial.kind, opt = trial.opt, score = score, corner = trial.corner } end
   if trial.corner then bump(results_c[trial.corner][trial.kind], trial.opt, score) end
-  H.last_result = { kind = trial.kind, opt = trial.opt, score = score, corner = trial.corner }
+  H.last_result = { kind = trial.kind, opt = trial.opt, score = score, corner = trial.corner, resp = trial.resp }
   if H.sensei and lesson and trial.kind == lesson.kind and trial.opt == lesson.counter and score > 0 then
     sround.punished = sround.punished + 1
   end
   H.results_n = (H.results_n or 0) + 1
   trial = nil
 end
+label_trial = function(kind, resp)
+  if trial and trial.kind == kind and not trial.resp then trial.resp = resp
+  elseif unlabeled and unlabeled.kind == kind then
+    record_measured(kind, resp, unlabeled.opt, unlabeled.score, unlabeled.corner)
+    H.last_label = { kind = kind, resp = resp, opt = unlabeled.opt, score = unlabeled.score }
+    unlabeled = nil
+  end
+end
+-- expected score of an option given what they did: measured, shrunk toward the typed prior
+local function mhat(kind, resp, opt, corner)
+  local prior = (COUNTERS[kind][resp] and COUNTERS[kind][resp][opt]) and MPRIOR or 0
+  local r = nil
+  if corner then
+    local t = measured[corner] and measured[corner][kind] and measured[corner][kind][resp]
+    r = t and t[opt]
+    if r and r.n < 3 then r = nil end
+  end
+  if not r then
+    local t = measured.all and measured.all[kind] and measured.all[kind][resp]
+    r = t and t[opt]
+  end
+  if not r then return prior end
+  return (r.s + prior * MPRIOR_N) / (r.n + MPRIOR_N)
+end
+H.mhat = mhat
 function H.learned(kind, opt, corner)                  -- shrunk mean score in [-1, 1], or nil if never tried
   local rc = corner and results_c[corner] and results_c[corner][kind] and results_c[corner][kind][opt]
   if rc and rc.n >= 3 then return rc.s / (rc.n + 1) end   -- this corner's own record, once it has one
@@ -420,6 +466,27 @@ local function choose(kind)
   if H.sensei then
     -- the lesson's situation: the clean answer to the habit, every time. Anywhere else: plain defaults, no read.
     if lesson and lesson.kind == kind then w = { [lesson.counter] = 1 } end
+  elseif H.adaptive and H.read_situations and H.counters == "measured" then
+    local t = reads[kind]
+    local c = H.corner_read and reads.corner[H.corner] and reads.corner[H.corner][kind]
+    if c then
+      local ct = 0
+      for _, v in pairs(c) do ct = ct + v end
+      if ct >= 2 then t = c end
+    end
+    local total = 0
+    for _, v in pairs(t) do total = total + v end
+    local opts = {}
+    for k in pairs(DEFAULTS[kind]) do opts[k] = true end
+    for _, cs in pairs(COUNTERS[kind]) do for k in pairs(cs) do opts[k] = true end end
+    w = {}
+    for k in pairs(opts) do
+      local e = 0
+      if total > 0 then
+        for resp, n in pairs(t) do e = e + (n / total) * mhat(kind, resp, k, H.corner_read and H.corner or nil) end
+      end
+      w[k] = (DEFAULTS[kind][k] or 1) * math.exp(MGAIN * e)
+    end
   elseif H.adaptive and H.read_situations then
     local t, total = reads[kind], 0
     local c = H.corner_read and reads.corner[H.corner] and reads.corner[H.corner][kind]
@@ -436,7 +503,7 @@ local function choose(kind)
       end
     end
   end
-  if H.learn and not H.sensei then
+  if H.learn and not H.sensei and H.counters ~= "measured" then   -- the measured table already is the learning
     for k in pairs(w) do
       local m = H.learned(kind, k, H.corner_read and H.corner or nil)
       if m then w[k] = w[k] * math.exp(LEARN_GAIN * m) end
