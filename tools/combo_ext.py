@@ -172,7 +172,7 @@ def build():
     """newest result per (chara, run); a row per chain that combos: its press frames fixed at the middle of the
     longest unbroken window, with the damage measured there."""
     newest = {}
-    for f in sorted(WATCH.glob("combos-*-cx*.json")):
+    for f in sorted(WATCH.glob("combos-*-c[xv]*.json")):
         if "-fast-" in f.name:
             continue                           # the fast lab finds; only the Fightcade lab's results count
         m = re.search(r"-(cx|cv)(\d+)(sa\d|crouch)\.json$", f.name)
