@@ -375,3 +375,10 @@ who opted in, and always down for the runback. Rank, rivalry and run-it-back all
 per-player history, regulars' records). Hands can be a virtual pad (uinput, seen by Wine as a controller), so
 nothing technical marks it as a bot: the label and Fightcade staff's OK are the safeguard. Kohl contacts staff
 first (draft in session notes); nothing plays strangers before their answer.
+- **Mechanics by effect (Kohl: MvC2 tags, air dashes; "is it cheating to look up the manual?" No.)** Text (manual,
+  move list, wiki) is a prior; the experiment is the truth. A probe battery runs input patterns (double taps, down-up,
+  button pairs, inputs in the air, while blocking, while hit) in each state and records what changed: ground speed
+  burst = dash/backdash; horizontal move with no jump arc = air dash; second upward push = double jump; higher apex =
+  super jump; another character object active or appearing = tag/assist; meter or state-flag changes = meter
+  mechanics, parry, guard break. Effects cluster into capabilities the intents vocabulary can name. A source used as
+  a prior can't also be the held-out test: for 3S the lab never read the wiki, so the wiki could grade it.
