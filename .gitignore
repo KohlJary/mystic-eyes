@@ -5,3 +5,8 @@ data/gamedata/
 tools/ha6dump
 games/sfiii3/mystic-watch/
 tools/*.exe
+# never in the repo: ROMs, savestates (memory dumps of the running game), NVRAM. Created on the player's machine.
+*.zip
+*.fs
+*.state
+*.nv
