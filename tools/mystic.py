@@ -182,10 +182,14 @@ def forget_interactive():
         forget(w)
 
 
-def launch(pack, mode, env):
+def launch_cmd(pack, mode, env):
     sandbox = str(REPO / pack["sandbox"])
-    cmd = ["flatpak", "run"] + [f"--env={k}={v}" for k, v in env.items()] + \
-          [f"--command={sandbox}", "com.fightcade.Fightcade", pack["modes"][mode]["sandbox_mode"]]
+    return ["flatpak", "run"] + [f"--env={k}={v}" for k, v in env.items()] + \
+           [f"--command={sandbox}", "com.fightcade.Fightcade", pack["modes"][mode]["sandbox_mode"]]
+
+
+def launch(pack, mode, env):
+    cmd = launch_cmd(pack, mode, env)
     print(f"{DIM}launching {pack['title']} ({mode}){OFF}")
     os.execvp(cmd[0], cmd)
 

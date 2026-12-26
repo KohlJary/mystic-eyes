@@ -38,6 +38,8 @@ def newest_runs(watch=WATCH):
 
 
 def kind_of(name):
+    if "throw" in name:
+        return "throw"
     pre = name.split(".")[0] if "." in name else ""
     if pre in ("f", "b", "df", "db"):
         return "command"

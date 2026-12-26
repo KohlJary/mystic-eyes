@@ -128,8 +128,8 @@ function M.draw(brain, seen, rws, reaction)
   if using_left > 0 then using_left = using_left - 1 else using = nil end
   local function st(k) return using and (using == k and "active" or "idle") or nil end
   local r = brain.reads or {}
-  y = tally(x, y, "after your blocked string", r.after_block or {}, { "attack", "jump", "nothing", "back" }, st("after_block"))
-  y = tally(x, y + 1, "when you get up", r.wakeup or {}, { "attack", "jump", "nothing" }, st("wakeup"))
+  y = tally(x, y, "after your blocked string", r.after_block or {}, { "attack", "throw", "jump", "nothing", "back" }, st("after_block"))
+  y = tally(x, y + 1, "when you get up", r.wakeup or {}, { "attack", "throw", "jump", "nothing" }, st("wakeup"))
   local jr = brain.jump_rate and brain.jump_rate() or 0
   gui.text(x, y + 1, string.format("jumps per 10s: %.1f%s", jr, jr > 1.0 and "  (a lot)" or ""), WHITE)
 end

@@ -191,7 +191,7 @@ local function log_decision(frame, seen)
   log:write(string.format('{"t":%d,"decision":{"seen_frame":%d,"routine":%s,"why":%s,"options":[%s],"read_on":%s,"learn_on":%s,' ..
     '"after_block":%s,"wakeup":%s,"jump_rate":%.2f,"distance":%d}}\n', frame, seen.frame, q(brain.current), q(brain.why),
     table.concat(opts, ","), tostring(brain.adaptive == true), tostring(brain.learn == true),
-    tl(r.after_block, { "attack", "jump", "nothing", "back" }), tl(r.wakeup, { "attack", "jump", "nothing" }),
+    tl(r.after_block, { "attack", "throw", "jump", "nothing", "back" }), tl(r.wakeup, { "attack", "throw", "jump", "nothing" }),
     brain.jump_rate and brain.jump_rate() or 0, seen.distance))
   log:flush()
 end
@@ -377,11 +377,11 @@ local function before()
   end
   if ok and log and type(brain.reads) == "table" then                -- every change to the read, so footage and log agree exactly
     local r = brain.reads
-    local sig = tl(r.after_block, { "attack", "jump", "nothing", "back" }) .. tl(r.wakeup, { "attack", "jump", "nothing" })
+    local sig = tl(r.after_block, { "attack", "throw", "jump", "nothing", "back" }) .. tl(r.wakeup, { "attack", "throw", "jump", "nothing" })
     if sig ~= last_read_sig then
       last_read_sig = sig
       log:write(string.format('{"t":%d,"read":{"after_block":%s,"wakeup":%s}}\n', frame,
-        tl(r.after_block, { "attack", "jump", "nothing", "back" }), tl(r.wakeup, { "attack", "jump", "nothing" })))
+        tl(r.after_block, { "attack", "throw", "jump", "nothing", "back" }), tl(r.wakeup, { "attack", "throw", "jump", "nothing" })))
     end
   end
   if ok and log and brain.last_move and brain.last_move ~= last_move_logged then  -- each move the eyes named

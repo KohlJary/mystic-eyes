@@ -67,7 +67,7 @@ def p1_action(watch, t):
     return None
 
 
-VERB = {"attack": "attack", "jump": "jump", "nothing": "do nothing", "back": "back off"}
+VERB = {"attack": "attack", "throw": "throw", "jump": "jump", "nothing": "do nothing", "back": "back off"}
 
 
 def summary(spar, rows):

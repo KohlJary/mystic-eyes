@@ -210,8 +210,8 @@ end
 -- wakeup:      they get up; what's their first move?
 -- jumps:       how often they jump at me from mid range.
 -- The tally always runs; H.adaptive decides whether choices use it (the read-off arm uses the defaults only).
-local reads = { after_block = { attack = 0, jump = 0, nothing = 0, back = 0 },
-                wakeup = { attack = 0, jump = 0, nothing = 0 }, jumps = 0, neutral = 0 }
+local reads = { after_block = { attack = 0, throw = 0, jump = 0, nothing = 0, back = 0 },
+                wakeup = { attack = 0, throw = 0, jump = 0, nothing = 0 }, jumps = 0, neutral = 0 }
 H.reads = reads
 -- which moves they use, per situation: the eyes name a move from its animation id (what a person sees: which
 -- move it is), using the lab's table (knowledge/<game>/moves-anim.lua). Unknown ids count as "?".
@@ -245,9 +245,12 @@ end
 function H.jump_rate() return jump_rate() end   -- for the overlay
 -- Choose from defaults, or (read on) defaults shifted toward the counter of what they tend to do.
 local COUNTERS = {
-  after_block = { attack = { shoryu = 1 }, jump = { guard = 1 }, nothing = { throw = 0.6, chain_low = 0.4 },
-                  back = { crmk = 1 } },
-  wakeup = { attack = { bait_dp = 1 }, jump = { guard = 1 }, nothing = { throw = 1 } },
+  -- a throw after my blocked string: shoryu's startup can't be thrown, or step out of range and let it whiff;
+  -- a throw on their wakeup: don't stand next to them (step back, and the whiff is mine to punish)
+  after_block = { attack = { shoryu = 1 }, throw = { shoryu = 0.6, walk_out = 0.4 }, jump = { guard = 1 },
+                  nothing = { throw = 0.6, chain_low = 0.4 }, back = { crmk = 1 } },
+  wakeup = { attack = { bait_dp = 1 }, throw = { walk_out = 0.5, bait_dp = 0.5 }, jump = { guard = 1 },
+             nothing = { throw = 1 } },
 }
 local DEFAULTS = {
   after_block = { guard = 4, throw = 2, chain_low = 2, shoryu = 1, walk_out = 1 },
@@ -445,7 +448,9 @@ function H.step(seen)
   if watch then
     local t = seen.frame - watch.t0
     local resp
-    if t > 0 and them.attacking then resp = "attack"
+    if t > 0 and them.attacking then
+      local _, mv = H.name_move(them.chara, them.anim)
+      resp = (mv and mv.kind == "throw") and "throw" or "attack"   -- throws are beaten by different things than strikes
     elseif them.airborne then resp = "jump"
     elseif watch.kind == "after_block" and d > watch.d0 + 60 then resp = "back"   -- pushback alone is ~30
     elseif t > (watch.kind == "wakeup" and 25 or 30) then resp = "nothing" end

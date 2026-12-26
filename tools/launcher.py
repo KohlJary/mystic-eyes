@@ -300,6 +300,27 @@ class UI:
             self.clock.tick(60)
         return got[0], got[1]
 
+    def play(self, cmd, title):
+        """run the game; this window steps aside until it closes, then comes back."""
+        import subprocess
+        self.frame(f"Starting {title}", "the launcher comes back when the game closes")
+        pygame.display.flip()
+        pygame.display.quit()                 # free the screen (and the stick) for the game
+        try:
+            subprocess.run(cmd)
+        except OSError as e:
+            print(f"couldn't start the game: {e}")
+        pygame.display.init()
+        self.screen = pygame.display.set_mode((W, H), pygame.FULLSCREEN | pygame.SCALED if self.full else 0)
+        pygame.display.set_caption("Mystic Eyes")
+        pygame.joystick.quit()
+        self.pad = Pad() if not hasattr(self.pad, "ok_buttons") else self._repad(self.pad.ok_buttons)
+
+    def _repad(self, ok):
+        p = Pad()
+        p.ok_buttons = ok
+        return p
+
     def confirm(self, title, body):
         """a yes/no screen. Returns True for yes."""
         return self.menu(title, [("yes", "Yes", body), ("no", "No", body)]) == "yes"
@@ -353,9 +374,7 @@ def run():
             if out:
                 pack, mode, env = out
                 M.save_settings(st)
-                pygame.quit()
-                M.launch(pack, mode, env)   # replaces this process with the game
-                return
+                ui.play(M.launch_cmd(pack, mode, env), pack["title"])   # back here when the game closes
 
 
 def play_menu(ui, ps, sets, st):
@@ -432,7 +451,7 @@ def read_profile(pid):
 
 
 NAMES = {"after_block": "after the bot blocks your string", "wakeup": "when you get up",
-         "attack": "attack", "jump": "jump", "nothing": "wait", "back": "back off"}
+         "attack": "attack", "throw": "throw", "jump": "jump", "nothing": "wait", "back": "back off"}
 
 
 def profile_lines(pid, prof):

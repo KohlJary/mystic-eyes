@@ -59,8 +59,8 @@ end
 
 function M.blank(id)
   return { version = M.VERSION, player = id, sets = 0,
-           reads = { after_block = { attack = 0, jump = 0, nothing = 0, back = 0 },
-                     wakeup = { attack = 0, jump = 0, nothing = 0 }, jumps = 0, neutral = 0 },
+           reads = { after_block = { attack = 0, throw = 0, jump = 0, nothing = 0, back = 0 },
+                     wakeup = { attack = 0, throw = 0, jump = 0, nothing = 0 }, jumps = 0, neutral = 0 },
            results = { after_block = {}, wakeup = {} },
            history = {} }
 end
