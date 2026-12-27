@@ -293,10 +293,25 @@ local STYLE_FLOOR = 0.3   -- base-0 options (in every situation) exist only for 
 H.situation = "neutral"
 H.PLAN_MIN, H.PLAN_MAX = 0.67, 1.5          -- v1 plans nudge the read; they can't overrule it
 
+-- pokes only from where they land (measured reach): a poke whose hit gap is short of the distance I see is dropped.
+-- Without the reach table (or for a move it lacks) nothing is dropped. Bet #287: cr.MK thrown from 140-160 whiffed
+-- 84% (it reaches 141); cr.MP from 120+ over 90% (it reaches 102).
+local POKE_MOVE = { crmk = "cr.MK", crmk_fb = "cr.MK", stmk = "st.MK", crmp = "cr.MP", sweep = "cr.HK" }
+H.REACH_SLACK = 4                          -- units past the hit gap still worth a press (they may step in)
+local function out_of_reach(opt)
+  local mv, s = POKE_MOVE[opt], H.seen_now   -- (now_seen is declared further down)
+  if not (mv and s and s.me and s.them and s.distance) then return false end
+  local mv_p = H.profile and H.profile[opt == "sweep" and "sweep" or "poke"]
+  if mv_p and mv_p.name and (opt == "crmk" or opt == "crmk_fb") then mv = mv_p.name end
+  local g = hit_gap(s.me.chara, mv, s.them.chara)
+  return g ~= nil and s.distance > g + H.REACH_SLACK
+end
+H.out_of_reach = out_of_reach
+
 local function pick(list)
   local kept, tilts = {}, {}
   for _, e in ipairs(list) do
-    if R[e[1]] then
+    if R[e[1]] and not out_of_reach(e[1]) then
       local w = e[2]
       if H.style then
         local m = sty(e[1])
@@ -691,6 +706,7 @@ function H.step(seen)
   local me, them, d = seen.me, seen.them, seen.distance
   local L = H.level
   now_seen = seen
+  H.seen_now = seen
   H.seen_frame = seen.frame
   H.corner = corner_state(seen)
   if trial then                                        -- score the open trial from the life bars I can see
