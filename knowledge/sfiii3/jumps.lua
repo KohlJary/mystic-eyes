@@ -2,5 +2,22 @@
 -- press = frame (from the jump input, up+forward held 5) the button lands on standing and crouching
 -- targets alike; lo..hi = the gaps |x1 - x2| it lands from. Fast lab.
 return {
+  [1] = { btn = "HK", press = 26, lo = 116, hi = 163 },
+  [2] = { btn = "HK", press = 32, lo = 135, hi = 235 },
+  [3] = { btn = "HK", press = 32, lo = 132, hi = 198 },
+  [4] = { btn = "HK", press = 24, lo = 127, hi = 226 },
+  [5] = { btn = "HK", press = 31, lo = 142, hi = 264 },
+  [6] = { btn = "HK", press = 27, lo = 142, hi = 227 },
+  [7] = { btn = "HK", press = 26, lo = 175, hi = 265 },
+  [8] = { btn = "HK", press = 25, lo = 168, hi = 275 },
+  [9] = { btn = "HK", press = 36, lo = 155, hi = 265 },
+  [10] = { btn = "HK", press = 32, lo = 132, hi = 194 },
   [11] = { btn = "HK", press = 32, lo = 134, hi = 233 },
+  [12] = { btn = "HK", press = 29, lo = 115, hi = 225 },
+  [13] = { btn = "HK", press = 28, lo = 110, hi = 234 },
+  [14] = { btn = "HK", press = 32, lo = 135, hi = 235 },
+  [16] = { btn = "HK", press = 30, lo = 156, hi = 246 },
+  [18] = { btn = "HK", press = 24, lo = 109, hi = 229 },
+  [19] = { btn = "HK", press = 25, lo = 50, hi = 181 },
+  [20] = { btn = "HK", press = 29, lo = 140, hi = 230 },
 }
