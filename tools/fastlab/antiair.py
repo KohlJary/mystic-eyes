@@ -51,7 +51,8 @@ def main(a):
                  "-- the reference character jumping forward: start the move's input between frames first..last after their jump input",
                  "-- and it catches them from that gap (rungs ~15 apart; nearest rung at or below). Fast lab.", "return {"]
         n = 0
-        for f in sorted(d.glob(f"antiair-*-vs-{L.reference(game, d)}.json")):
+        ref = L.reference(game, d)
+        for f in sorted(d.glob(f"antiair-*-vs-{ref}.json")):
             r = json.load(open(f))
             mv = []
             for name, rows in r["moves"].items():
@@ -61,6 +62,24 @@ def main(a):
             if mv:
                 lines.append(f'  [{r["chara"]}] = {{ {", ".join(mv)} }},')
                 n += 1
+        # the same, against other jumpers (arcs differ): vs = { [me] = { [them] = { [move] = ... } } }
+        vs = {}
+        for f in sorted(d.glob("antiair-*-vs-*.json")):
+            r = json.load(open(f))
+            if r["p2"] == ref:
+                continue
+            mv = []
+            for name, rows in r["moves"].items():
+                cells = [f"[{g}] = {{ {min(ks)}, {max(ks)} }}" for g, ks in sorted(rows.items(), key=lambda x: int(x[0])) if ks]
+                if cells:
+                    mv.append(f'["{name}"] = {{ {", ".join(cells)} }}')
+            if mv:
+                vs.setdefault(r["chara"], []).append(f'    [{r["p2"]}] = {{ {", ".join(mv)} }},')
+        if vs:
+            lines.append("  vs = {")
+            for c in sorted(vs):
+                lines += [f"   [{c}] = {{"] + vs[c] + ["   },"]
+            lines.append("  },")
         lines.append("}")
         out = L.REPO / "knowledge" / game / "antiair.lua"
         out.parent.mkdir(parents=True, exist_ok=True)

@@ -47,8 +47,8 @@ local replay_i = 0
 local REACTION = tonumber(os.getenv("MYSTIC_REACTION") or "") or 15
 brain.level = tonumber(os.getenv("MYSTIC_LEVEL") or "") or 0.6
 local EXP = os.getenv("MYSTIC_SPAR_EXPERIMENT") or ""
-local EXPERIMENT = EXP == "meaty" or EXP == "spacing" or EXP == "punish" or EXP == "1" or EXP == "learn" or EXP == "combos" or EXP == "plan" or EXP == "corner" or EXP == "counters" or EXP == "reach" or EXP == "bands" or EXP == "gate" or EXP == "jump" or EXP == "aa"  -- "1": read on/off by round (bet #249); "learn": read always on,
-local FACTOR = (EXP == "meaty" or EXP == "spacing" or EXP == "punish" or EXP == "learn" or EXP == "combos" or EXP == "plan" or EXP == "corner" or EXP == "counters" or EXP == "reach" or EXP == "bands" or EXP == "gate" or EXP == "jump" or EXP == "aa") and EXP or "read" -- what works on/off by round (bet #252); "combos": combos on/off
+local EXPERIMENT = EXP == "meaty" or EXP == "spacing" or EXP == "punish" or EXP == "1" or EXP == "learn" or EXP == "combos" or EXP == "plan" or EXP == "corner" or EXP == "counters" or EXP == "reach" or EXP == "bands" or EXP == "gate" or EXP == "jump" or EXP == "aa" or EXP == "aavs" or EXP == "tech"  -- "1": read on/off by round (bet #249); "learn": read always on,
+local FACTOR = (EXP == "meaty" or EXP == "spacing" or EXP == "punish" or EXP == "learn" or EXP == "combos" or EXP == "plan" or EXP == "corner" or EXP == "counters" or EXP == "reach" or EXP == "bands" or EXP == "gate" or EXP == "jump" or EXP == "aa" or EXP == "aavs" or EXP == "tech") and EXP or "read" -- what works on/off by round (bet #252); "combos": combos on/off
 local ROUNDS = os.getenv("MYSTIC_SPAR_ROUNDS") == "1" or EXPERIMENT or VS_CPU or os.getenv("MYSTIC_SENSEI") == "1"
 brain.adaptive = os.getenv("MYSTIC_SPAR_READ") == "1" or EXP == "learn"
 brain.learn = os.getenv("MYSTIC_SPAR_LEARN") == "1"
@@ -90,6 +90,8 @@ do
   if okj and jumps and brain.set_jumps then brain.set_jumps(jumps) end
   local oka, aa = pcall(dofile, DIR .. "..\\..\\knowledge\\sfiii3\\antiair.lua")   -- tools/fastlab/antiair.py
   if oka and aa and brain.set_antiair then brain.set_antiair(aa) end
+  -- the throw tech window (fast lab, Ken vs Ken: LP+LK from down-back breaks a throw on frames 4..8 after its input)
+  if brain.set_tech then brain.set_tech({ 4, 8 }) end
   local okc, combos = pcall(dofile, DIR .. "..\\..\\knowledge\\sfiii3\\combos.lua")
   if okc and combos and combos[KEN] and brain.set_combos then brain.set_combos(combos[KEN]) end
 end
@@ -228,10 +230,21 @@ end
 event(0, "p2_chara_" .. KEN .. "_profile_" .. PROFILE_STATUS)
 
 local swings = {}     -- [1|2] = the swing in progress (keep_score)
+local p1_named = nil  -- { move, frame }: the last move start P1's animation named (for taken_by_)
 local function keep_score(frame)
   local h1, h2, y1 = rw(P1 + 0x33E), rw(P2 + 0x33E), rws(P1 + 0x68)
+  if brain.name_move then
+    local n1 = brain.name_move(rw(P1 + 0x3C0), rw(P1 + 0x202))
+    if n1 and n1 ~= "?" then p1_named = { n1, frame } end
+  end
   if last_h1 then
-    if h2 > last_h2 then score.you_hit = score.you_hit + 1; last_event = "you hit it"; event(frame, "p1_hit") end
+    if h2 > last_h2 then score.you_hit = score.you_hit + 1; last_event = "you hit it"; event(frame, "p1_hit")
+      -- what hit it, live (not the eyes' delayed view): the audit's "what hits me while I guard" (unknown ids as ?_<id>)
+      local a1 = rw(P1 + 0x202)
+      local nm = brain.name_move and brain.name_move(rw(P1 + 0x3C0), a1)
+      if (not nm or nm == "?") and p1_named and frame - p1_named[2] <= 45 then nm = p1_named[1] end   -- mid-move id: the move it started
+      event(frame, "taken_by_" .. tostring(nm or "?"):gsub("[^%w%.%+]", "_") .. "_" .. a1)
+    end
     if h1 > last_h1 then
       score.it_hit = score.it_hit + 1
       last_event = "it hit you" .. (jump_open and " (anti-air)" or "")
@@ -357,6 +370,8 @@ local function arm()
   if FACTOR == "gate" then return brain.gate_close and "on" or "off" end
   if FACTOR == "jump" then return brain.jump_fix and "on" or "off" end
   if FACTOR == "aa" then return brain.aa_measured and "on" or "off" end
+  if FACTOR == "aavs" then return brain.aa_vs and "on" or "off" end
+  if FACTOR == "tech" then return brain.tech and "on" or "off" end
   if FACTOR == "plan" then return brain.plan_on and "plan" or (brain.adaptive and "adaptive" or "fixed") end
   return brain.adaptive and "on" or "off"
 end
@@ -389,6 +404,10 @@ local function round_start(frame)
     elseif FACTOR == "reach" then                   -- measured reach (tools/fastlab/reach.py) vs box reach + BODY
       brain.reach_arm = (round_no % 2 == 1) and "measured" or "box"
       brain.set_reach(brain.reach_arm == "measured" and REACH_TABLE or {}); brain.adaptive = true; brain.learn = true
+    elseif FACTOR == "tech" then                    -- crouch tech by anticipation vs plain guard
+      brain.tech = (round_no % 2 == 1); brain.adaptive = true; brain.learn = true
+    elseif FACTOR == "aavs" then                    -- anti-air windows for their own jump's arc vs Ken's arc for all
+      brain.aa_vs = (round_no % 2 == 1); brain.adaptive = true; brain.learn = true
     elseif FACTOR == "aa" then                      -- measured anti-airs and the ground shoryu gate vs the old rule
       brain.aa_measured = (round_no % 2 == 1); brain.adaptive = true; brain.learn = true
     elseif FACTOR == "jump" then                    -- measured jump-ins (press frame, gap window) vs the old frame-18 HK

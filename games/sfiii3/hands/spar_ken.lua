@@ -369,8 +369,23 @@ local AA = {}
 H.aa_measured = true
 H.AA_PREJUMP = 4                           -- frames from a jump input to leaving the ground (the eyes see airborne)
 function H.set_antiair(t) AA = t or {} end
-local function aa_window(chara, move, gap)
-  local t = AA[chara] and AA[chara][move]
+H.aa_vs = true                             -- their own jump's arc when measured (AA.vs[me][them]), else Ken's
+-- throw tech by anticipation: a throw can be broken by LP+LK on frames TECH[1]..TECH[2] after its input (fast lab:
+-- Ken vs Ken, 4..8 from down-back). No reaction makes that, so it's what people do: expect it, and crouch-tech
+-- while guarding. Two presses 5 frames apart cover a throw that starts on 10 of the routine's 17 frames. A press
+-- with no throw coming is a crouching normal: the price. Only with a measured window (spar.lua sets it for the bot).
+local TECH = nil
+H.tech = true
+function H.set_tech(t)
+  TECH = t
+  if not t then R.tech_guard = nil; return end
+  local db, dbt = { back = true, down = true }, { back = true, down = true, lp = true, lk = true }
+  R.tech_guard = seq({ 3, db }, { 1, dbt }, { 4, db }, { 1, dbt }, { 8, db })
+end
+local function tech_on() return H.tech and TECH ~= nil and R.tech_guard ~= nil end
+local function aa_window(chara, move, gap, them)
+  local v = H.aa_vs and AA.vs and AA.vs[chara] and AA.vs[chara][them]
+  local t = (v and v[move]) or (AA[chara] and AA[chara][move])
   if not t then return nil end
   local best_g, w = -1, nil
   for g, kw in pairs(t) do if g <= gap and g > best_g then best_g, w = g, kw end end
@@ -452,6 +467,15 @@ H.reads = reads
 -- which moves they use, per situation: the eyes name a move from its animation id (what a person sees: which
 -- move it is), using the lab's table (knowledge/<game>/moves-anim.lua). Unknown ids count as "?".
 reads.moves = { after_block = {}, wakeup = {}, neutral = {}, air = {} }
+local function their_throw_share()                     -- of the moves I've named them starting near me
+  local th, tot = 0, 0
+  for _, sit in ipairs({ "after_block", "neutral" }) do
+    for name, c in pairs(reads.moves[sit] or {}) do
+      if name ~= "?" then tot = tot + c; if name == "throw" then th = th + c end end
+    end
+  end
+  return tot >= 3 and th / tot or 0
+end
 local MOVE_DECAY = 0.9
 local move_names = {}                    -- [chara][anim] = { move, kind, startup, adv_block, reach }
 function H.set_move_names(t) move_names = t or {}; H.move_names = move_names end
@@ -511,7 +535,7 @@ H.JUMPY = 2.0
 COUNTERS = {
   -- a throw after my blocked string: shoryu's startup can't be thrown, or step out of range and let it whiff;
   -- a throw on their wakeup: don't stand next to them (step back, and the whiff is mine to punish)
-  after_block = { attack = { shoryu = 1 }, throw = { shoryu = 0.6, walk_out = 0.4 }, jump = { guard = 1 },
+  after_block = { attack = { shoryu = 1 }, throw = { shoryu = 0.5, walk_out = 0.3, tech_guard = 0.4 }, jump = { guard = 1 },
                   nothing = { throw = 0.6, chain_low = 0.4 }, back = { crmk = 1 } },
   wakeup = { attack = { bait_dp = 1 }, throw = { walk_out = 0.5, bait_dp = 0.5 }, jump = { guard = 1 },
              nothing = { throw = 1 } },
@@ -765,6 +789,7 @@ local function choose(kind)
       if m then w[k] = w[k] * math.exp(LEARN_GAIN * m) end
     end
   end
+  if not tech_on() then w.tech_guard = nil end
   local list = {}
   for k, v in pairs(w) do list[#list + 1] = { k, v } end
   table.sort(list, function(a, b) return a[1] < b[1] end)   -- pairs order isn't stable; picks must be
@@ -914,7 +939,7 @@ function H.step(seen)
       local k_now = (H.REACTION or 15) + H.AA_PREJUMP
       local choice, wait
       for _, c in ipairs(chance(0.55) and { { "shoryu", dp_name }, { "crhp", aa_name } } or { { "crhp", aa_name }, { "shoryu", dp_name } }) do
-        local w = aa_window(me.chara, c[2], d)
+        local w = aa_window(me.chara, c[2], d, them.chara)
         if w and k_now <= w[2] then
           local dl = math.max(0, w[1] - k_now)
           if not choice or dl < wait then choice, wait = c[1], dl end
@@ -1100,8 +1125,9 @@ function H.step(seen)
                  { "jump_in", jumpy and 0 or 0.4 + 0.6 * L },
                  { "neutral_jmk", 0.4 }, { "hadoken", 0 } }), jumpy and "footsies. you jump a lot, so I guard more" or "footsies")
   else                                                  -- close: throws, chains, frame traps, or get out
+    local tg = tech_on() and (4 - L) * math.min(0.6, 3 * their_throw_share()) or 0   -- they throw: some guard is a crouch tech
     start(pick({ { "throw", 1 + L }, { "chain_low", 1.5 }, { "clmp", 1 }, { "crmp", 0.8 },
-                 { "guard", 4 - L }, { "walk_out", 2 }, { "shoryu", 0.3 * L },
+                 { "guard", 4 - L - tg }, { "tech_guard", tg }, { "walk_out", 2 }, { "shoryu", 0.3 * L },
                  { "jump_in", 0 }, { "neutral_jmk", 0 } }), "close. throw, frame trap, or leave")
   end
   return advance()
