@@ -220,7 +220,8 @@ local BODY = 25                           -- reach is measured from the attacker
 -- per character, and how wide each character is as a target. Box reach + BODY is the fallback without it.
 local REACH = {}
 local their_reach_c = {}
-function H.set_reach(t) REACH = t or {}; their_reach_c = {} end
+local bands_c = {}
+function H.set_reach(t) REACH = t or {}; their_reach_c = {}; bands_c = {} end
 local function hit_gap(chara, move, target)    -- farthest |x1 - x2| this move touches a standing target from
   local r = chara and REACH[chara] and REACH[chara].moves[move]
   if not (r and r[1]) then return nil end
@@ -254,6 +255,46 @@ local function mine(which, me_c, them_c)  -- my poke/sweep: { startup, reach } f
   if g then d.reach = g - BODY end
   return d
 end
+
+-- range bands from both kits (Kohl: "knowing ranges for their kit"), not hand-tuned numbers. Per matchup:
+--   close    = inside my light buttons (LP/LK): throws, chains, frame traps
+--   footsies = inside the longest fast poke (startup <= 9) of either kit, plus a step: the poke war
+--   mid      = inside the longest ground normal of either kit, plus a walk (~30): one step from a threat
+--   far      = past every ground normal either of us has
+-- Without measured reach it falls back to the old Ken bands scaled by the profile (105/165/230 * S).
+H.kit_bands = true
+local function kit_max(chara, target, max_startup, lights)
+  local r
+  for _, m in pairs((H.move_names or {})[chara] or {}) do
+    if (m.kind == "normal" or m.kind == "command") and m.move and (not max_startup or (m.startup and m.startup <= max_startup))
+       and (not lights or m.move:match("^%a+%.L[PK]$")) then
+      local g = hit_gap(chara, m.move, target)
+      if g and (not r or g > r) then r = g end
+    end
+  end
+  return r
+end
+local function bands(me_c, them_c, S)
+  local fixed = { close = 105 * S, foot = 165 * S, mid = 230 * S }
+  if not H.kit_bands then return fixed end
+  local key = tostring(me_c) .. ":" .. tostring(them_c)
+  if bands_c[key] == nil then
+    local close = kit_max(me_c, them_c, nil, true)
+    local mf, tf = kit_max(me_c, them_c, 9), kit_max(them_c, me_c, 9)
+    local ml, tl = kit_max(me_c, them_c), kit_max(them_c, me_c)
+    if close and mf and ml then
+      local foot = math.max(mf, tf or 0) + 5
+      local mid = math.max(ml, tl or 0) + 30
+      foot = math.max(foot, close + 30)
+      mid = math.min(math.max(mid, foot + 40), 280)   -- the stage only gets so wide
+      bands_c[key] = { close = close, foot = foot, mid = mid }
+    else
+      bands_c[key] = false
+    end
+  end
+  return bands_c[key] or fixed
+end
+H.bands = bands
 
 local threw_at = -999      -- seen frame when I last started a throw (my own body: I know I threw)
 local function start(name, why, punish)
@@ -971,14 +1012,16 @@ function H.step(seen)
       return advance()
     end
   end
-  H.situation = d > 230 * S and "far" or d > 165 * S and "mid" or d > 105 * S and "footsies" or "close"
-  if d > 230 * S then
+  local B = bands(me.chara, them.chara, S)
+  H.band_now = B
+  H.situation = d > B.mid and "far" or d > B.foot and "mid" or d > B.close and "footsies" or "close"
+  if d > B.mid then
     start(pick({ { "walk_in", 6 }, { "dash_in", 2 }, { "hadoken", 3 }, { "jump_in", 0 }, { "guard", 0 } }),
           "far away. close in or fireball")
-  elseif d > 165 * S then
+  elseif d > B.foot then
     start(pick({ { "walk_in", 6 }, { "dash_in", 1 }, { "hadoken", 2 }, { "guard", 3 + (jumpy and 6 or 0) },
                  { "jump_in", jumpy and 0 or 0.5 + 0.5 * L } }), jumpy and "mid range. you jump a lot, so I wait" or "mid range")
-  elseif d > 105 * S then                              -- footsie range: the poke's distance
+  elseif d > B.close then                              -- footsie range: the poke war
     start(pick({ { "crmk", 1.5 + 1.5 * L }, { "crmk_fb", 1.5 * L }, { "stmk", 1 }, { "crmp", 1 },
                  { "walk_in", 2.5 }, { "walk_out", 2 }, { "guard", 5 + (jumpy and 5 or 0) },
                  { "jump_in", jumpy and 0 or 0.4 + 0.6 * L },
