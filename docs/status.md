@@ -1,7 +1,22 @@
-# Status (2026-12-26, evening)
+# Status (2026-12-27, past midnight)
 
 Main game: Third Strike (sfiii3nr1) in Fightcade's Flatpak FBNeo. Start it with `scripts/mystic` (the pad launcher)
 or `3s-spar`. Earlier days are in git history and receipts/mystic-eyes/.
+
+## Late: positioning from measured reach (Kohl: "positioning is kinda important lmao")
+- **Reach by experiment** (tools/fastlab/reach.py): for each move, the farthest gap it touches from, standing and
+  crouching, for the whole cast vs Ken and Ken vs the cast (11 s a run). `reach.py build` makes
+  knowledge/sfiii3/reach.lua, with each character's width as a target (Q -5, Hugo +12).
+- **Engine check, bet #280: hit.** 24/24 against the Fightcade lab under matched conditions. Box reach + 25 (the
+  old guess) was 20+ off for 90 of 245 moves, mostly the long pokes.
+- **Audit (Kohl: "are these used from the data?"):** punishes, combos, move names, profiles and wakeup timing come
+  from data. Positioning didn't: reach was box + a guess, Ken's own pokes were fixed numbers, and the distance bands
+  are still hand-tuned.
+- **#281 (measured reach -> hits taken -10%): no**, -3.1%. **#287 (whiffs): no.** That run added swing logging
+  (every attack logged as connect or whiff, plus whiffs punished). It found the cause: the footsie band throws cr.MK
+  from 140-160 (84% whiff) and cr.MP from 120+. The pick now drops pokes that can't reach (507af43). Bet #288 is running.
+- **Vampire Savior "SAVAGE REIGN" video** sent to Kohl: all 15 characters, 45 fast-lab combos, entrance songs.
+  It's in ~/Videos/mystic-eyes/crusty-vsav.
 
 ## Evening: the fast lab goes game-neutral; Vampire Savior from nothing
 - **The fast lab** (tools/fastlab): the same FBNeo core headless and unthrottled, ~50x the Fightcade lab. Combos:
@@ -14,7 +29,7 @@ or `3s-spar`. Earlier days are in git history and receipts/mystic-eyes/.
   Darkstalkers chain rule unprompted. Fast-lab finds only: the engine check needs lab.lua made game-neutral.
 - **Packs:** tools/packs.py builds versioned packs; the launcher's Game packs screen installs and updates them
   (checksums, path guard, backups). Tested on a local server; nothing published (Kohl: hold until vsav is a pack).
-- **Vampire Savior combo video** in progress: pairs + three-hit chains for the cast, filmed off the core
+- **Vampire Savior combo video** (done, see above): pairs + three-hit chains for the cast, filmed off the core
   (tools/fastlab/reel.py), cut with `crusty_video.py cut-fast vsav --title "SAVAGE REIGN"` (the bit), entrances
   from ACE-Step (`entrance.py --game vsav`). Footage in ~/Videos/mystic-eyes/crusty-vsav.
 - PLAN: fair mode (rivals that lab their own combos, an option), the release order, the menu tactics.
@@ -54,4 +69,6 @@ or `3s-spar`. Earlier days are in git history and receipts/mystic-eyes/.
 - Move-read A/B against a button-switching regular is still queued.
 - Bet #277 (punishes at their tested gap) filed, not yet run. Spacing #275 and wakeup #276 missed; the fast lab's
   many-spacings and corner tests are the likely fix for all three.
+- The distance bands (close/footsies/mid/far) are still hand-tuned; next, derive them from each character's
+  measured poke and sweep reach. The regulars (P1) still use box reach.
 - vsav: meter, juggles (the game shows a hit counter), id 11 unreached, and the Fightcade-side check.
