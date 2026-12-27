@@ -14,7 +14,11 @@ or `3s-spar`. Earlier days are in git history and receipts/mystic-eyes/.
   are still hand-tuned.
 - **#281 (measured reach -> hits taken -10%): no**, -3.1%. **#287 (whiffs): no.** That run added swing logging
   (every attack logged as connect or whiff, plus whiffs punished). It found the cause: the footsie band throws cr.MK
-  from 140-160 (84% whiff) and cr.MP from 120+. The pick now drops pokes that can't reach (507af43). Bet #288 is running.
+  from 140-160 (84% whiff) and cr.MP from 120+. The pick now drops pokes that can't reach (507af43).
+  #288: whiffs -6 points (needed -8, no). The gate now also anticipates someone backing off (5c936e3).
+  **#289: hit.** Whiffs 37.2% -> 27.4% (z -13.9), hits landed -1.5%. The cost: 19% fewer pokes and 5.4% more
+  hits taken, with wins flat. Dropped pokes aren't replaced by anything that holds space. Next: walk in to range or
+  hold ground instead, and derive the bands from each character's reach.
 - **Vampire Savior "SAVAGE REIGN" video** sent to Kohl: all 15 characters, 45 fast-lab combos, entrance songs.
   It's in ~/Videos/mystic-eyes/crusty-vsav.
 
