@@ -338,20 +338,27 @@ H.PLAN_MIN, H.PLAN_MAX = 0.67, 1.5          -- v1 plans nudge the read; they can
 -- Without the reach table (or for a move it lacks) nothing is dropped. Bet #287: cr.MK thrown from 140-160 whiffed
 -- 84% (it reaches 141); cr.MP from 120+ over 90% (it reaches 102).
 local POKE_MOVE = { crmk = "cr.MK", crmk_fb = "cr.MK", stmk = "st.MK", crmp = "cr.MP", sweep = "cr.HK" }
+-- the close game too (the hits-taken audit, bet #291): throws went out from 60-160 and grabbed 1 time in ~1,900;
+-- cr.LK chains from 120+ landed 78 of 1,654, mostly picked by the after-block read once pushback opened the gap.
+-- Throw range is measured like the rest (tools/fastlab/reach.py, f + LP+LK on a standing target).
+local CLOSE_MOVE = { chain_low = "cr.LK", clmp = "st.MP", crhp = "cr.HP", throw = "throw" }
+local OPT_STARTUP = { throw = 2, chain_low = 4, clmp = 4, crmp = 5 }   -- else 7 (the pokes)
+H.gate_close = true
 H.REACH_SLACK = 4                          -- units past the hit gap still worth a press (they may step in)
 local function out_of_reach(opt)
   local mv, s = POKE_MOVE[opt], H.seen_now   -- (now_seen is declared further down)
+  if not mv and H.gate_close then mv = CLOSE_MOVE[opt] end
   if not (mv and s and s.me and s.them and s.distance) then return false end
-  local mv_p = H.profile and H.profile[opt == "sweep" and "sweep" or "poke"]
-  if mv_p and mv_p.name and (opt == "crmk" or opt == "crmk_fb") then mv = mv_p.name end
+  local mv_p = H.profile and H.profile[opt == "sweep" and "sweep" or opt == "crhp" and "aa" or "poke"]
+  if mv_p and mv_p.name and (opt == "crmk" or opt == "crmk_fb" or opt == "crhp") then mv = mv_p.name end
   local g = hit_gap(s.me.chara, mv, s.them.chara)
   if g == nil then return false end
   -- where they'll be when it lands: the view is REACTION frames old and the poke takes its startup, so a
   -- player backing off is further away by then (bet #288: cr.MK from 140-180 still whiffed 85%). Anticipating a
   -- walk is what a person does too; only backing off counts (walking in only brings them into range).
   local v = H.gap_speed or 0
-  local lead = (H.REACTION or 15) + 7
-  return s.distance + math.max(0, v) * lead > g + H.REACH_SLACK
+  local lead = (H.REACTION or 15) + (OPT_STARTUP[opt] or 7)
+  return s.distance + math.max(0, v) * lead > g + (opt == "throw" and 0 or H.REACH_SLACK)
 end
 H.out_of_reach = out_of_reach
 

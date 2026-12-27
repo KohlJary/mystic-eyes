@@ -6,6 +6,7 @@ the gap itself, per opponent, so the guess can go.
 
     python tools/fastlab/reach.py <game> <chara> [--p2 <id>]
         -> games/<game>/mystic-watch/reach-<chara>-vs-<p2>.json
+    python tools/fastlab/reach.py <game> <chara> [--p2 <id>] --moves throw,cr.LK   (re-measure these, keep the rest)
 
 How: from the close state P1 walks back to the wall, saving a state at every new gap (a ladder of spacings);
 each move is binary-searched on the ladder for the last rung it hits from. P2 stands still (or holds down).
@@ -22,6 +23,7 @@ import lab as L  # noqa: E402
 BTNS = ["LP", "MP", "HP", "LK", "MK", "HK"]
 NORMALS = [f"{s}.{b}" for s in ("st", "cr") for b in BTNS]
 COMMAND = ["b.MK", "f.MK", "f.HK"]
+THROWS = {"throw": {"press": {"fwd": 1, "btn": "LP", "btn2": "LK"}, "hold": {}}}   # forward throw, P2 standing
 
 
 def make_lab(game, chara, p2):
@@ -79,8 +81,9 @@ def build(game):
     table, width = {}, {}
     for f in sorted(d.glob(f"reach-*-vs-{ref}.json")):
         r = json.load(open(f))
-        table[r["chara"]] = {m: (v["stand"] and v["stand"]["gap"], v["crouchhit"] and v["crouchhit"]["gap"])
-                             for m, v in r["moves"].items() if not (v["stand"] or {}).get("wall")}
+        table[r["chara"]] = {m: (v["stand"] and v["stand"]["gap"], v.get("crouchhit") and v["crouchhit"]["gap"])
+                             for m, v in r["moves"].items() if not (v["stand"] or {}).get("wall")
+                             and not (m in THROWS and v["stand"] and v["stand"]["gap"] > 120)}   # not a grab: f+LP+LK came out as something else
     base = table.get(ref, {})
     short = ("st.LP", "cr.LP", "cr.MP", "st.LK", "cr.LK")
     for f in sorted(d.glob(f"reach-{ref}-vs-*.json")):
@@ -114,17 +117,22 @@ def main(a):
     lab = make_lab(game, chara, p2)
     close = lab.state
     rungs = ladder(lab)
-    moves = NORMALS + COMMAND
+    only = a[a.index("--moves") + 1].split(",") if "--moves" in a else None   # re-measure these, keep the rest
+    moves = only or (NORMALS + COMMAND + list(THROWS))
     out = {}
     for name in moves:
-        mv = L.move_spec(name)
+        mv = THROWS.get(name) or L.move_spec(name)
         if not mv:
             continue
-        out[name] = {mode: reach(lab, rungs, mv, mode) for mode in ("stand", "crouchhit")}
+        modes = ("stand",) if name in THROWS else ("stand", "crouchhit")
+        out[name] = {mode: reach(lab, rungs, mv, mode) for mode in modes}
         lab.state = close
     p2id = getattr(lab, "p2", p2)
     if isinstance(getattr(lab, "chara", None), tuple):
         p2id = lab.chara[1]
+    prev = L.REPO / "games" / game / "mystic-watch" / f"reach-{chara}-vs-{p2id}.json"
+    if only and prev.exists():
+        out = {**json.load(open(prev))["moves"], **out}
     res = {"game": game, "chara": chara, "p2_chara": p2id, "close_gap": rungs[0][0], "far_gap": rungs[-1][0],
            "rungs": len(rungs),
            "method": "P1 walks back from the close state to the wall, a state saved at each new gap; each move "

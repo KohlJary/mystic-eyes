@@ -47,8 +47,8 @@ local replay_i = 0
 local REACTION = tonumber(os.getenv("MYSTIC_REACTION") or "") or 15
 brain.level = tonumber(os.getenv("MYSTIC_LEVEL") or "") or 0.6
 local EXP = os.getenv("MYSTIC_SPAR_EXPERIMENT") or ""
-local EXPERIMENT = EXP == "meaty" or EXP == "spacing" or EXP == "punish" or EXP == "1" or EXP == "learn" or EXP == "combos" or EXP == "plan" or EXP == "corner" or EXP == "counters" or EXP == "reach" or EXP == "bands"  -- "1": read on/off by round (bet #249); "learn": read always on,
-local FACTOR = (EXP == "meaty" or EXP == "spacing" or EXP == "punish" or EXP == "learn" or EXP == "combos" or EXP == "plan" or EXP == "corner" or EXP == "counters" or EXP == "reach" or EXP == "bands") and EXP or "read" -- what works on/off by round (bet #252); "combos": combos on/off
+local EXPERIMENT = EXP == "meaty" or EXP == "spacing" or EXP == "punish" or EXP == "1" or EXP == "learn" or EXP == "combos" or EXP == "plan" or EXP == "corner" or EXP == "counters" or EXP == "reach" or EXP == "bands" or EXP == "gate"  -- "1": read on/off by round (bet #249); "learn": read always on,
+local FACTOR = (EXP == "meaty" or EXP == "spacing" or EXP == "punish" or EXP == "learn" or EXP == "combos" or EXP == "plan" or EXP == "corner" or EXP == "counters" or EXP == "reach" or EXP == "bands" or EXP == "gate") and EXP or "read" -- what works on/off by round (bet #252); "combos": combos on/off
 local ROUNDS = os.getenv("MYSTIC_SPAR_ROUNDS") == "1" or EXPERIMENT or VS_CPU or os.getenv("MYSTIC_SENSEI") == "1"
 brain.adaptive = os.getenv("MYSTIC_SPAR_READ") == "1" or EXP == "learn"
 brain.learn = os.getenv("MYSTIC_SPAR_LEARN") == "1"
@@ -350,6 +350,7 @@ local function arm()
   if FACTOR == "counters" then return brain.counters end
   if FACTOR == "reach" then return brain.reach_arm or "box" end
   if FACTOR == "bands" then return brain.kit_bands and "kit" or "fixed" end
+  if FACTOR == "gate" then return brain.gate_close and "on" or "off" end
   if FACTOR == "plan" then return brain.plan_on and "plan" or (brain.adaptive and "adaptive" or "fixed") end
   return brain.adaptive and "on" or "off"
 end
@@ -382,6 +383,8 @@ local function round_start(frame)
     elseif FACTOR == "reach" then                   -- measured reach (tools/fastlab/reach.py) vs box reach + BODY
       brain.reach_arm = (round_no % 2 == 1) and "measured" or "box"
       brain.set_reach(brain.reach_arm == "measured" and REACH_TABLE or {}); brain.adaptive = true; brain.learn = true
+    elseif FACTOR == "gate" then                    -- the reach gate on the close game (throw, cr.LK, st.MP, cr.HP) vs pokes only
+      brain.gate_close = (round_no % 2 == 1); brain.adaptive = true; brain.learn = true
     elseif FACTOR == "bands" then                   -- range bands from both kits' measured reach vs the fixed 105/165/230
       brain.kit_bands = (round_no % 2 == 1); brain.adaptive = true; brain.learn = true
     elseif FACTOR == "corner" then brain.corner_read = (round_no % 2 == 1); brain.adaptive = true; brain.learn = true
