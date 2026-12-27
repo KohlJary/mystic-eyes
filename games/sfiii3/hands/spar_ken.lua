@@ -345,8 +345,29 @@ local CLOSE_MOVE = { chain_low = "cr.LK", clmp = "st.MP", crhp = "cr.HP", throw 
 local OPT_STARTUP = { throw = 2, chain_low = 4, clmp = 4, crmp = 5 }   -- else 7 (the pokes)
 H.gate_close = true
 H.REACH_SLACK = 4                          -- units past the hit gap still worth a press (they may step in)
+-- jump-ins from where they land (knowledge/<game>/jumps.lua, tools/fastlab/jumps.py): the press frame that lands on
+-- standing and crouching alike, and the gaps it lands from. The old jump_in pressed HK on frame 18, near the top of
+-- the arc: in the fast lab it touched from no gap at all, and in sets it landed ~5% (bet #292).
+local JUMPS, JUMP_OLD = {}, R.jump_in
+local jump_r = {}
+H.jump_fix = true
+function H.set_jumps(t) JUMPS = t or {}; jump_r = {} end
+local function jump_routine(chara)
+  local J = H.jump_fix and JUMPS[chara]
+  if not J then return JUMP_OLD, nil end
+  if not jump_r[chara] then
+    jump_r[chara] = seq({ 5, { up = true, fwd = true } }, { J.press - 6, {} }, { 1, { [J.btn:lower()] = true } }, { 30, {} })
+  end
+  return jump_r[chara], J
+end
+H.jump_routine = jump_routine
 local function out_of_reach(opt)
   local mv, s = POKE_MOVE[opt], H.seen_now   -- (now_seen is declared further down)
+  if opt == "jump_in" then
+    local _, J = jump_routine(s and s.me and s.me.chara)
+    if not (J and s.distance) then return false end
+    return s.distance < J.lo or s.distance > J.hi
+  end
   if not mv and H.gate_close then mv = CLOSE_MOVE[opt] end
   if not (mv and s and s.me and s.them and s.distance) then return false end
   local mv_p = H.profile and H.profile[opt == "sweep" and "sweep" or opt == "crhp" and "aa" or "poke"]
@@ -761,6 +782,7 @@ function H.step(seen)
   local L = H.level
   now_seen = seen
   H.seen_now = seen
+  R.jump_in = (jump_routine(me.chara))
   -- how fast the gap is changing (units per frame, + = apart), smoothed over the last frames I saw
   if seen.distance and H.last_gap then
     H.gap_speed = 0.8 * (H.gap_speed or 0) + 0.2 * (seen.distance - H.last_gap)
