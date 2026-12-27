@@ -1,6 +1,7 @@
 """Entrance themes for the combo video: a signature sting, a beat of silence, then the character's own theme.
 
     python tools/entrance.py build [ids...]     render each character's entrance to ~/Videos/mystic-eyes/crusty/entrances
+    python tools/entrance.py --game vsav build  Vampire Savior's cast, to ~/Videos/mystic-eyes/crusty-vsav/entrances
 
 The arena treatment: every character gets a sting nobody else has (shatter, gong, organ blast, siren, bell...), a pyro
 boom on the name reveal and a crowd swell, all synthesized here from noise and oscillators (no samples). The theme
@@ -47,6 +48,25 @@ THEMES = {
     19: ("cold minimal techno instrumental, metallic textures, clicking hats, shapeshifting synth, inhuman", 130, "F sharp minor", "glitch", 80),
     20: ("melancholy synthwave instrumental, accordion-flavoured lead over gated drums, brooding and proud", 116, "E minor", "organ", 22),
 }
+# Vampire Savior's cast (ids from the scan, games/vsav/pack.json): the same rules, a gothic-horror arena
+VSAV_THEMES = {
+    0: ("creepy toy-box waltz instrumental, music box, detuned celesta, pizzicato strings, sweet and sinister", 132, "A minor", "chime", 10),
+    1: ("gothic symphonic metal instrumental, pipe organ, pounding double kick, aristocratic and cruel", 120, "D minor", "organ", 19),
+    2: ("feral tribal rock instrumental, war drums, howling distorted guitar, wild and restless", 146, "E minor", "boom", 30),
+    3: ("industrial steampunk march instrumental, clanking metal percussion, tesla-coil synth buzz, lumbering and tragic", 84, "C minor", "glitch", 81),
+    4: ("sleazy horror punk instrumental, fast surf guitar, upright bass, cackling energy", 180, "E minor", "scratch", 30),
+    5: ("dark seductive synthpop instrumental, velvet pads, slinky bass, breathy synth lead, playful and dangerous", 118, "F minor", "chime", 89),
+    6: ("ominous desert dirge instrumental, droning double-reed lead, frame drums, sand and ancient curses", 92, "D phrygian", "gong", 68),
+    7: ("bouncy jazz fusion instrumental, slap bass, bright electric piano, cheerful and quick", 144, "G major", "whistle", 4),
+    8: ("haunted samurai doom instrumental, shakuhachi over slow sludgy guitars, temple bells, vengeful", 76, "C sharp minor", "gong", 77),
+    9: ("deep sea prog rock instrumental, watery chorus guitars, undulating bass, noble and melancholy", 112, "B minor", "whoosh", 92),
+    10: ("goofy polka metal instrumental, accordion, oom-pah tuba, blast beats, big and friendly", 160, "C major", "boom", 21),
+    12: ("buzzing minimal techno instrumental, insectile arpeggios, clicking percussion, alien and regal", 134, "F sharp minor", "siren", 81),
+    13: ("eerie folk ghost instrumental, plucked moon lute, temple woodblocks, sorrowful and spry", 124, "E minor", "bell", 107),
+    14: ("dreamy dark pop instrumental, glassy bells, soft synths, half-asleep and mischievous", 104, "A minor", "chime", 98),
+    15: ("grand apocalyptic orchestral instrumental, massive choir pads, timpani, brass swells, a would-be savior", 70, "C minor", "organ", 49),
+}
+GAMES = {"sfiii3": (None, "crusty"), "vsav": (VSAV_THEMES, "crusty-vsav")}
 KEY_ROOT = {"C": 0, "C sharp": 1, "D": 2, "E": 4, "F": 5, "F sharp": 6, "G": 7, "A": 9, "B flat": 10, "B": 11}
 
 
@@ -217,6 +237,12 @@ def build(ids, secs=7.0):
 
 if __name__ == "__main__":
     a = sys.argv[1:]
+    if "--game" in a:                    # another game's cast: its themes, its own entrances folder
+        g = a.pop(a.index("--game") + 1); a.remove("--game")
+        table, folder = GAMES[g]
+        if table:
+            THEMES = table
+        OUT = pathlib.Path.home() / "Videos" / "mystic-eyes" / folder / "entrances"
     if a[:1] == ["build"]:
         build([int(x) for x in a[1:]] or sorted(THEMES))
     else:
