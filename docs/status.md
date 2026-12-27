@@ -1,7 +1,21 @@
-# Status (2026-12-27, past midnight)
+# Status (2026-12-27, afternoon)
 
 Main game: Third Strike (sfiii3nr1) in Fightcade's Flatpak FBNeo. Start it with `scripts/mystic` (the pad launcher)
 or `3s-spar`. Earlier days are in git history and receipts/mystic-eyes/.
+
+## Afternoon: where the hits come from (Kohl: "where else might we be missing something?")
+- **#290 (bands from both kits, hits taken -5%): no**, -0.1%. The bands are now built per matchup from measured reach.
+  For Ken vs Ken they land at 107/157/232, next to the old 105/165/230. Left on: same result, from data (3ebfaa6).
+- **Hits-taken audit.** Every hit the bot took was traced to the routine it was in. jump_in was 1.6% of choices but
+  16.5% of hits taken; throw was 2.4% of choices but 11.1%, grabbing once in ~1,900 tries from 60+. After a block,
+  the read picked throw and cr.LK once pushback had already opened the gap.
+- **#291: hit.** The reach gate now covers throws (range measured: Ken 73), cr.LK, close st.MP and cr.HP (e3ba49d).
+  **Wins +5.9 (85.5% -> 91.4%, z 3.27)**, hits taken -11.7%. The biggest gains were against Sato and Gamble.
+- **#292: hit.** tools/fastlab/jumps.py found that the old jump_in (HK on frame 18) touched from no gap at all.
+  Ken now presses on frame 32 and only jumps from 134-233 (knowledge/sfiii3/jumps.lua, 9b18fe5). jump_in connects
+  15% -> 73%, hits taken during it -51%; overall **wins +4.3 (z 2.81)**, hits taken -9.5%.
+- **Still not from data:** the shoryu anti-air (no range or timing check); jump-ins for the rest of the cast (only
+  Ken is measured); fixed recovery lengths in Ken's routines; walls and the "pressured" distance.
 
 ## Late: positioning from measured reach (Kohl: "positioning is kinda important lmao")
 - **Reach by experiment** (tools/fastlab/reach.py): for each move, the farthest gap it touches from, standing and
@@ -73,6 +87,6 @@ or `3s-spar`. Earlier days are in git history and receipts/mystic-eyes/.
 - Move-read A/B against a button-switching regular is still queued.
 - Bet #277 (punishes at their tested gap) filed, not yet run. Spacing #275 and wakeup #276 missed; the fast lab's
   many-spacings and corner tests are the likely fix for all three.
-- The distance bands (close/footsies/mid/far) are still hand-tuned; next, derive them from each character's
-  measured poke and sweep reach. The regulars (P1) still use box reach.
+- The regulars (P1) still use box reach, Ken's bands and the old jump-in: they get none of #290-292 yet.
+- Anti-air range and timing by experiment next; then jumps.py for the cast.
 - vsav: meter, juggles (the game shows a hit counter), id 11 unreached, and the Fightcade-side check.
