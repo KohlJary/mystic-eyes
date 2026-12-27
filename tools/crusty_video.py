@@ -2,6 +2,7 @@
 
     python tools/crusty_video.py record <chara ids...> [--top 2]   record each character's exhibition, headless
     python tools/crusty_video.py cut [--out NAME]                  cut the newest recordings into the video
+    python tools/crusty_video.py cut-fast <game> --title "WRONG NAME"  cut a fast-lab reel (tools/fastlab/reel.py)
 
 record: for each character, the bot plays one quick round, then the lab's exhibition (MYSTIC_LAB_EXHIBIT) measures
 every combo knowledge/sfiii3/combos.lua verified for that character and plays the nastiest at normal speed, three
@@ -360,6 +361,116 @@ def cut(name="mystic-eyes-combo-exhibition"):
     print(f"wrote {final}: {total:.0f} s, {len(pieces)} pieces")
 
 
+def clip_fast(out, src, caption, sub, slow=False):
+    work = out.parent
+    cap = txt(work / f"{out.stem}-c.txt", caption)
+    sb = txt(work / f"{out.stem}-s.txt", sub)
+    speed = "setpts=2.5*PTS," if slow else ""
+    vf = (f"scale={W}:{H},{speed}fps={FPS},"
+          f"drawtext=fontfile={FONT}:textfile='{cap}':fontsize=20:fontcolor=yellow:borderw=2:bordercolor=black"
+          f":x=(w-text_w)/2:y=h-48,"
+          f"drawtext=fontfile={FONT}:textfile='{sb}':fontsize=13:fontcolor=0x00ffff:borderw=2:bordercolor=black"
+          f":x=(w-text_w)/2:y=h-24,format=yuv420p")
+    ff("-i", str(src), "-vf", vf, "-an", "-c:v", "libx264", "-crf", "20", str(out))
+
+
+def join_and_score(pieces, intros, out_dir, name, ent_dir=None):
+    """the shared back half of a cut: transitions (every one different), the power metal, entrances, the crush"""
+    work = out_dir / "work"
+    durs = [duration(p) for p in pieces]
+    T = 0.6
+    inputs, fc, last, off = [], [], "[0:v]", 0.0
+    for p in pieces:
+        inputs += ["-i", str(p)]
+    for i in range(1, len(pieces)):
+        off += durs[i - 1] - T
+        lab = f"[v{i}]"
+        fc.append(f"{last}[{i}:v]xfade=transition={TRANSITIONS[(i - 1) % len(TRANSITIONS)]}:duration={T}:offset={off:.3f}{lab}")
+        last = lab
+    total = off + durs[-1]
+    joined = work / "joined.mp4"
+    ff(*inputs, "-filter_complex", ";".join(fc), "-map", last, "-c:v", "libx264", "-crf", "18", str(joined))
+    bars = int(total * 176 / 240) + 4
+    mid, wav = work / "theme.mid", work / "theme.wav"
+    subprocess.run([sys.executable, str(REPO / "tools" / "crusty_music.py"), str(mid), "--bars", str(bars)], check=True,
+                   stdout=subprocess.DEVNULL)
+    subprocess.run(["fluidsynth", "-ni", "-r", "22050", "-g", "0.8", "-F", str(wav), SF2, str(mid)], check=True,
+                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    starts = [sum(durs[:i]) - T * i for i in range(len(pieces))]
+    ents = [(starts[i], ent_dir / f"entrance-{c}.wav") for i, c in intros
+            if ent_dir and (ent_dir / f"entrance-{c}.wav").exists()]
+    if ents:
+        mixed = work / "mixed.wav"
+        duck = "+".join(f"between(t,{a:.2f},{a + 7:.2f})" for a, _ in ents)
+        ins, fc = ["-i", str(wav)], [f"[0]volume=0.15:enable='{duck}'[bed]"]
+        for k, (a, p) in enumerate(ents, 1):
+            ins += ["-i", str(p)]
+            fc.append(f"[{k}]aresample=22050,adelay={int(a * 1000)}[e{k}]")
+        fc.append("[bed]" + "".join(f"[e{k}]" for k in range(1, len(ents) + 1)) +
+                  f"amix={len(ents) + 1}:normalize=0:duration=first,alimiter")
+        ff(*ins, "-filter_complex", ";".join(fc), "-ar", "22050", "-ac", "1", str(mixed))
+        wav = mixed
+    final = out_dir / f"{name}.mp4"
+    ff("-i", str(joined), "-i", str(wav), "-map", "0:v", "-map", "1:a",
+       "-vf", f"scale={W}:{H},fps={FPS},eq=saturation=1.4:contrast=1.1", "-af", f"afade=t=out:st={total - 3:.2f}:d=3",
+       "-t", f"{total:.2f}", "-c:v", "mpeg4", "-q:v", "9", "-c:a", "libmp3lame", "-ar", "22050", "-ac", "1", "-b:a", "48k",
+       str(final))
+    print(f"wrote {final}: {total:.0f} s, {len(pieces)} pieces")
+    return final
+
+
+def cut_fast(game, title, name=None):
+    """a combo exhibition from the fast lab's own film (tools/fastlab/reel.py): same recipe, its own wrong title"""
+    out_dir = OUT.parent / f"crusty-{game}"
+    takes = out_dir / "takes"
+    work = out_dir / "work"
+    shutil.rmtree(work, ignore_errors=True)
+    work.mkdir(parents=True)
+    pack = json.load(open(REPO / "games" / game / "pack.json"))
+    nm = {int(k): v for k, v in pack.get("characters", {}).items()}
+    card(work / "00-logo.mp4", 4, [("MYSTIC EYES", 40, "white", 80), ("PRODUCTIONS", 28, "0xffd700", 130)],
+         bg="0x000000", bg2="0x2a0060", spin=True)
+    card(work / "01-title.mp4", 5, [(title, 30, "0xff3030", 50), ("COMBO EXHIBITION", 28, "white", 95),
+                                    ("~ every combo found by a bot ~", 14, "0x00ffff", 150),
+                                    ("~ in a lab that runs 30x fast ~", 14, "0x00ffff", 172)])
+    pieces, intros = [work / "00-logo.mp4", work / "01-title.mp4"], []
+    lists = sorted(takes.glob("shown-*.json"), key=lambda p: int(p.stem.split("-")[1]))
+    found_total, tested_total = 0, 0
+    for n, lst in enumerate(lists):
+        d = json.load(open(lst))
+        found_total += d["found"]
+        if not d["shown"]:
+            continue
+        who = nm.get(d["chara"], f"#{d['chara']}").upper()
+        card(work / f"{n:02d}-intro.mp4", 7,
+             [("~*~ NOW ENTERING ~*~", 16, "0x00ffff", 20), (who, 40 if len(who) < 11 else 30, "0xffd700", 50),
+              (f"COMBOS FOUND: {d['found']}", 16, "white", 120), (f"NASTIEST: {max(s['dmg'] for s in d['shown'])} DMG", 16, "white", 145),
+              ("SKILL LEVEL: BOT", 16, "white", 170), ("prepare 2 b amazed", 14, "0xff80ff", 205)],
+             bg="0x300000", bg2="0x0030a0")
+        intros.append((len(pieces), d["chara"]))
+        pieces.append(work / f"{n:02d}-intro.mp4")
+        for i, s in enumerate(d["shown"]):
+            cap = f"{s['a']} > {s['b']}" if s["b"].startswith(("st.", "cr.")) else f"{s['a']} xx {s['b']}"
+            for rep, slow in ((1, False), (2, True)):
+                sub = f"{s['dmg']} DMG" if rep == 1 else "SLOW-MO! " + HYPE[(n + i) % len(HYPE)]
+                p = work / f"{n:02d}-clip{i:02d}-{rep}.mp4"
+                clip_fast(p, takes / s["clip"], cap, sub, slow=slow)
+                pieces.append(p)
+    card(work / "99-credits.mp4", 14,
+         [("CREDITS", 30, "0xffd700", 0), ("combos found + performed by", 14, "white", 50), ("THE MYSTIC EYES BOT", 18, "0x00ffff", 70),
+          ("(no humans on the sticks)", 12, "white", 95),
+          (f"CHARACTERS: {len(lists)}", 16, "white", 130), (f"COMBOS FOUND: {found_total}", 16, "white", 155),
+          ("MENUS LEARNED BY EXPERIMENT", 14, "white", 180), ("(nobody told it the addresses)", 12, "white", 200),
+          ("not yet checked in the real engine", 12, "0xff8080", 225),
+          ("MUSIC: LAB TAPES", 16, "0xff80ff", 270), ("(original General MIDI power metal)", 12, "white", 292),
+          ("THANKS 2 KOHL", 18, "0xffd700", 330), ("no ROMs were harmed in the making", 12, "white", 360),
+          ("MYSTIC EYES PRODUCTIONS 2007", 14, "0x00ffff", 390)],
+         bg="0x000000", bg2="0x200040", scroll=True)
+    pieces.append(work / "99-credits.mp4")
+    return join_and_score(pieces, intros, out_dir, name or f"mystic-eyes-{game}-combo-exhibition",
+                          ent_dir=out_dir / "entrances")
+
+
 if __name__ == "__main__":
     a = sys.argv[1:]
     if a[:1] == ["record"]:
@@ -368,6 +479,9 @@ if __name__ == "__main__":
         OUT.mkdir(parents=True, exist_ok=True)
         for c in ids:
             record_one(c, top)
+    elif a[:1] == ["cut-fast"]:
+        cut_fast(a[1], a[a.index("--title") + 1] if "--title" in a else "SAVAGE REIGN",
+                 a[a.index("--out") + 1] if "--out" in a else None)
     elif a[:1] == ["cut"]:
         cut(a[a.index("--out") + 1] if "--out" in a else "mystic-eyes-combo-exhibition")
     else:

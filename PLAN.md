@@ -387,6 +387,13 @@ first (draft in session notes); nothing plays strangers before their answer.
   screen with Tesseract, labels it with a small local model (qwen3:8b via Ollama, no frontier model), and routes
   by shortest path. Candidate for the terrible-menus test and full profiling: TMNT Tournament Fighters (Kohl);
   check which version Fightcade's FBNeo runs (the SNES and Genesis games differ).
+- **Menu tactics the fast-lab scan learned on Vampire Savior (2026-12-26; Kohl: "build all these tactics into our
+  menu scanner"):** hold presses 6 frames (CPS2 drops 1-frame coin/start); a round is on when holding right vs left
+  from one state push RAM opposite ways; the select screen is where tapping right vs left moves a small value
+  opposite ways; writes to the cursor may be ignored, so reach characters by taps (routes of up to 4 vertical + 6
+  horizontal, both ports); the character id is the struct byte that follows the pick and holds still mid-round.
+  In tools/fastlab/scan.py now; menuscan.lua should take the same tests as its "in a round" and "select" labels
+  instead of asking a vision model.
 
 ## Sensei teaches a character, in the situation (Kohl, 2026-12-26)
 Once the eyes name your moves, sensei can say "here are your buttons for this" and teach a character the way a
