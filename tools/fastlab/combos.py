@@ -4,6 +4,9 @@ combo_ext grows from verified pairs; a new game has none yet), so this is the fi
 
     python tools/fastlab/combos.py <game> <chara> [--p2 <id>] [--lo 2 --hi 26]
         -> games/<game>/mystic-watch/combos-<chara>-fast-generic.json
+    python tools/fastlab/combos.py extend <game> <chara>
+        -> combos-<chara>-fast-chain3.json: each found A>B grown by a C wherever B>C also combos (A>B at the middle
+           of its window, C searched over B>C's window +-4)
 
 Fast-lab finds only: they go to the engine check before they're knowledge (the pipeline is find fast, verify in
 engine). One core per process: run characters as separate processes.
@@ -27,7 +30,32 @@ def candidates(lo, hi):
     return items
 
 
+def extend(game, chara):
+    src = json.load(open(L.REPO / "games" / game / "mystic-watch" / f"combos-{chara}-fast-generic.json"))
+    pairs = [r for r in src["combos"] if r["frames"]]
+    nxt = {}
+    for r in pairs:
+        nxt.setdefault(r["prefix"], []).append(r)
+    items = []
+    for r in pairs:
+        if not r["b"].startswith(("st.", "cr.")):
+            continue                                        # a special ends the string here
+        k = r["frames"][len(r["frames"]) // 2]
+        for r2 in nxt.get(r["b"], []):
+            lo, hi = max(2, min(r2["frames"]) - 4), max(r2["frames"]) + 4
+            items.append(f"{r['prefix']}>{r['b']}@{k}>{r2['b']}@{k + lo}-{k + hi}")
+    t = time.time()
+    lab = L.ReplayLab(L.load_profile(game), chara, src.get("p2_chara"))
+    res = L.search(lab, items, "hit", False)
+    out = L.REPO / "games" / game / "mystic-watch" / f"combos-{chara}-fast-chain3.json"
+    json.dump({**{k: v for k, v in src.items() if k != "combos"}, "combos": res}, open(out, "w"))
+    found = sum(1 for r in res if r["frames"])
+    print(f"{game} {chara} chains: {found} of {len(res)} combo, {time.time() - t:.0f}s -> {out}", flush=True)
+
+
 def main(a):
+    if a[:1] == ["extend"]:
+        extend(a[1], int(a[2])); return
     if len(a) < 2:
         print(__doc__); return
     game, chara = a[0], int(a[1])

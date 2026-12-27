@@ -42,8 +42,7 @@ def pick(res, top):
 def film(lab, row, path):
     ks = row["frames"]
     k = ks[len(ks) // 2]                              # the middle of the window: the safest timing to show
-    names = L.parse(row["prefix"] + ">" + row["b"])
-    names = [n[0] for n in names]
+    names = [n[0] for n in L.parse(row["prefix"] + ">" + row["b"])]
     starts = [n[1] for n in L.parse(row["prefix"])]
     frames = []
     step = lab.step
@@ -81,7 +80,11 @@ def main(a):
     game, chara = a[1], int(a[2])
     p2 = int(a[a.index("--p2") + 1]) if "--p2" in a else None
     top = int(a[a.index("--top") + 1]) if "--top" in a else 3
-    res = json.load(open(L.REPO / "games" / game / "mystic-watch" / f"combos-{chara}-fast-generic.json"))
+    W = L.REPO / "games" / game / "mystic-watch"
+    res = json.load(open(W / f"combos-{chara}-fast-generic.json"))
+    pairs_found = sum(1 for r in res["combos"] if r["frames"])
+    if (W / f"combos-{chara}-fast-chain3.json").exists():       # three-hit strings first in line when they hit harder
+        res["combos"] += json.load(open(W / f"combos-{chara}-fast-chain3.json"))["combos"]
     p2 = res.get("p2_chara") if p2 is None else p2
     lab = L.ReplayLab(L.load_profile(game), chara, p2)
     takes = OUT / f"crusty-{game}" / "takes"
@@ -96,7 +99,7 @@ def main(a):
             continue
         shown.append({"clip": path.name, "a": row["prefix"], "b": row["b"], "k": k, "dmg": dmg,
                       "window": len(row["frames"])})
-    found = sum(1 for r in res["combos"] if r["frames"])
+    found = sum(1 for r in res["combos"] if r["frames"])          # pairs and chains
     json.dump({"game": game, "chara": chara, "p2": p2, "found": found, "shown": shown},
               open(takes / f"shown-{chara}.json", "w"), indent=1)
     print(f"{game} {chara}: filmed {len(shown)} ({', '.join(str(s['dmg']) for s in shown)} dmg) -> {takes}")
