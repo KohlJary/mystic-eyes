@@ -47,8 +47,8 @@ local replay_i = 0
 local REACTION = tonumber(os.getenv("MYSTIC_REACTION") or "") or 15
 brain.level = tonumber(os.getenv("MYSTIC_LEVEL") or "") or 0.6
 local EXP = os.getenv("MYSTIC_SPAR_EXPERIMENT") or ""
-local EXPERIMENT = EXP == "meaty" or EXP == "spacing" or EXP == "punish" or EXP == "1" or EXP == "learn" or EXP == "combos" or EXP == "plan" or EXP == "corner" or EXP == "counters"  -- "1": read on/off by round (bet #249); "learn": read always on,
-local FACTOR = (EXP == "meaty" or EXP == "spacing" or EXP == "punish" or EXP == "learn" or EXP == "combos" or EXP == "plan" or EXP == "corner" or EXP == "counters") and EXP or "read" -- what works on/off by round (bet #252); "combos": combos on/off
+local EXPERIMENT = EXP == "meaty" or EXP == "spacing" or EXP == "punish" or EXP == "1" or EXP == "learn" or EXP == "combos" or EXP == "plan" or EXP == "corner" or EXP == "counters" or EXP == "reach"  -- "1": read on/off by round (bet #249); "learn": read always on,
+local FACTOR = (EXP == "meaty" or EXP == "spacing" or EXP == "punish" or EXP == "learn" or EXP == "combos" or EXP == "plan" or EXP == "corner" or EXP == "counters" or EXP == "reach") and EXP or "read" -- what works on/off by round (bet #252); "combos": combos on/off
 local ROUNDS = os.getenv("MYSTIC_SPAR_ROUNDS") == "1" or EXPERIMENT or VS_CPU or os.getenv("MYSTIC_SENSEI") == "1"
 brain.adaptive = os.getenv("MYSTIC_SPAR_READ") == "1" or EXP == "learn"
 brain.learn = os.getenv("MYSTIC_SPAR_LEARN") == "1"
@@ -83,6 +83,9 @@ do
   if okm and names and brain.set_move_names then brain.set_move_names(names) end
   local okp, pun = pcall(dofile, DIR .. "..\\..\\knowledge\\sfiii3\\punish.lua")   -- tools/punish.py
   if okp and pun and pun[KEN] and brain.set_punish then brain.set_punish(pun[KEN]) end
+  local okr, reach = pcall(dofile, DIR .. "..\\..\\knowledge\\sfiii3\\reach.lua")   -- tools/fastlab/reach.py
+  if okr and reach and brain.set_reach and not env("MYSTIC_SPAR_BOXREACH") then brain.set_reach(reach) end
+  REACH_TABLE = okr and reach or nil
   local okc, combos = pcall(dofile, DIR .. "..\\..\\knowledge\\sfiii3\\combos.lua")
   if okc and combos and combos[KEN] and brain.set_combos then brain.set_combos(combos[KEN]) end
 end
@@ -305,6 +308,7 @@ local function arm()
   if FACTOR == "combos" then return brain.combos_on and "on" or "off" end
   if FACTOR == "corner" then return brain.corner_read and "on" or "off" end
   if FACTOR == "counters" then return brain.counters end
+  if FACTOR == "reach" then return brain.reach_arm or "box" end
   if FACTOR == "plan" then return brain.plan_on and "plan" or (brain.adaptive and "adaptive" or "fixed") end
   return brain.adaptive and "on" or "off"
 end
@@ -334,6 +338,9 @@ local function round_start(frame)
     elseif FACTOR == "combos" then brain.combos_on = (round_no % 2 == 1); brain.adaptive = true
     elseif FACTOR == "counters" then                -- the typed counter table vs the measured one, same read
       brain.counters = (round_no % 2 == 1) and "measured" or "typed"; brain.adaptive = true; brain.learn = true
+    elseif FACTOR == "reach" then                   -- measured reach (tools/fastlab/reach.py) vs box reach + BODY
+      brain.reach_arm = (round_no % 2 == 1) and "measured" or "box"
+      brain.set_reach(brain.reach_arm == "measured" and REACH_TABLE or {}); brain.adaptive = true; brain.learn = true
     elseif FACTOR == "corner" then brain.corner_read = (round_no % 2 == 1); brain.adaptive = true; brain.learn = true
     elseif FACTOR == "plan" then                      -- bet #244 and #262: three arms in rotation
       local m = round_no % 3

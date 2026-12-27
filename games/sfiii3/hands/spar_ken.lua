@@ -216,21 +216,43 @@ end
 -- ---- spacing (lab reach and duration for every move): where their poke ends, and whether a whiff leaves time ----
 H.spacing_on = true
 local BODY = 25                           -- reach is measured from the attacker's x; the target's front is ~this further
+-- measured reach (knowledge/<game>/reach.lua, tools/fastlab/reach.py): the farthest gap each move touches from,
+-- per character, and how wide each character is as a target. Box reach + BODY is the fallback without it.
+local REACH = {}
 local their_reach_c = {}
-local function their_reach(chara)         -- their longest fast ground poke (startup <= 9)
-  if their_reach_c[chara] == nil then
+function H.set_reach(t) REACH = t or {}; their_reach_c = {} end
+local function hit_gap(chara, move, target)    -- farthest |x1 - x2| this move touches a standing target from
+  local r = chara and REACH[chara] and REACH[chara].moves[move]
+  if not (r and r[1]) then return nil end
+  return r[1] + ((target and REACH[target] and REACH[target].width) or 0)
+end
+H.hit_gap = hit_gap
+local function eff_reach(chara, m, target)     -- in box-reach units, so every "reach + BODY" test below stays as it was
+  local g = m and m.move and hit_gap(chara, m.move, target)
+  return g and (g - BODY) or (m and m.reach)
+end
+local function their_reach(chara, target)      -- their longest fast ground poke (startup <= 9)
+  local key = tostring(chara) .. ":" .. tostring(target)
+  if their_reach_c[key] == nil then
     local r = 0
     for _, m in pairs((H.move_names or {})[chara] or {}) do
-      if (m.kind == "normal" or m.kind == "command") and m.startup and m.startup <= 9 and m.reach and m.reach > r then r = m.reach end
+      local e = eff_reach(chara, m, target)
+      if (m.kind == "normal" or m.kind == "command") and m.startup and m.startup <= 9 and e and e > r then r = e end
     end
-    their_reach_c[chara] = r > 0 and r or false
+    their_reach_c[key] = r > 0 and r or false
   end
-  return their_reach_c[chara] or nil
+  return their_reach_c[key] or nil
 end
-local function mine(which)                -- my poke/sweep: { startup, reach } from the profile (Ken: his own lab numbers)
+local function mine(which, me_c, them_c)  -- my poke/sweep: { startup, reach } from the profile (Ken: his own lab numbers)
   local p = H.profile and H.profile[which]
-  if p and p.reach then return p end
-  return which == "sweep" and { startup = 6, reach = 115 } or { startup = 7, reach = 110 }
+  local name = (p and p.name) or (which == "sweep" and "cr.HK" or "cr.MK")
+  local g = hit_gap(me_c, name, them_c)
+  if p and p.reach then
+    return g and setmetatable({ reach = g - BODY }, { __index = p }) or p
+  end
+  local d = which == "sweep" and { startup = 6, reach = 115 } or { startup = 7, reach = 110 }
+  if g then d.reach = g - BODY end
+  return d
 end
 
 local threw_at = -999      -- seen frame when I last started a throw (my own body: I know I threw)
@@ -868,10 +890,11 @@ function H.step(seen)
   -- whiff punish, measured: their named move can't reach me from here, and what's left of it gives me time
   if H.spacing_on and them.attacking and H.last_move and not them.airborne then
     local _, wm = H.name_move(them.chara, them.anim)
-    if wm and wm.reach and wm.total and (wm.kind == "normal" or wm.kind == "command") and d > wm.reach + BODY then
+    local wr = eff_reach(them.chara, wm, me.chara)
+    if wm and wr and wm.total and (wm.kind == "normal" or wm.kind == "command") and d > wr + BODY then
       local left = wm.total - (seen.frame - H.last_move.frame + H.REACTION)
-      local limb = wm.reach * 0.6         -- their limb is out and hittable while the move lasts
-      local sw, pk = mine("sweep"), mine("poke")
+      local limb = wr * 0.6         -- their limb is out and hittable while the move lasts
+      local sw, pk = mine("sweep", me.chara, them.chara), mine("poke", me.chara, them.chara)
       local opt = (left > (sw.startup or 6) + 1 and d - limb <= sw.reach + BODY) and "sweep"
                or (left > (pk.startup or 7) + 1 and d - limb <= pk.reach + BODY) and "crmk" or nil
       if opt and chance(0.35 + 0.5 * L) then
@@ -905,9 +928,9 @@ function H.step(seen)
   end
 
   -- spacing: inside the reach of their best fast poke, step out; just outside it, wait for the whiff
-  local tr = H.spacing_on and not them.down and their_reach(them.chara)
+  local tr = H.spacing_on and not them.down and their_reach(them.chara, me.chara)
   if tr and d > 80 * S and chance(0.7) then
-    local pk = mine("poke")
+    local pk = mine("poke", me.chara, them.chara)
     local can_poke = d <= pk.reach + BODY
     if d < tr + BODY + 5 then
       H.situation = "footsies"
