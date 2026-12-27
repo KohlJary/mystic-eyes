@@ -260,27 +260,66 @@ class Lab:
         return out
 
 
+def mash(core, clock, hold=6, coin=retro.SELECT, start=retro.START, confirm=retro.Y):
+    """the scan's menu mash, one frame of it: coin, start and confirm on both ports on a 90-frame cycle (presses held
+    `hold` frames: CPS2 misses 1-frame coin and start presses)"""
+    t = clock % 90
+    for p in (0, 1):
+        core.pad[p].clear()
+        if 5 + p * 5 <= t < 5 + p * 5 + hold: core.pad[p].add(coin)
+        elif 50 + p * 5 <= t < 50 + p * 5 + hold: core.pad[p].add(start)
+        elif 30 + p * 10 <= t < 30 + p * 10 + 4 or 70 + p * 10 <= t < 70 + p * 10 + 4: core.pad[p].add(confirm)
+
+
+DIRS = {"down": retro.DOWN, "up": retro.UP, "left": retro.LEFT, "right": retro.RIGHT}
+
+
+def taps(core, port, route, gap=12):
+    """move a select cursor the way a player does: each (direction, count), one tap every `gap` frames"""
+    for d, n in route:
+        for _ in range(n):
+            for j in range(gap):
+                core.pad[0].clear(); core.pad[1].clear()
+                if j < 3: core.pad[port].add(DIRS[d])
+                core.run(1)
+
+
 class ReplayLab(Lab):
     """A game whose route to a round is the scan's: the same mash, replayed frame for frame (emulation is
-    deterministic, so it lands in the same round every time), then walk in to the close spacing."""
+    deterministic, so it lands in the same round every time), with the cursor routes the scan found for the
+    characters asked for, then walk in to the close spacing."""
 
-    def __init__(self, profile, workdir=None):
+    def __init__(self, profile, p1=None, p2=None, workdir=None):
         super().__init__(profile, workdir)
+        self.p1, self.p2 = p1, p2
         self.boot()
 
     def boot(self):
         b, c = self.P["boot"], self.core
-        hold = b.get("hold", 6)
-        for clock in range(b["frames"]):
-            t = clock % 90
-            for p in (0, 1):
-                c.pad[p].clear()
-                if 5 + p * 5 <= t < 5 + p * 5 + hold: c.pad[p].add(self.btn["coin"])
-                elif 50 + p * 5 <= t < 50 + p * 5 + hold: c.pad[p].add(self.btn["start"])
-                elif 30 + p * 10 <= t < 30 + p * 10 + 4 or 70 + p * 10 <= t < 70 + p * 10 + 4: c.pad[p].add(self.btn["LP"])
-            c.run(1)
+        hold, sel = b.get("hold", 6), b.get("select")
+        if sel and (self.p1 is not None or self.p2 is not None):
+            for clock in range(sel["frame"]):
+                mash(c, clock, hold); c.run(1)
+            for port, want in ((0, self.p1), (1, self.p2)):
+                if want is not None:
+                    route = sel["routes"][port].get(str(want))
+                    if route is None:
+                        raise ValueError(f"no route to character {want} for P{port + 1}")
+                    taps(c, port, route)
+            for clock in range(sel["frame"], sel["frame"] + sel["after"]):
+                mash(c, clock, hold); c.run(1)
+        else:
+            for clock in range(b["frames"]):
+                mash(c, clock, hold); c.run(1)
         for p in (0, 1): c.pad[p].clear()
         c.run(b.get("settle", 300))
+        if sel:
+            idf = sel["id"]
+            got = (self.ram.rb(self.P1 + idf), self.ram.rb(self.P2 + idf))
+            for want, g, who in ((self.p1, got[0], "P1"), (self.p2, got[1], "P2")):
+                if want is not None and g != want:
+                    raise RuntimeError(f"{who} came out as character {g}, not {want}")
+            self.chara = got
         self.walk_in(b.get("close_gap", 60))
 
 

@@ -69,14 +69,13 @@ class Scan:
     def boot(self, limit=40000):
         c = self.core
         t0 = time.time()
+        self.trail = []                                        # (clock, state) every 10 frames, for the select scan
         for clock in range(limit):
-            t = clock % 90
-            for p in (0, 1):
-                c.pad[p].clear()
-                if 5 + p * 5 <= t < 5 + p * 5 + HOLD: c.pad[p].add(retro.SELECT)
-                elif 50 + p * 5 <= t < 50 + p * 5 + HOLD: c.pad[p].add(retro.START)
-                elif 30 + p * 10 <= t < 30 + p * 10 + 4 or 70 + p * 10 <= t < 70 + p * 10 + 4: c.pad[p].add(retro.Y)
+            L.mash(c, clock, HOLD)
             c.run(1)
+            if clock % 10 == 0:
+                for p in (0, 1): c.pad[p].clear()
+                self.trail.append((clock, c.save()))
             if clock > 900 and clock % 300 == 0:
                 for p in (0, 1): c.pad[p].clear()
                 st = c.save()
@@ -91,6 +90,84 @@ class Scan:
                         return
                 c.load(st)
         raise SystemExit("never found a round: the menu route needs the screen scan (games/common/menuscan.lua)")
+
+    # ---- character select: the cursor, the id byte, a route to every character
+    def find_select(self):
+        """the first state on the way in where tapping right and tapping left move a small RAM value opposite ways
+        (a cursor). Writing the cursor doesn't pick (vsav rebuilds it every frame), so routes are taps, like a player."""
+        c = self.core
+        def after(st, d):
+            c.load(st)
+            for f in range(24):
+                c.pad[0].clear(); c.pad[1].clear()
+                if d is not None and f < 3: c.pad[0].add(d)
+                c.run(1)
+            return bytes(self.raw.mem)
+        for clock, st in self.trail:
+            if clock < 100:
+                continue
+            i0, r, l = after(st, None), after(st, retro.RIGHT), after(st, retro.LEFT)
+            cur = [a for a in range(self.n) if r[a] != i0[a] and l[a] != i0[a] and r[a] != l[a] and i0[a] < 64
+                   and (r[a] - i0[a]) % 256 in (1, 255) and (l[a] - i0[a]) % 256 in (1, 255)]
+            if cur:
+                self.sel_frame, self.sel_state = clock + 1, st
+                self.say(f"select: a cursor at frame {clock} (+{cur[0] ^ self.xor:#x})")
+                return
+        raise LookupError("no character-select cursor on the way in")
+
+    def pick(self, port, route):
+        """from the select screen: this port's taps, then the mash on to the round; P1's and P2's structs after"""
+        c = self.core
+        c.load(self.sel_state)
+        c.run(1)
+        L.taps(c, port, route)
+        for clock in range(self.sel_frame, self.sel_frame + self.sel_after):
+            L.mash(c, clock, HOLD); c.run(1)
+        for p in (0, 1): c.pad[p].clear()
+        c.run(300)
+        n = self.span()
+        now = [bytes(self.rb(b + o) for o in range(n)) for b in (self.b1, self.b2)]
+        c.run(60)
+        later = [bytes(self.rb(b + o) for o in range(n)) for b in (self.b1, self.b2)]
+        return [bytes(x if x == y else 255 for x, y in zip(a, b)) for a, b in zip(now, later)]   # 255: it moved
+
+    def find_routes(self):
+        """every route of up to 4 vertical and 6 horizontal taps, both ports; the struct byte that varies with the
+        route (and agrees between P1 and P2 for the same pick) is the character id; keep the shortest route per id"""
+        self.sel_after = self.boot_frames + 300 - self.sel_frame
+        routes = [[]]
+        for v in ("down", "up"):
+            for h in ("right", "left"):
+                for nv in range(0, 5):
+                    for nh in range(0, 7):
+                        r = ([[v, nv]] if nv else []) + ([[h, nh]] if nh else [])
+                        if r and r not in routes:
+                            routes.append(r)
+        seen = {0: [], 1: []}
+        for port in (0, 1):
+            for r in routes:
+                seen[port].append((r, self.pick(port, r)[port]))
+        n = self.span()
+        cands = []
+        for o in range(n):
+            v1, v2 = [s[o] for _, s in seen[0]], [s[o] for _, s in seen[1]]
+            if 255 in v1 or 255 in v2:
+                continue                                         # an id doesn't change mid-round
+            if 8 <= len(set(v1)) <= 64 and max(v1) < 64 and len(set(v2)) >= 8:
+                cands.append(o)
+        cands.sort(key=lambda o: (max(s[o] for _, s in seen[0]), o))     # ids count up from 0: smallest range
+        if not cands:
+            raise LookupError("no character id byte: nothing in the struct follows the pick")
+        self.fid = cands[0]
+        self.routes = [{}, {}]
+        for port in (0, 1):
+            for r, st in seen[port]:
+                cid = st[self.fid]
+                cost = sum(x[1] for x in r)
+                if cid not in self.routes[port] or cost < sum(x[1] for x in self.routes[port][cid]):
+                    self.routes[port][cid] = r
+        self.say(f"characters: id at +{self.fid:#x}; P1 reaches {sorted(self.routes[0])}, P2 {sorted(self.routes[1])} "
+                 f"({len(routes)} routes each)")
 
     # ---- players: P1's x and P2's x at the same struct offset
     def players(self):
@@ -213,7 +290,10 @@ class Scan:
                        "life": [hex(self.flife), self.lifekind, f"full {self.lifefull}"]},
             "derived": {"hits": "counted from life drops", "facing": "from x order"},
             "buttons": {"LP": "Y", "MP": "X", "HP": "L", "LK": "B", "MK": "A", "HK": "R", "coin": "SELECT", "start": "START"},
-            "boot": {"route": "mash", "hold": HOLD, "frames": self.boot_frames, "settle": 300, "close_gap": 60},
+            "boot": {"route": "mash", "hold": HOLD, "frames": self.boot_frames, "settle": 300, "close_gap": 60,
+                     **({"select": {"frame": self.sel_frame, "after": self.sel_after, "id": hex(self.fid),
+                                    "routes": [{str(k): v for k, v in sorted(r.items())} for r in self.routes]}}
+                        if getattr(self, "routes", None) else {})},
         }
 
 
@@ -225,6 +305,10 @@ def main(a):
     s = Scan(rom, f"/tmp/mystic-scan-{game}")
     t = time.time()
     s.boot(); s.players()
+    try:
+        s.find_select(); s.find_routes()
+    except LookupError as e:
+        s.say(f"characters: {e} (the round is whoever the mash picks)")
     out = L.REPO / "games" / game / "fastlab.json"
     out.parent.mkdir(parents=True, exist_ok=True)
     json.dump(s.profile(game, rom, ram_base), open(out, "w"), indent=2)

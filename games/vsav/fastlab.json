@@ -2,7 +2,7 @@
   "game": "vsav",
   "core": "fbneo",
   "rom": "vsav.zip",
-  "_scan": "written by tools/fastlab/scan.py; boot: a round at frame 1200 (1s); byte order xor 1 | life: +0x50 (u16), full 288, two HPs took 13 and 14 (candidates ['0x50', '0x52']) | y: +0x14 rests at 40, jump peaks +76 (of 2 arcs: ['0x14', '0x16']) | players: P1 x at +0x8410, P2 x at +0x8810: structs at +0x8400 and +0x8800, x at +0x10",
+  "_scan": "written by tools/fastlab/scan.py; boot: a round at frame 1200 (1s); byte order xor 1 | life: +0x50 (u16), full 288, two HPs took 13 and 14 (candidates ['0x50', '0x52']) | y: +0x14 rests at 40, jump peaks +76 (of 2 arcs: ['0x14', '0x16']) | players: P1 x at +0x8410, P2 x at +0x8810: structs at +0x8400 and +0x8800, x at +0x10 | select: a cursor at frame 340 (+0xb8a0) | characters: id at +0x382; P1 reaches [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 13, 14, 15], P2 [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 13, 14, 15] (117 routes each)",
   "ram": {
     "base": "0xff0000",
     "xor": 1
@@ -48,6 +48,211 @@
     "hold": 6,
     "frames": 1200,
     "settle": 300,
-    "close_gap": 60
+    "close_gap": 60,
+    "select": {
+      "frame": 341,
+      "after": 1159,
+      "id": "0x382",
+      "routes": [
+        {
+          "0": [
+            [
+              "right",
+              2
+            ]
+          ],
+          "1": [],
+          "2": [
+            [
+              "down",
+              3
+            ]
+          ],
+          "3": [
+            [
+              "right",
+              1
+            ]
+          ],
+          "4": [
+            [
+              "right",
+              5
+            ]
+          ],
+          "5": [
+            [
+              "left",
+              1
+            ]
+          ],
+          "6": [
+            [
+              "down",
+              1
+            ]
+          ],
+          "7": [
+            [
+              "up",
+              2
+            ]
+          ],
+          "8": [
+            [
+              "down",
+              2
+            ]
+          ],
+          "9": [
+            [
+              "down",
+              3
+            ],
+            [
+              "right",
+              1
+            ]
+          ],
+          "10": [
+            [
+              "left",
+              2
+            ]
+          ],
+          "12": [
+            [
+              "right",
+              3
+            ]
+          ],
+          "13": [
+            [
+              "down",
+              2
+            ],
+            [
+              "right",
+              1
+            ]
+          ],
+          "14": [
+            [
+              "left",
+              3
+            ]
+          ],
+          "15": [
+            [
+              "up",
+              2
+            ],
+            [
+              "right",
+              1
+            ]
+          ]
+        },
+        {
+          "0": [
+            [
+              "right",
+              3
+            ]
+          ],
+          "1": [
+            [
+              "right",
+              1
+            ]
+          ],
+          "2": [
+            [
+              "up",
+              2
+            ]
+          ],
+          "3": [
+            [
+              "right",
+              2
+            ]
+          ],
+          "4": [
+            [
+              "up",
+              1
+            ]
+          ],
+          "5": [],
+          "6": [
+            [
+              "left",
+              5
+            ]
+          ],
+          "7": [
+            [
+              "up",
+              3
+            ],
+            [
+              "left",
+              1
+            ]
+          ],
+          "8": [
+            [
+              "down",
+              2
+            ],
+            [
+              "left",
+              2
+            ]
+          ],
+          "9": [
+            [
+              "down",
+              2
+            ]
+          ],
+          "10": [
+            [
+              "down",
+              1
+            ]
+          ],
+          "12": [
+            [
+              "up",
+              2
+            ],
+            [
+              "left",
+              1
+            ]
+          ],
+          "13": [
+            [
+              "left",
+              3
+            ]
+          ],
+          "14": [
+            [
+              "left",
+              2
+            ]
+          ],
+          "15": [
+            [
+              "up",
+              3
+            ]
+          ]
+        }
+      ]
+    }
   }
 }

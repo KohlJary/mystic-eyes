@@ -1,0 +1,14 @@
+{
+  "id": "vsav",
+  "title": "Vampire Savior",
+  "version": "0.0.1",
+  "emulator": "fightcade-fbneo",
+  "romsets": ["vsav"],
+  "knowledge": "knowledge/vsav",
+  "status": "scanned: the fast lab runs it (games/vsav/fastlab.json, from tools/fastlab/scan.py); no engine scripts yet, so nothing to launch",
+  "modes": {},
+  "characters": {"0": "B.B. Hood", "1": "Demitri", "2": "Gallon", "3": "Victor", "4": "Lord Raptor", "5": "Morrigan",
+                 "6": "Anakaris", "7": "Felicia", "8": "Bishamon", "9": "Rikuo", "10": "Sasquatch", "12": "Q-Bee",
+                 "13": "Hsien-Ko", "14": "Lilith", "15": "Jedah"},
+  "_characters": "ids are the P1 struct's +0x382, routes found by the scan; names as the game's name bar shows them"
+}

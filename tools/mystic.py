@@ -25,7 +25,9 @@ RED, DIM, BOLD, OFF = "\033[38;5;203m", "\033[2m", "\033[1m", "\033[0m"
 def packs():
     out = []
     for p in sorted((REPO / "games").glob("*/pack.json")):
-        out.append(json.loads(p.read_text()))
+        d = json.loads(p.read_text())
+        if d.get("modes"):                 # playable packs only; a scanned-only game (no engine scripts) waits
+            out.append(d)
     return out
 
 
