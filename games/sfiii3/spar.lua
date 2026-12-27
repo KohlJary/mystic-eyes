@@ -223,6 +223,7 @@ local function log_decision(frame, seen)
 end
 event(0, "p2_chara_" .. KEN .. "_profile_" .. PROFILE_STATUS)
 
+local swings = {}     -- [1|2] = the swing in progress (keep_score)
 local function keep_score(frame)
   local h1, h2, y1 = rw(P1 + 0x33E), rw(P2 + 0x33E), rws(P1 + 0x68)
   if last_h1 then
@@ -249,6 +250,44 @@ local function keep_score(frame)
   if y1 > 0 and not jump then jump_open = false end
   local blk = rb(P2 + 0x3D3)
   if blk ~= 0 and last_blk == 0 then event(frame, "p2_block") end
+  -- swings: every attack either connects (the other side is hit or blocks) or whiffs. A whiff by P1 that the bot
+  -- hits within 40 frames of it ending (or stuffs mid-swing) is a whiff punished. P1+0x428 is set from the press
+  -- until contact or the end of the active frames (fast lab trace, 2026-12-26). A projectile's clears when it
+  -- leaves the hand, so projectiles and throws read as whiffs here: the analysis leaves those routines out.
+  local d = math.abs(rws(P1 + 0x64) - rws(P2 + 0x64))
+  local blk1 = rb(P1 + 0x3D3)
+  for side = 1, 2 do
+    local base = side == 1 and P1 or P2
+    local their_h, their_blk = side == 1 and h2 or h1, side == 1 and blk or blk1
+    local sw = swings[side]
+    local atk = rb(base + 0x428) ~= 0
+    if atk and sw and sw.done and not sw.connect and frame - sw.done > 0 then
+      swings[side], sw = nil, nil                 -- a new swing before the punish window closed: the old one went unpunished
+    end
+    if atk and not sw then
+      local who = side == 2 and brain or regular
+      sw = { t = frame, d = d, h = their_h, my_h = side == 1 and h1 or h2, life = rb((side == 1 and P2 or P1) + 0x9F),
+             r = (who and who.current) or "?" }
+      swings[side] = sw
+    end
+    if sw and not sw.done then
+      if their_h > sw.h or their_blk ~= 0 or rb((side == 1 and P2 or P1) + 0x9F) ~= sw.life then sw.connect = true end
+      if not atk and not sw.off then sw.off = frame end
+      if atk and sw.off then sw.off = nil end         -- a chained or cancelled move: the same swing goes on
+      -- the flag clears at contact and blockstun shows a frame later, so the verdict waits 4 frames
+      if sw.off and frame - sw.off >= 4 then
+        sw.done = frame
+        event(frame, string.format("p%d_%s_d%d_%s", side, sw.connect and "connect" or "whiff", sw.d, sw.r))
+      end
+    end
+    if sw and sw.done then
+      local punished = (side == 1 and h1 or h2) > sw.my_h
+      if sw.connect or (not punished and frame - sw.done > 40) then swings[side] = nil
+      elseif punished then
+        event(frame, string.format("p%d_whiff_punished_d%d", side, sw.d)); swings[side] = nil
+      end
+    end
+  end
   last_blk = blk
   last_h1, last_h2, last_y1 = h1, h2, y1
 end
