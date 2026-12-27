@@ -17,6 +17,7 @@ return {
   [13] = { btn = "HK", press = 28, lo = 110, hi = 234 },
   [14] = { btn = "HK", press = 32, lo = 135, hi = 235 },
   [16] = { btn = "HK", press = 30, lo = 156, hi = 246 },
+  [17] = { btn = "MK", press = 22, lo = 123, hi = 274 },
   [18] = { btn = "HK", press = 24, lo = 109, hi = 229 },
   [19] = { btn = "HK", press = 25, lo = 50, hi = 181 },
   [20] = { btn = "HK", press = 29, lo = 140, hi = 230 },
