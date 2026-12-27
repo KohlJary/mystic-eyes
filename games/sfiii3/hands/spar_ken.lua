@@ -341,7 +341,7 @@ local POKE_MOVE = { crmk = "cr.MK", crmk_fb = "cr.MK", stmk = "st.MK", crmp = "c
 -- the close game too (the hits-taken audit, bet #291): throws went out from 60-160 and grabbed 1 time in ~1,900;
 -- cr.LK chains from 120+ landed 78 of 1,654, mostly picked by the after-block read once pushback opened the gap.
 -- Throw range is measured like the rest (tools/fastlab/reach.py, f + LP+LK on a standing target).
-local CLOSE_MOVE = { chain_low = "cr.LK", clmp = "st.MP", crhp = "cr.HP", throw = "throw" }
+local CLOSE_MOVE = { chain_low = "cr.LK", clmp = "st.MP", crhp = "cr.HP", throw = "throw", shoryu = "dp+LP" }
 local OPT_STARTUP = { throw = 2, chain_low = 4, clmp = 4, crmp = 5 }   -- else 7 (the pokes)
 H.gate_close = true
 H.REACH_SLACK = 4                          -- units past the hit gap still worth a press (they may step in)
@@ -361,6 +361,22 @@ local function jump_routine(chara)
   return jump_r[chara], J
 end
 H.jump_routine = jump_routine
+-- anti-airs from the fast lab (knowledge/<game>/antiair.lua, tools/fastlab/antiair.py): for a forward jump from
+-- this gap, the frames (after their jump input) my anti-air can start on and still catch it. A jump I see has been
+-- in the air REACTION frames already, plus its prejump: AA_K. Inside the window, now; before it, wait for it; past
+-- it, block. Without the table: the old rule (anything inside 170, now). Bet #294.
+local AA = {}
+H.aa_measured = true
+H.AA_PREJUMP = 4                           -- frames from a jump input to leaving the ground (the eyes see airborne)
+function H.set_antiair(t) AA = t or {} end
+local function aa_window(chara, move, gap)
+  local t = AA[chara] and AA[chara][move]
+  if not t then return nil end
+  local best_g, w = -1, nil
+  for g, kw in pairs(t) do if g <= gap and g > best_g then best_g, w = g, kw end end
+  return w, best_g
+end
+H.aa_window = aa_window
 local function out_of_reach(opt)
   local mv, s = POKE_MOVE[opt], H.seen_now   -- (now_seen is declared further down)
   if opt == "jump_in" then
@@ -369,9 +385,13 @@ local function out_of_reach(opt)
     return s.distance < J.lo or s.distance > J.hi
   end
   if not mv and H.gate_close then mv = CLOSE_MOVE[opt] end
+  if opt == "shoryu" and not H.aa_measured then return false end   -- ground shoryu's gate goes with the anti-air arm (bet #294)
   if not (mv and s and s.me and s.them and s.distance) then return false end
   local mv_p = H.profile and H.profile[opt == "sweep" and "sweep" or opt == "crhp" and "aa" or "poke"]
   if mv_p and mv_p.name and (opt == "crmk" or opt == "crmk_fb" or opt == "crhp") then mv = mv_p.name end
+  if opt == "shoryu" and H.profile then                 -- their dp, or the anti-air normal standing in for one
+    mv = H.profile.dp or (H.profile.aa and H.profile.aa.name) or mv
+  end
   local g = hit_gap(s.me.chara, mv, s.them.chara)
   if g == nil then return false end
   -- where they'll be when it lands: the view is REACTION frames old and the poke takes its startup, so a
@@ -883,9 +903,33 @@ function H.step(seen)
   if them.airborne and not their_jump_seen and liftoff and liftoff.clean then
     their_jump_seen = true
     local walking = cur == R.walk_in or cur == R.walk_out or cur == R.wait or cur == R.guard or cur == nil
-    if walking and not me.airborne and not me.down and d < 170 and approaching ~= false
+    local want = walking and not me.airborne and not me.down and approaching ~= false
        and (H.sensei and lesson and lesson.kind == "jumps" and chance(0.95)
-            or chance((0.25 + 0.6 * L + (jumpy and 0.3 or 0)) * sty("_antiair"))) then
+            or chance((0.25 + 0.6 * L + (jumpy and 0.3 or 0)) * sty("_antiair")))
+    local dp_name = (H.profile and (H.profile.dp or (H.profile.aa and H.profile.aa.name))) or "dp+LP"
+    local aa_name = (H.profile and H.profile.aa and H.profile.aa.name) or "cr.HP"
+    local measured = H.aa_measured and AA[me.chara]
+    if want and measured then
+      -- which of mine catches this jump from here, and when: shoryu first (it covers more), then the normal
+      local k_now = (H.REACTION or 15) + H.AA_PREJUMP
+      local choice, wait
+      for _, c in ipairs(chance(0.55) and { { "shoryu", dp_name }, { "crhp", aa_name } } or { { "crhp", aa_name }, { "shoryu", dp_name } }) do
+        local w = aa_window(me.chara, c[2], d)
+        if w and k_now <= w[2] then
+          local dl = math.max(0, w[1] - k_now)
+          if not choice or dl < wait then choice, wait = c[1], dl end
+          if dl == 0 then break end
+        end
+      end
+      if choice then
+        local unpack_ = table.unpack or unpack
+        R.__aa = wait > 0 and seq({ wait, { back = true } }, unpack_(R[choice])) or R[choice]
+        start("__aa", wait > 0 and string.format("you jumped from %d. anti-air in %d frames", d, wait) or "you jumped. anti-air")
+        H.current = choice
+      else
+        start("block_high", string.format("you jumped from %d: nothing of mine catches that. blocking", d))
+      end
+    elseif want and d < 170 then
       start(chance(0.55) and "shoryu" or "crhp", "you jumped. anti-air")
     end
   end
