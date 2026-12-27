@@ -47,6 +47,32 @@ def load_profile(game):
     return p
 
 
+# ---- the reference target per game: measurements are made against one character, and the others' widths are
+# taken relative to it. 3rd Strike: Ken (11). A game without one uses whoever its round boots with on P2.
+REFERENCE = {"sfiii3": 11}
+
+
+def reference(game, d=None):
+    """the reference id: the table above, else the P2 most of games/<game>/mystic-watch/<kind>-*-vs-*.json share"""
+    if game in REFERENCE:
+        return REFERENCE[game]
+    import collections
+    import re as _re
+    d = d or (REPO / "games" / game / "mystic-watch")
+    c = collections.Counter(int(m.group(1)) for f in d.glob("*-vs-*.json")
+                            for m in [_re.search(r"-vs-(\d+)", f.name)] if m)
+    return c.most_common(1)[0][0] if c else None
+
+
+def throw_spec(game):
+    """forward throw, where a miss whiffs: 3rd Strike's f + LP+LK. Games that throw with f + HP (Vampire Savior) give
+    a standing HP out of range, which hits from farther, so "touched" can't tell grab from strike: no spec until the
+    lab can see a grab (None: reach.py skips the throw)."""
+    if game == "sfiii3":
+        return {"press": {"fwd": 1, "btn": "LP", "btn2": "LK"}, "hold": {}}
+    return None
+
+
 # ---- move specs (lab.lua's notation; the motions are the same in every Capcom-style game) -------------------------
 def cmd(d, b): return {"pre": [{d: 1}], "press": {d: 1, "btn": b}}
 def qcf(b): return {"pre": [{"down": 1}, {"down": 1, "fwd": 1}], "press": {"fwd": 1, "btn": b}}

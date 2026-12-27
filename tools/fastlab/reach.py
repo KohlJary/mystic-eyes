@@ -23,13 +23,13 @@ import lab as L  # noqa: E402
 BTNS = ["LP", "MP", "HP", "LK", "MK", "HK"]
 NORMALS = [f"{s}.{b}" for s in ("st", "cr") for b in BTNS]
 COMMAND = ["b.MK", "f.MK", "f.HK"]
-THROWS = {"throw": {"press": {"fwd": 1, "btn": "LP", "btn2": "LK"}, "hold": {}}}   # forward throw, P2 standing
+THROWS = ("throw",)          # the forward throw (lab.throw_spec: per game, None where a miss can't be told apart), P2 standing
 
 
 def make_lab(game, chara, p2):
     if game == "sfiii3":
         import sf3
-        return sf3.Lab(chara, 11 if p2 is None else p2)
+        return sf3.Lab(chara, L.reference(game) if p2 is None else p2)
     return L.ReplayLab(L.load_profile(game), chara, p2)
 
 
@@ -77,7 +77,7 @@ def build(game):
     moves: each character's hit gaps against the reference target (3rd Strike: Ken, 11); width: how much wider
     (+) or narrower (-) this character is as a target than the reference, from the reference's short buttons."""
     d = L.REPO / "games" / game / "mystic-watch"
-    ref = 11
+    ref = L.reference(game, d)
     table, width = {}, {}
     for f in sorted(d.glob(f"reach-*-vs-{ref}.json")):
         r = json.load(open(f))
@@ -102,6 +102,7 @@ def build(game):
         lines.append(f"  [{c}] = {{ width = {width.get(c, 0)}, moves = {{ {mv} }} }},")
     lines.append("}")
     out = L.REPO / "knowledge" / game / "reach.lua"
+    out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text("\n".join(lines) + "\n")
     print(f"wrote {out.relative_to(L.REPO)}: {len(table)} characters' moves, {len(width)} widths")
 
@@ -121,7 +122,7 @@ def main(a):
     moves = only or (NORMALS + COMMAND + list(THROWS))
     out = {}
     for name in moves:
-        mv = THROWS.get(name) or L.move_spec(name)
+        mv = L.throw_spec(game) if name in THROWS else L.move_spec(name)
         if not mv:
             continue
         modes = ("stand",) if name in THROWS else ("stand", "crouchhit")
