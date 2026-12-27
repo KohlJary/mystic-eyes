@@ -304,7 +304,13 @@ local function out_of_reach(opt)
   local mv_p = H.profile and H.profile[opt == "sweep" and "sweep" or "poke"]
   if mv_p and mv_p.name and (opt == "crmk" or opt == "crmk_fb") then mv = mv_p.name end
   local g = hit_gap(s.me.chara, mv, s.them.chara)
-  return g ~= nil and s.distance > g + H.REACH_SLACK
+  if g == nil then return false end
+  -- where they'll be when it lands: the view is REACTION frames old and the poke takes its startup, so a
+  -- player backing off is further away by then (bet #288: cr.MK from 140-180 still whiffed 85%). Anticipating a
+  -- walk is what a person does too; only backing off counts (walking in only brings them into range).
+  local v = H.gap_speed or 0
+  local lead = (H.REACTION or 15) + 7
+  return s.distance + math.max(0, v) * lead > g + H.REACH_SLACK
 end
 H.out_of_reach = out_of_reach
 
@@ -707,6 +713,11 @@ function H.step(seen)
   local L = H.level
   now_seen = seen
   H.seen_now = seen
+  -- how fast the gap is changing (units per frame, + = apart), smoothed over the last frames I saw
+  if seen.distance and H.last_gap then
+    H.gap_speed = 0.8 * (H.gap_speed or 0) + 0.2 * (seen.distance - H.last_gap)
+  end
+  H.last_gap = seen.distance
   H.seen_frame = seen.frame
   H.corner = corner_state(seen)
   if trial then                                        -- score the open trial from the life bars I can see
