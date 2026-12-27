@@ -299,7 +299,7 @@ local was_in, round_no, l1, l2 = false, 0, 0, 0
 local tally = { on = { won = 0, lost = 0, draw = 0 }, off = { won = 0, lost = 0, draw = 0 },
                 fixed = { won = 0, lost = 0, draw = 0 }, adaptive = { won = 0, lost = 0, draw = 0 },
                 plan = { won = 0, lost = 0, draw = 0 }, typed = { won = 0, lost = 0, draw = 0 },
-                measured = { won = 0, lost = 0, draw = 0 } }
+                measured = { won = 0, lost = 0, draw = 0 }, box = { won = 0, lost = 0, draw = 0 } }
 local function arm()
   if FACTOR == "learn" then return brain.learn and "on" or "off" end
   if FACTOR == "punish" then return brain.punish_on and "on" or "off" end
