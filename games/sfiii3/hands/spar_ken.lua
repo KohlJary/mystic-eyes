@@ -393,8 +393,59 @@ local function aa_window(chara, move, gap, them)
   return w, best_g
 end
 H.aa_window = aa_window
+-- ---- attacks from the kit map (knowledge/<game>/kit.lua, tools/fastlab/kit.py) --------------------------------
+-- Every move this character has, measured: start, total, advantage, guard level, reach vs standing and crouching,
+-- damage. Each becomes a routine ("k:<name>"), and an attack is picked by what it's for, not from a fixed list:
+-- a poke reaches them where they stand and is safe enough, a close attack is fast. Without a kit: the old list.
+local KIT, KIT_BY = nil, {}
+H.kit_attacks = true
+function H.set_kit(moves)
+  KIT, KIT_BY = moves, {}
+  for _, m in ipairs(moves or {}) do
+    local r = {}
+    for _, c in ipairs(m.pre or {}) do r[#r + 1] = { 1, c } end
+    r[#r + 1] = { 1, m.press }
+    r[#r + 1] = { math.max(8, (m.total or 30) - 1), m.hold or {} }
+    R["k:" .. m.name] = r
+    KIT_BY["k:" .. m.name] = m
+  end
+end
+local function kit_on() return H.kit_attacks and KIT ~= nil end
+H.kit_on = kit_on
+local KIT_ROLE = {
+  -- a poke: reaches from footsie range, comes out in time, and blocked it isn't a free punish at that range
+  poke = function(m) return (m.kind == "normal" or m.kind == "command") and m.meter == 0 and m.start and m.start <= 12
+           and (m.block or -99) >= -8 and m.rs and m.rs >= 100, 1 + (m.dmg or 0) / 15 + (m.guard == "low" and 0.3 or 0) end,
+  -- close: fast, and not minus enough to lose the next exchange
+  close = function(m) return (m.kind == "normal" or m.kind == "command") and m.meter == 0 and m.start and m.start <= 7
+            and (m.block or -99) >= -3, 1 + 0.15 * math.max(0, m.block or 0) + (m.dmg or 0) / 20 end,
+  -- an overhead, for someone crouching to block
+  overhead = function(m) return m.guard == "overhead" and m.meter == 0 and (m.block or -99) >= -6, 1 end,
+}
+local function kit_options(role, total)            -- { {"k:name", w}, ... } summing to total (before the reach gate)
+  local out, sum = {}, 0
+  for _, m in ipairs(KIT or {}) do
+    local ok, w = KIT_ROLE[role](m)
+    if ok then out[#out + 1] = { "k:" .. m.name, w }; sum = sum + w end
+  end
+  if sum <= 0 then return out end
+  for _, e in ipairs(out) do e[2] = e[2] * total / sum end
+  return out
+end
+H.kit_options = kit_options
+local function append(list, more) for _, e in ipairs(more) do list[#list + 1] = e end; return list end
+
 local function out_of_reach(opt)
   local mv, s = POKE_MOVE[opt], H.seen_now   -- (now_seen is declared further down)
+  local km = KIT_BY[opt]
+  if km then                                  -- a kit move: its measured reach vs their stance and width
+    if not (s and s.me and s.them and s.distance) then return false end
+    local r = s.them.crouching and km.rc or km.rs
+    if not r then return true end             -- misses this stance even up close
+    local g = r + ((REACH[s.them.chara] and REACH[s.them.chara].width) or 0)
+    local v = H.gap_speed or 0
+    return s.distance + math.max(0, v) * ((H.REACTION or 15) + (km.start or 7)) > g + H.REACH_SLACK
+  end
   if opt == "jump_in" then
     local _, J = jump_routine(s and s.me and s.me.chara)
     if not (J and s.distance) then return false end
@@ -1131,15 +1182,19 @@ function H.step(seen)
     start(pick({ { "walk_in", 6 }, { "dash_in", 1 }, { "hadoken", 2 }, { "guard", 3 + (jumpy and 6 or 0) },
                  { "jump_in", jumpy and 0 or 0.5 + 0.5 * L } }), jumpy and "mid range. you jump a lot, so I wait" or "mid range")
   elseif d > B.close then                              -- footsie range: the poke war
-    start(pick({ { "crmk", 1.5 + 1.5 * L }, { "crmk_fb", 1.5 * L }, { "stmk", 1 }, { "crmp", 1 },
-                 { "walk_in", 2.5 }, { "walk_out", 2 }, { "guard", 5 + (jumpy and 5 or 0) },
-                 { "jump_in", jumpy and 0 or 0.4 + 0.6 * L },
-                 { "neutral_jmk", 0.4 }, { "hadoken", 0 } }), jumpy and "footsies. you jump a lot, so I guard more" or "footsies")
+    local opts = { { "crmk_fb", 1.5 * L }, { "walk_in", 2.5 }, { "walk_out", 2 }, { "guard", 5 + (jumpy and 5 or 0) },
+                   { "jump_in", jumpy and 0 or 0.4 + 0.6 * L }, { "neutral_jmk", 0.4 }, { "hadoken", 0 } }
+    if kit_on() then append(opts, kit_options("poke", 3.5 + 1.5 * L))      -- the whole kit's pokes, same share
+    else append(opts, { { "crmk", 1.5 + 1.5 * L }, { "stmk", 1 }, { "crmp", 1 } }) end
+    start(pick(opts), jumpy and "footsies. you jump a lot, so I guard more" or "footsies")
   else                                                  -- close: throws, chains, frame traps, or get out
     local tg = tech_on() and (4 - L) * math.min(0.6, 3 * their_throw_share()) or 0   -- they throw: some guard is a crouch tech
-    start(pick({ { "throw", 1 + L }, { "chain_low", 1.5 }, { "clmp", 1 }, { "crmp", 0.8 },
-                 { "guard", 4 - L - tg }, { "tech_guard", tg }, { "walk_out", 2 }, { "shoryu", 0.3 * L },
-                 { "jump_in", 0 }, { "neutral_jmk", 0 } }), "close. throw, frame trap, or leave")
+    local opts = { { "throw", 1 + L }, { "chain_low", 1.5 },
+                   { "guard", 4 - L - tg }, { "tech_guard", tg }, { "walk_out", 2 }, { "shoryu", 0.3 * L },
+                   { "jump_in", 0 }, { "neutral_jmk", 0 } }
+    if kit_on() then append(append(opts, kit_options("close", 1.8)), kit_options("overhead", 0.3))
+    else append(opts, { { "clmp", 1 }, { "crmp", 0.8 } }) end
+    start(pick(opts), "close. throw, frame trap, or leave")
   end
   return advance()
 end

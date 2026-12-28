@@ -47,8 +47,8 @@ local replay_i = 0
 local REACTION = tonumber(os.getenv("MYSTIC_REACTION") or "") or 15
 brain.level = tonumber(os.getenv("MYSTIC_LEVEL") or "") or 0.6
 local EXP = os.getenv("MYSTIC_SPAR_EXPERIMENT") or ""
-local EXPERIMENT = EXP == "meaty" or EXP == "spacing" or EXP == "punish" or EXP == "1" or EXP == "learn" or EXP == "combos" or EXP == "plan" or EXP == "corner" or EXP == "counters" or EXP == "reach" or EXP == "bands" or EXP == "gate" or EXP == "jump" or EXP == "aa" or EXP == "aavs" or EXP == "tech" or EXP == "stand"  -- "1": read on/off by round (bet #249); "learn": read always on,
-local FACTOR = (EXP == "meaty" or EXP == "spacing" or EXP == "punish" or EXP == "learn" or EXP == "combos" or EXP == "plan" or EXP == "corner" or EXP == "counters" or EXP == "reach" or EXP == "bands" or EXP == "gate" or EXP == "jump" or EXP == "aa" or EXP == "aavs" or EXP == "tech" or EXP == "stand") and EXP or "read" -- what works on/off by round (bet #252); "combos": combos on/off
+local EXPERIMENT = EXP == "meaty" or EXP == "spacing" or EXP == "punish" or EXP == "1" or EXP == "learn" or EXP == "combos" or EXP == "plan" or EXP == "corner" or EXP == "counters" or EXP == "reach" or EXP == "bands" or EXP == "gate" or EXP == "jump" or EXP == "aa" or EXP == "aavs" or EXP == "tech" or EXP == "stand" or EXP == "kitatk"  -- "1": read on/off by round (bet #249); "learn": read always on,
+local FACTOR = (EXP == "meaty" or EXP == "spacing" or EXP == "punish" or EXP == "learn" or EXP == "combos" or EXP == "plan" or EXP == "corner" or EXP == "counters" or EXP == "reach" or EXP == "bands" or EXP == "gate" or EXP == "jump" or EXP == "aa" or EXP == "aavs" or EXP == "tech" or EXP == "stand" or EXP == "kitatk") and EXP or "read" -- what works on/off by round (bet #252); "combos": combos on/off
 local ROUNDS = os.getenv("MYSTIC_SPAR_ROUNDS") == "1" or EXPERIMENT or VS_CPU or os.getenv("MYSTIC_SENSEI") == "1"
 brain.adaptive = os.getenv("MYSTIC_SPAR_READ") == "1" or EXP == "learn"
 brain.learn = os.getenv("MYSTIC_SPAR_LEARN") == "1"
@@ -93,6 +93,8 @@ do
   -- the throw tech window (fast lab, Ken vs Ken: LP+LK from down-back breaks a throw on frames 4..8 after its input)
   if brain.set_tech then brain.set_tech({ 4, 8 }) end
   brain.stand_vs_air = true                       -- stand-block a jump I'm not anti-airing (bet #297)
+  local okk, kit = pcall(dofile, DIR .. "..\\..\\knowledge\\sfiii3\\kit.lua")   -- tools/fastlab/kit.py: every move, measured
+  if okk and kit and kit[KEN] and brain.set_kit then brain.set_kit(kit[KEN]) end
   local okc, combos = pcall(dofile, DIR .. "..\\..\\knowledge\\sfiii3\\combos.lua")
   if okc and combos and combos[KEN] and brain.set_combos then brain.set_combos(combos[KEN]) end
 end
@@ -374,6 +376,7 @@ local function arm()
   if FACTOR == "aavs" then return brain.aa_vs and "on" or "off" end
   if FACTOR == "tech" then return brain.tech and "on" or "off" end
   if FACTOR == "stand" then return brain.stand_vs_air and "on" or "off" end
+  if FACTOR == "kitatk" then return brain.kit_attacks and "on" or "off" end
   if FACTOR == "plan" then return brain.plan_on and "plan" or (brain.adaptive and "adaptive" or "fixed") end
   return brain.adaptive and "on" or "off"
 end
@@ -406,6 +409,8 @@ local function round_start(frame)
     elseif FACTOR == "reach" then                   -- measured reach (tools/fastlab/reach.py) vs box reach + BODY
       brain.reach_arm = (round_no % 2 == 1) and "measured" or "box"
       brain.set_reach(brain.reach_arm == "measured" and REACH_TABLE or {}); brain.adaptive = true; brain.learn = true
+    elseif FACTOR == "kitatk" then                  -- attacks picked from the whole measured kit vs the fixed list
+      brain.kit_attacks = (round_no % 2 == 1); brain.adaptive = true; brain.learn = true
     elseif FACTOR == "stand" then                   -- stand-block jumps I'm not anti-airing vs keep crouching
       brain.stand_vs_air = (round_no % 2 == 1); brain.adaptive = true; brain.learn = true
     elseif FACTOR == "tech" then                    -- crouch tech by anticipation vs plain guard
