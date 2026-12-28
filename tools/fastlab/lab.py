@@ -204,7 +204,7 @@ class Lab:
             self.fill_meter()
 
     # ---- one run (lab.lua's run with jump_at.after_hit)
-    def run(self, mv, p2mode, frames, meter=False, stop_air_before=None):
+    def run(self, mv, p2mode, frames, meter=False, stop_air_before=None, after_hit=None):
         self.load(meter=meter)
         P2 = self.P2
         hold = mv.get("hold") or {}
@@ -222,7 +222,7 @@ class Lab:
             c1 = {"down": hold.get("down"), "fwd": hold.get("fwd"), "back": hold.get("back")}
             if f == 1: c1 = mv["press"]
             if f in script: c1 = script[f]
-            c2 = {"up": 1} if hit_seen else ({"down": 1} if p2mode == "crouchhit" else {})
+            c2 = (after_hit or {"up": 1}) if hit_seen else ({"down": 1} if p2mode == "crouchhit" else {})
             self.step(c1, c2)
             row = (self.hits(P2), self.y(P2), self.f(P2, "life"), self.stock())
             rec.append(row)
@@ -250,10 +250,23 @@ class Lab:
                 for f in range(k + 1, k + 31): script[f] = B["hold"]
         return {"pre": A.get("pre"), "press": A["press"], "hold": A.get("hold"), "script": script}
 
+    # A combo: once hit, the dummy tries to block, crouching in one run and standing in the other, and every move
+    # still lands in both. (It used to try to jump; a jump's grounded startup frames can be hit, so 1-3 frame gaps a
+    # player could block counted: re-tested that way, a third of Ken's two-hit combos weren't true, bet #308.)
+    BLOCKS = ({"back": 1, "down": 1}, {"back": 1})
+
     def chain_test(self, names, ks, p2mode, meter=False):
+        dmg = 0
+        for guard in self.BLOCKS:
+            ok, d = self._chain_once(names, ks, p2mode, meter, guard)
+            if not ok: return False, 0
+            dmg = max(dmg, d)
+        return True, dmg
+
+    def _chain_once(self, names, ks, p2mode, meter, after_hit):
         mv = self.chain_mv(names, ks)
         if not mv: return False, 0
-        rec = self.run(mv, p2mode, ks[-1] + 100, meter, stop_air_before=ks[-1])
+        rec = self.run(mv, p2mode, ks[-1] + 100, meter, stop_air_before=ks[-1], after_hit=after_hit)
         F = len(rec)
         if F < ks[-1]: return False, 0
         at = lambda f: rec[f - 1]                        # frames are 1-based, like the Lua lab
