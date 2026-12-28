@@ -145,8 +145,9 @@ local function run(btn, stance, p2mode, jump_at, frames, st)
     if jump_at and jump_at.jab and f == jump_at.k then
       c2 = { btn = "LP" }
     elseif jump_at and jump_at.after_hit then
-      -- combo search: P2 holds up from the frame after the first hit lands, so any free frame lets them out
-      if hit_seen then c2 = { up = true } elseif p2mode == "crouchhit" then c2 = { down = true } end
+      -- combo search: once hit, P2 tries to block (jump_at.guard: crouching or standing; the test runs both). It
+      -- used to hold up, and a jump's grounded startup frames can be hit, so 1-3 frame gaps counted (bet #308)
+      if hit_seen then c2 = jump_at.guard or { up = true } elseif p2mode == "crouchhit" then c2 = { down = true } end
     elseif jump_at and not jump_at.jab and f >= jump_at.k then
       if jump_at.who == "p1" then c1 = { up = true } else c2 = { up = true } end
     end
@@ -488,10 +489,18 @@ local function chain_mv(names, ks)
   return { pre = A.pre, press = A.press, hold = A.hold, script = script }
 end
 -- run a chain; returns combo?, damage
-local function chain_test(names, ks, p2mode)
+local chain_once
+local function chain_test(names, ks, p2mode)       -- true only if every move lands with P2 blocking low and high
+  local ok1, d1 = chain_once(names, ks, p2mode, { back = true, down = true })
+  if not ok1 then return false, 0 end
+  local ok2, d2 = chain_once(names, ks, p2mode, { back = true })
+  if not ok2 then return false, 0 end
+  return true, math.max(d1, d2)
+end
+chain_once = function(names, ks, p2mode, guard)
   local mv = chain_mv(names, ks)
   if not mv then return false, 0 end
-  local rec = run(mv, nil, p2mode, { who = "p2", after_hit = true, stop_air_before = ks[#ks] }, ks[#ks] + 100)
+  local rec = run(mv, nil, p2mode, { who = "p2", after_hit = true, guard = guard, stop_air_before = ks[#ks] }, ks[#ks] + 100)
   local F = #rec
   if F < ks[#ks] then return false, 0 end
   local hitf = {}
