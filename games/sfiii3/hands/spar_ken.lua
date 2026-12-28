@@ -398,7 +398,7 @@ H.aa_window = aa_window
 -- damage. Each becomes a routine ("k:<name>"), and an attack is picked by what it's for, not from a fixed list:
 -- a poke reaches them where they stand and is safe enough, a close attack is fast. Without a kit: the old list.
 local KIT, KIT_BY = nil, {}
-H.kit_attacks = true
+H.kit_attacks = false                     -- bet #302: static weights over the whole kit lost 4 points to the fixed list; on again once picks learn
 function H.set_kit(moves)
   KIT, KIT_BY = moves, {}
   for _, m in ipairs(moves or {}) do
