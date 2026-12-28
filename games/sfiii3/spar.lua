@@ -95,7 +95,7 @@ do
   brain.stand_vs_air = true                       -- stand-block a jump I'm not anti-airing (bet #297)
   local okk, kit = pcall(dofile, DIR .. "..\\..\\knowledge\\sfiii3\\kit.lua")   -- tools/fastlab/kit.py: every move, measured
   if okk and kit and kit[KEN] and brain.set_kit then brain.set_kit(kit[KEN]) end
-  brain.neutral_learn = true                      -- learn which neutral attacks work on this person (bet #305)
+  brain.neutral_learn = false                     -- bets #305, #309: both versions lost to the CPU (-4.5, -11.4); off until rethought
   local okc, combos = pcall(dofile, DIR .. "..\\..\\knowledge\\sfiii3\\combos.lua")
   if okc and combos and combos[KEN] and brain.set_combos then brain.set_combos(combos[KEN]) end
 end
