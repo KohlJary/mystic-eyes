@@ -30,6 +30,16 @@ def candidates(lo, hi):
     return items
 
 
+BOOTS = {"sfiii3": "sf3"}   # games booted by their own module (its Lab), not a recorded boot replay
+
+
+def make_lab(game, chara, p2):
+    if game in BOOTS:
+        mod = __import__(BOOTS[game])
+        return mod.Lab(chara, p2 if p2 is not None else 11)
+    return L.ReplayLab(L.load_profile(game), chara, p2)
+
+
 def extend(game, chara):
     src = json.load(open(L.REPO / "games" / game / "mystic-watch" / f"combos-{chara}-fast-generic.json"))
     pairs = [r for r in src["combos"] if r["frames"]]
@@ -45,7 +55,7 @@ def extend(game, chara):
             lo, hi = max(2, min(r2["frames"]) - 4), max(r2["frames"]) + 4
             items.append(f"{r['prefix']}>{r['b']}@{k}>{r2['b']}@{k + lo}-{k + hi}")
     t = time.time()
-    lab = L.ReplayLab(L.load_profile(game), chara, src.get("p2_chara"))
+    lab = make_lab(game, chara, src.get("p2_chara"))
     res = L.search(lab, items, "hit", False)
     out = L.REPO / "games" / game / "mystic-watch" / f"combos-{chara}-fast-chain3.json"
     json.dump({**{k: v for k, v in src.items() if k != "combos"}, "combos": res}, open(out, "w"))
@@ -61,9 +71,8 @@ def main(a):
     game, chara = a[0], int(a[1])
     opt = lambda k, d: int(a[a.index(k) + 1]) if k in a else d
     p2, lo, hi = opt("--p2", None), opt("--lo", 2), opt("--hi", 26)
-    P = L.load_profile(game)
     t = time.time()
-    lab = L.ReplayLab(P, chara, p2)
+    lab = make_lab(game, chara, p2)
     res = L.search(lab, candidates(lo, hi), "hit", False)
     out = L.REPO / "games" / game / "mystic-watch" / f"combos-{chara}-fast-generic.json"
     out.parent.mkdir(parents=True, exist_ok=True)
