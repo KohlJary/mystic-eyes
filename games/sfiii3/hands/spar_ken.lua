@@ -308,6 +308,11 @@ local function start(name, why, punish)
     if r then routine = r; H.current = name .. "+combo"; why = (why or "") .. " (combo: " .. d .. ")" end
   end
   cur, step, left = routine, 1, routine[1][1]
+  local sn = H.seen_now
+  if H.neutral_learn and NL_SITS[H.situation] and not NL_NOT[name] and sn and sn.me and sn.them then
+    if ntrial then nl_settle(0) end
+    ntrial = { sit = H.situation, key = nkey(name, sn.distance), ml = sn.me.life, tl = sn.them.life, t0 = sn.frame }
+  end
   H.why = why or ""          -- in the bot's own words, for the overlay and the log
   H.options = pending_opts   -- nil when the choice wasn't a weighted pick (a reaction, a coin flip)
   H.tilts = pending_opts and pending_tilts or nil
@@ -470,6 +475,35 @@ local function out_of_reach(opt)
 end
 H.out_of_reach = out_of_reach
 
+-- ---- neutral learning: what each attack did here, against this person ---------------------------------------
+-- An attack picked in neutral (far/mid/footsies/close) is scored by what the life bars show within 60 frames:
+-- +1 they lost life, -1 I did, 0 nothing. Kept per situation, move and 30-unit distance bucket, decaying, and
+-- shrunk toward 0 (worth NL_PRIOR_N trials); the pick's weight x e^(NL_GAIN x mean). The read and the learner
+-- already do this after a block and on wakeup; neutral had nothing. Bet #305.
+H.neutral_learn = false                    -- spar.lua turns it on for the bot
+local NL_SITS = { far = true, mid = true, footsies = true, close = true }
+local NL_NOT = { guard = true, walk_in = true, walk_out = true, wait = true, block_low = true, block_high = true,
+                 tech_guard = true }
+local NL_GAIN, NL_PRIOR_N, NL_DECAY, NL_WINDOW = 2.0, 3, 0.995, 60
+local nres, ntrial = {}, nil
+local function nkey(opt, d) return opt .. ":" .. math.floor((d or 0) / 30) end
+local function nl_mult(sit, opt, d)
+  local r = nres[sit] and nres[sit][nkey(opt, d)]
+  if not r then return 1 end
+  return math.exp(NL_GAIN * r.s / (r.n + NL_PRIOR_N))
+end
+local function nl_settle(score)
+  local t = nres[ntrial.sit] or {}
+  nres[ntrial.sit] = t
+  for _, r in pairs(t) do r.s, r.n = r.s * NL_DECAY, r.n * NL_DECAY end
+  local r = t[ntrial.key] or { s = 0, n = 0 }
+  r.s, r.n = r.s + score, r.n + 1
+  t[ntrial.key] = r
+  H.nl_settled = (H.nl_settled or 0) + 1
+  ntrial = nil
+end
+H.nres = nres
+
 local function pick(list)
   local kept, tilts = {}, {}
   for _, e in ipairs(list) do
@@ -490,6 +524,9 @@ local function pick(list)
         elseif H.plan.w and H.plan.w[e[1]] then -- v0: global (bet #262 showed it fights the read)
           w = w * math.max(0.25, math.min(3, H.plan.w[e[1]]))
         end
+      end
+      if H.neutral_learn and NL_SITS[H.situation] and not NL_NOT[e[1]] and H.seen_now then
+        w = w * nl_mult(H.situation, e[1], H.seen_now.distance)
       end
       kept[#kept + 1] = { e[1], w }
     end
@@ -893,6 +930,13 @@ function H.step(seen)
     if them.life < trial.tl then settle(1)
     elseif me.life < trial.ml then settle(-1)
     elseif seen.frame - trial.t0 > 90 then settle(0) end
+  end
+  if ntrial then                                       -- the neutral learner's open attack
+    if them.life > ntrial.tl then ntrial.tl = them.life end
+    if me.life > ntrial.ml then ntrial.ml = me.life end
+    if them.life < ntrial.tl then nl_settle(1)
+    elseif me.life < ntrial.ml then nl_settle(-1)
+    elseif seen.frame - ntrial.t0 > NL_WINDOW then nl_settle(0) end
   end
   local S = H.profile and H.profile.scale or 1     -- range bands scale with this character's poke reach
   local guarding = cur == R.guard or cur == R.block_low or cur == R.block_high or guarded > 0
