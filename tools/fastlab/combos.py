@@ -76,7 +76,7 @@ def main(a):
     res = L.search(lab, candidates(lo, hi), "hit", False)
     out = L.REPO / "games" / game / "mystic-watch" / f"combos-{chara}-fast-generic.json"
     out.parent.mkdir(parents=True, exist_ok=True)
-    json.dump({"game": game, "chara": chara, "p2": "hit", "p2_chara": lab.chara[1], "meter": False,
+    json.dump({"game": game, "chara": chara, "p2": "hit", "p2_chara": lab.chara[1] if isinstance(lab.chara, (list, tuple)) else (p2 if p2 is not None else 11), "meter": False,
                "engine": "fbneo-libretro (fast lab)", "gap": lab.gap, "combos": res}, open(out, "w"))
     found = sum(1 for r in res if r["frames"])
     print(f"{game} {chara}: {found} of {len(res)} combo, {time.time() - t:.0f}s -> {out}", flush=True)
