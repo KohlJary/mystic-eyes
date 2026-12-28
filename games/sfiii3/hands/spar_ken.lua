@@ -367,6 +367,7 @@ H.jump_routine = jump_routine
 -- it, block. Without the table: the old rule (anything inside 170, now). Bet #294.
 local AA = {}
 H.aa_measured = true
+H.stand_vs_air = false                     -- spar.lua turns it on for the bot (the regulars keep crouching)
 H.AA_PREJUMP = 4                           -- frames from a jump input to leaving the ground (the eyes see airborne)
 function H.set_antiair(t) AA = t or {} end
 H.aa_vs = true                             -- their own jump's arc when measured (AA.vs[me][them]), else Ken's
@@ -957,6 +958,14 @@ function H.step(seen)
     elseif want and d < 170 then
       start(chance(0.55) and "shoryu" or "crhp", "you jumped. anti-air")
     end
+  end
+  -- in the air and coming: if I'm not anti-airing, I stand. A jump attack hits a crouching guard (bet #297: the stock
+  -- CPU jumps ~16 times a round and landed 3.1 jump-ins per round, most on my down-back guard)
+  if H.stand_vs_air and them.airborne and liftoff and liftoff.clean and not me.airborne and not me.down
+     and d < 260 and approaching ~= false
+     and (cur == R.guard or cur == R.block_low or cur == R.wait or cur == R.walk_in or cur == R.walk_out
+          or (R.tech_guard and cur == R.tech_guard) or cur == nil) then
+    start("block_high", "you're in the air, coming in. standing to block")
   end
   if not them.airborne then their_jump_seen = false end
 
