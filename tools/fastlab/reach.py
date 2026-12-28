@@ -56,11 +56,12 @@ def touches(lab, mv, mode, frames=45):
     return any(r[0] != h0 or lab.damage(l0, r[2]) > 0 for r in rec)
 
 
-def reach(lab, rungs, mv, mode):
-    """the farthest rung this move touches from (None if it misses even up close)"""
+def reach(lab, rungs, mv, mode, frames=45):
+    """the farthest rung this move touches from (None if it misses even up close); frames: how long to watch
+    (a super's freeze can hold its first hit past 45)"""
     def at(i):
         lab.state = rungs[i][1]
-        return touches(lab, mv, mode)
+        return touches(lab, mv, mode, frames)
     if not at(0):
         return None
     lo, hi = 0, len(rungs) - 1

@@ -23,8 +23,8 @@ ORDER = ["LP", "MP", "HP", "LK", "MK", "HK"]
 
 
 class FrameLab(sf3.Lab):
-    def __init__(self, p1, p2=11):
-        super().__init__(p1, p2)
+    def __init__(self, p1, p2=11, sa=1):
+        super().__init__(p1, p2, sa)
         fps = sorted(WATCH.glob("romprint*.txt"))
         if not fps:
             raise SystemExit("no ROM fingerprint: run games/sfiii3/romprint.lua headless once (see its header)")
