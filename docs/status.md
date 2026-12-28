@@ -1,7 +1,20 @@
-# Status (2026-12-27, night)
+# Status (2026-12-28, morning)
 
 Main game: Third Strike (sfiii3nr1) in Fightcade's Flatpak FBNeo. Start it with `scripts/mystic` (the pad launcher)
 or `3s-spar`. Earlier days are in git history and receipts/mystic-eyes/.
+
+## Morning: the whole kit (Kohl: "of course ken is gonna underperform if he can only access half his kit")
+- **The kit map** (tools/fastlab/kit.py, knowledge/sfiii3/kit.lua): every move a character has, found by trying
+  every input and measured: startup, total, advantage, guard level (blocked standing and crouching), reach vs
+  standing and crouching, damage, hits, meter. 579 moves over 18 characters, 2-3 minutes each. Unchecked: guard
+  levels (Hugo's standing normals read as overheads); GameFAQs and SuperCombo block automated reads, so RoboKohl
+  is emailing SuperCombo for access (Kohl's ask, Kohl cc'd). Remy, SA2/SA3 supers, Alex/Hugo super motions open.
+- **#302 (attacks from the whole kit, static weights): no**, -4.2 vs the CPU. **#305, #309 (neutral learning):
+  no**, -4.5 then -11.4 (z -2.72). Both are off by default; the learning needs a better design, not tuning.
+- **#308 (Kohl: "our combo detection *might* be high"): 293 of 688 lab combos are true** (42.6%; I predicted
+  60-75%). The test let the dummy try to jump, and 1-3 frame gaps got through. Fixed in both labs (fast lab
+  404f42a, lab.lua 86f80ca); combos.lua filtered. combos-ext.json (3-hit chains) and the combo videos/book
+  built from the old pairs are unaudited.
 
 ## Night: the stock CPU (Kohl: "what's the win rate against stock cpu now?")
 - **Kohl's sets:** the bot took a set off Kohl for the first time. Kohl: "feels a *lot* better now, it's
