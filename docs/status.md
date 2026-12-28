@@ -14,7 +14,7 @@ or `3s-spar`. Earlier days are in git history and receipts/mystic-eyes/.
 - **The CPU audit:** every hit taken now logs the move that landed it (taken_by_). The CPU jumps ~16 times a
   round (the regulars ~6) and landed 3.4 jump-ins per round on a down-back guard, which air attacks hit.
 - **#298: hit. Against the CPU: 39.3% vs 30.7% of rounds (+8.6, z 2.09)**, standing to block a jump it isn't
-  anti-airing. Jump-ins landing -41%. v1 (#297) missed because it rarely fired. #299 is the regulars' check.
+  anti-airing. Jump-ins landing -41%. v1 (#297) missed because it rarely fired. #299 (regulars): wins +0.5, jump-ins landing -45%, no cost.
 - **#296 (crouch tech): no.** The throw tech window is frames 4-8 (fast lab). tech_guard works when it's picked,
   but throws are only ~0.7 of 13 hits per round from the CPU. Left on.
 - **Tables for the cast:** jump-ins for 19 characters (presses after landing don't count; Makoto uses j.MK) and
