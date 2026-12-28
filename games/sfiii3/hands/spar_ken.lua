@@ -525,10 +525,22 @@ local function pick(list)
           w = w * math.max(0.25, math.min(3, H.plan.w[e[1]]))
         end
       end
-      if H.neutral_learn and NL_SITS[H.situation] and not NL_NOT[e[1]] and H.seen_now then
-        w = w * nl_mult(H.situation, e[1], H.seen_now.distance)
-      end
       kept[#kept + 1] = { e[1], w }
+    end
+  end
+  -- the neutral learner picks WHICH attack, not whether: the attacks' share of the weight stays as it was, and is
+  -- redistributed by what's worked here (v1 scaled them all down against the CPU and the bot went passive, bet #305)
+  if H.neutral_learn and NL_SITS[H.situation] and H.seen_now then
+    local before, after = 0, 0
+    for _, e in ipairs(kept) do
+      if not NL_NOT[e[1]] then
+        before = before + e[2]
+        e[2] = e[2] * nl_mult(H.situation, e[1], H.seen_now.distance)
+        after = after + e[2]
+      end
+    end
+    if after > 0 then
+      for _, e in ipairs(kept) do if not NL_NOT[e[1]] then e[2] = e[2] * before / after end end
     end
   end
   if #kept == 0 then kept = { { "guard", 1 } } end
