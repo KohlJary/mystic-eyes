@@ -415,7 +415,12 @@ function H.set_kit(moves)
     KIT_BY["k:" .. m.name] = m
   end
 end
-local function kit_on() return H.kit_attacks and KIT ~= nil end
+H.kit_roles = {}                          -- one role at a time (e.g. { overhead = true }): only that role draws from the kit
+local function kit_on(role)
+  if KIT == nil then return false end
+  if role and H.kit_roles[role] then return true end
+  return H.kit_attacks
+end
 H.kit_on = kit_on
 local KIT_ROLE = {
   -- a poke: reaches from footsie range, comes out in time, and blocked it isn't a free punish at that range
@@ -426,6 +431,9 @@ local KIT_ROLE = {
             and (m.block or -99) >= -3, 1 + 0.15 * math.max(0, m.block or 0) + (m.dmg or 0) / 20 end,
   -- an overhead, for someone crouching to block
   overhead = function(m) return m.guard == "overhead" and m.meter == 0 and (m.block or -99) >= -6, 1 end,
+  -- a low, for someone standing to block (the overhead's partner: the high/low guess)
+  low = function(m) return m.guard == "low" and m.meter == 0 and m.start and m.start <= 12 and (m.block or -99) >= -8,
+          1 + (m.dmg or 0) / 15 end,
 }
 local function kit_options(role, total)            -- { {"k:name", w}, ... } summing to total (before the reach gate)
   local out, sum = {}, 0
@@ -1027,6 +1035,7 @@ function H.step(seen)
     end
     reads.jumps = reads.jumps * JUMP_FADE
     reads.neutral = reads.neutral * JUMP_FADE + 1
+    reads.crouch = (reads.crouch or 0) * JUMP_FADE + (them.crouching and 1 or 0)   -- how much of neutral they sit low
     if H.sensei then sround.neutral = sround.neutral + 1 end
   end
   local jumpy = H.adaptive and H.read_jumps and jump_rate() > H.JUMPY
@@ -1240,7 +1249,7 @@ function H.step(seen)
   elseif d > B.close then                              -- footsie range: the poke war
     local opts = { { "crmk_fb", 1.5 * L }, { "walk_in", 2.5 }, { "walk_out", 2 }, { "guard", 5 + (jumpy and 5 or 0) },
                    { "jump_in", jumpy and 0 or 0.4 + 0.6 * L }, { "neutral_jmk", 0.4 }, { "hadoken", 0 } }
-    if kit_on() then append(opts, kit_options("poke", 3.5 + 1.5 * L))      -- the whole kit's pokes, same share
+    if kit_on("poke") then append(opts, kit_options("poke", 3.5 + 1.5 * L))      -- the whole kit's pokes, same share
     else append(opts, { { "crmk", 1.5 + 1.5 * L }, { "stmk", 1 }, { "crmp", 1 } }) end
     start(pick(opts), jumpy and "footsies. you jump a lot, so I guard more" or "footsies")
   else                                                  -- close: throws, chains, frame traps, or get out
@@ -1248,8 +1257,12 @@ function H.step(seen)
     local opts = { { "throw", 1 + L }, { "chain_low", 1.5 },
                    { "guard", 4 - L - tg }, { "tech_guard", tg }, { "walk_out", 2 }, { "shoryu", 0.3 * L },
                    { "jump_in", 0 }, { "neutral_jmk", 0 } }
-    if kit_on() then append(append(opts, kit_options("close", 1.8)), kit_options("overhead", 0.3))
+    if kit_on("close") then append(opts, kit_options("close", 1.8))
     else append(opts, { { "clmp", 1 }, { "crmp", 0.8 } }) end
+    -- the high/low guess, off how much of neutral they spend crouching: overheads for sitters, lows for standers
+    local sit = reads.neutral > 60 and math.min(1, (reads.crouch or 0) / reads.neutral) or 0.5
+    if kit_on("overhead") then append(opts, kit_options("overhead", 0.3 + 1.2 * sit)) end
+    if kit_on("low") then append(opts, kit_options("low", 0.3 + 1.2 * (1 - sit))) end
     start(pick(opts), "close. throw, frame trap, or leave")
   end
   return advance()
