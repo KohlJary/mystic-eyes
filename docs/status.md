@@ -1,7 +1,28 @@
-# Status (2026-12-27, afternoon)
+# Status (2026-12-27, night)
 
 Main game: Third Strike (sfiii3nr1) in Fightcade's Flatpak FBNeo. Start it with `scripts/mystic` (the pad launcher)
 or `3s-spar`. Earlier days are in git history and receipts/mystic-eyes/.
+
+## Night: the stock CPU (Kohl: "what's the win rate against stock cpu now?")
+- **Kohl's sets:** the bot took a set off Kohl for the first time. Kohl: "feels a *lot* better now, it's
+  anti-airing, playing ranges better."
+- **#294: hit.** Anti-airs from the fast lab (tools/fastlab/antiair.py: which anti-air catches this jump from
+  here, and when), with the ground shoryu held to its measured reach. Hits taken during shoryu+crhp -56%, overall
+  -7.6%, wins +1.2 against the regulars.
+- **#293, #295: no.** Against the stock CPU the gains didn't carry over: 33.6%, then 31.4%. Separate runs meet
+  different CPU characters, so CPU checks are now on/off by round inside the same fights.
+- **The CPU audit:** every hit taken now logs the move that landed it (taken_by_). The CPU jumps ~16 times a
+  round (the regulars ~6) and landed 3.4 jump-ins per round on a down-back guard, which air attacks hit.
+- **#298: hit. Against the CPU: 39.3% vs 30.7% of rounds (+8.6, z 2.09)**, standing to block a jump it isn't
+  anti-airing. Jump-ins landing -41%. v1 (#297) missed because it rarely fired. #299 is the regulars' check.
+- **#296 (crouch tech): no.** The throw tech window is frames 4-8 (fast lab). tech_guard works when it's picked,
+  but throws are only ~0.7 of 13 hits per round from the CPU. Left on.
+- **Tables for the cast:** jump-ins for 19 characters (presses after landing don't count; Makoto uses j.MK) and
+  Ken's anti-air windows against each character's own jump (antiair.lua vs, factor aavs, not yet A/B'd).
+- **Recovery lengths:** Ken's routines already match the lab's totals within a frame. The profiles use the
+  totals for poke, sweep and anti-air.
+- **Game-neutral:** reach, jumps and antiair run on any game (reference character and throw input per game).
+  Vampire Savior has a reach table. The hands are still 3rd Strike only.
 
 ## Afternoon: where the hits come from (Kohl: "where else might we be missing something?")
 - **#290 (bands from both kits, hits taken -5%): no**, -0.1%. The bands are now built per matchup from measured reach.
@@ -14,8 +35,8 @@ or `3s-spar`. Earlier days are in git history and receipts/mystic-eyes/.
 - **#292: hit.** tools/fastlab/jumps.py found that the old jump_in (HK on frame 18) touched from no gap at all.
   Ken now presses on frame 32 and only jumps from 134-233 (knowledge/sfiii3/jumps.lua, 9b18fe5). jump_in connects
   15% -> 73%, hits taken during it -51%; overall **wins +4.3 (z 2.81)**, hits taken -9.5%.
-- **Still not from data:** the shoryu anti-air (no range or timing check); jump-ins for the rest of the cast (only
-  Ken is measured); fixed recovery lengths in Ken's routines; walls and the "pressured" distance.
+- **Still not from data:** walls and the "pressured" distance (the anti-air, cast jump-ins and recovery lengths
+  were done that night).
 
 ## Late: positioning from measured reach (Kohl: "positioning is kinda important lmao")
 - **Reach by experiment** (tools/fastlab/reach.py): for each move, the farthest gap it touches from, standing and
@@ -87,6 +108,8 @@ or `3s-spar`. Earlier days are in git history and receipts/mystic-eyes/.
 - Move-read A/B against a button-switching regular is still queued.
 - Bet #277 (punishes at their tested gap) filed, not yet run. Spacing #275 and wakeup #276 missed; the fast lab's
   many-spacings and corner tests are the likely fix for all three.
-- The regulars (P1) still use box reach, Ken's bands and the old jump-in: they get none of #290-292 yet.
-- Anti-air range and timing by experiment next; then jumps.py for the cast.
+- The regulars (P1) still use box reach, Ken's bands, the old jump-in and anti-air, and no stand-block: they
+  get none of #290-298 yet (it keeps the A/B baseline fixed; giving it to them is its own step).
+- Against the CPU, the bot's own buttons are beaten about twice as often as against the regulars (chain_low 15%
+  vs 7% hit-in). Half of taken_by_ is still unnamed (anim ids mid-move); the aavs A/B is queued.
 - vsav: meter, juggles (the game shows a hit counter), id 11 unreached, and the Fightcade-side check.
